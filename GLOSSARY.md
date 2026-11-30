@@ -14,8 +14,9 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Left this month | Sisa Uang Harian Bulan Ini | Spending money not yet spent |
 | Borrowed from next month | Pinjam dari Bulan Depan | Spending beyond a month's own money, taken from the next salary |
 | Left from last month | Sisa Bulan Lalu | Unspent money carried into a month |
-| Salary | Gaji | The monthly pay |
-| Extra income | Pemasukan Lain | Any other money coming in |
+| Income source | Sumber Pemasukan | A regular kind of income with a planned amount each month |
+| Salary | Gaji | One income source: the monthly pay |
+| Extra income | Pemasukan Lain | Money coming in that has no income source |
 | Add to spending money | Tambah ke Uang Harian | Choice that lets extra income raise spending money |
 | Personal money | Uang Pribadi | Money handed to husband or wife to use freely; only the handover is tracked |
 | Rescue | Bantuan Uang Pribadi | Personal money used for a family expense |

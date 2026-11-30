@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bubasha v1: screens for review</title>
+<style>
+body{margin:0;background:#d9dde4;color:#0d162b;font:14px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:16px}
+main{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;justify-content:center}
+section{width:360px;max-width:100%}
+h2{font-size:15px;margin:0 0 8px}
+.phone{background:#f2f4f7;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card,.hero{border-radius:20px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.hero{background:#0d162b;color:#fff}
+.hero small{color:#b8bfcd}
+.big{font-size:36px;font-weight:600}
+.row{display:flex;justify-content:space-between;gap:12px}
+small{color:#5b6475;font-size:12px}
+.btn{border:1px solid #cfd4dd;border-radius:10px;padding:8px 12px;text-align:center;font-weight:600;flex:1;background:#fff}
+.btn.main{background:#f67125;border-color:#f67125;color:#fff}
+.in{border:1px solid #cfd4dd;border-radius:10px;padding:8px 12px;background:#fff}
+.on{background:#0d162b;color:#fff}
+.warn{background:#fef3c7;color:#92400e;border-radius:12px;padding:8px 12px;font-size:13px}
+.good{color:#047857}
+nav{display:flex;justify-content:space-between;font-size:12px;color:#5b6475;background:#fff;border-radius:16px;padding:12px}
+nav b{color:#c2500d}
+ul{margin:8px 0 0;padding-left:18px;font-size:13px}
+</style>
+</head>
+<body>
+<p>Draft for review. All amounts and account names are made up. Nothing here is built yet.</p>
+<main>
+
+<section>
+<h2>1. Hari Ini</h2>
+<div class="phone">
+<div class="row"><b>Hari Ini</b><small>Kam, 10 Des</small></div>
+<div class="hero">
+<small>Sisa Hari Ini</small><div class="big">Rp 84.545</div>
+<small>Limit Hari Ini Rp 129.545 · terpakai Rp 45.000</small>
+<div class="row"><small>Sisa Minggu Ini</small><b>Rp 511.800</b></div>
+<div class="row"><small>Sisa Uang Harian Bulan Ini</small><b>Rp 2.805.000</b></div>
+</div>
+<div class="warn">Sudah 8 hari tidak cek saldo. <b>Cek Saldo</b></div>
+<div class="card"><div class="btn">Pindai struk / bukti transfer</div><div class="btn main">Tambah transaksi</div></div>
+<div class="card"><b>Transaksi hari ini</b>
+<div class="row"><span>Makan siang<br><small>Makan Harian · Tunai · Istri</small></span><span>-Rp 30.000</span></div>
+<div class="row"><span>Es kopi<br><small>Jajan · HSBC · Suami</small></span><span>-Rp 15.000</span></div>
+</div>
+<nav><b>Hari Ini</b><span>Rencana</span><span>Riwayat</span><span>Saldo</span><span>Pengaturan</span></nav>
+</div>
+<ul><li>If you overspend, the big number turns red and negative.</li><li>The saldo reminder shows only after 7 days.</li></ul>
+</section>
+
+<section>
+<h2>2. Tambah transaksi</h2>
+<div class="phone">
+<div class="row"><span class="btn on">Pengeluaran</span><span class="btn">Pemasukan</span><span class="btn">Pindah Buku</span></div>
+<div class="card">
+<small>Jumlah</small><div class="in big">Rp 30.000</div>
+<small>Budget</small><div class="in">Makan Harian ▾</div>
+<small>Rekening</small><div class="in">Tunai ▾ (or Uang Pribadi)</div>
+<small>Catatan (optional)</small><div class="in">Makan siang</div>
+<div class="row"><span><small>Tanggal</small><div class="in">10 Des 2026</div></span><span><small>Bulan Anggaran</small><div class="in">Desember ▾</div></span></div>
+<div class="row"><div class="btn">Batal</div><div class="btn main">Simpan</div></div>
+</div>
+</div>
+<ul>
+<li>Pemasukan: choose a source (Gaji, Sampingan, Lainnya). "Lainnya" has the tick "Tambah ke Uang Harian".</li>
+<li>Pindah Buku: from, to, and an optional Budget Tetap (for savings).</li>
+<li>A scan fills amount, date, note and account. You still choose the Budget.</li>
+</ul>
+</section>
+
+<section>
+<h2>3. Rencana</h2>
+<div class="phone">
+<div class="row"><span>◀</span><b>Desember 2026</b><span>▶</span></div>
+<div class="hero"><small>Uang Harian</small><div class="big">Rp 4.000.000</div><small>Pemasukan 10.000.000 − Budget Tetap 6.000.000</small></div>
+<div class="card"><b>Pemasukan</b>
+<div class="row"><span>Gaji<br><small class="good">Diterima 28 Nov</small></span><span>Rp 9.000.000</span></div>
+<div class="row"><span>Sampingan<br><small>Belum diterima</small></span><span>Rp 1.000.000</span></div>
+<div class="btn">+ Sumber pemasukan</div></div>
+<div class="card"><b>Budget Tetap</b>
+<div class="row"><span>Bensin</span><span>Anggaran 1.000.000</span></div>
+<small>Realisasi 600.000 · Anggaran Tersisa 400.000</small>
+<div class="row"><div class="btn">Bayar</div><div class="btn">Selesai</div></div>
+<div class="row"><span>Tagihan Rumah<br><small class="good">Selesai · Realisasi 700.000</small></span><span>700.000</span></div>
+<div class="row"><span>Tabungan Kontrakan<br><small class="good">Selesai</small></span><span>3.000.000</span></div>
+<div class="row"><span>Uang Pribadi (suami)<br><small class="good">Selesai</small></span><span>500.000</span></div>
+<div class="row"><span>Uang Pribadi (istri)<br><small class="good">Selesai</small></span><span>500.000</span></div>
+<div class="row"><span>Zakat &amp; Infaq<br><small>Realisasi 0</small></span><span>300.000</span></div>
+<div class="btn">+ Budget Tetap</div></div>
+<div class="card"><b>Budget Harian</b><small>Makan Harian · Jajan · Makan Diluar · Jalan-jalan · …</small><div class="btn">Atur Budget Harian</div></div>
+<nav><span>Hari Ini</span><b>Rencana</b><span>Riwayat</span><span>Saldo</span><span>Pengaturan</span></nav>
+</div>
+<ul>
+<li>Tap a row to change the amount, rename or remove it.</li>
+<li>"Bayar" opens screen 2 with the Budget and the remaining amount filled in.</li>
+<li>▶ shows next month, starting as a copy of this one.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Riwayat</h2>
+<div class="phone">
+<div class="row"><span>◀</span><b>Desember 2026</b><span>▶</span></div>
+<div class="hero"><small>Terpakai bulan ini</small><div class="big">Rp 5.495.000</div></div>
+<div class="card"><b>Ringkasan</b>
+<div class="row"><span>Pemasukan</span><span>10.000.000</span></div>
+<div class="row"><span>Sisa Bulan Lalu</span><span>0</span></div>
+<div class="row"><span>Budget Tetap, Realisasi</span><span>4.300.000</span></div>
+<div class="row"><span>Budget Harian</span><span>1.195.000</span></div>
+<div class="row"><span>Bantuan Uang Pribadi</span><span>100.000</span></div>
+<div class="row"><b>Sisa Uang Harian Bulan Ini</b><b>2.805.000</b></div>
+<small>If negative: "Pinjam dari Bulan Depan".</small></div>
+<div class="card"><div class="row"><b>Kam, 10 Des</b><small>45.000</small></div>
+<div class="row"><span>Makan siang<br><small>Makan Harian · Tunai · Istri</small></span><span>-30.000</span></div>
+<div class="row"><span>Es kopi<br><small>Jajan · HSBC · Suami</small></span><span>-15.000</span></div>
+<div class="row"><b>Rab, 9 Des</b><small>100.000</small></div>
+<div class="row"><span>Obat<br><small>Keperluan Rumah · Uang Pribadi · Suami</small></span><span>-100.000</span></div>
+</div>
+<nav><span>Hari Ini</span><span>Rencana</span><b>Riwayat</b><span>Saldo</span><span>Pengaturan</span></nav>
+</div>
+<ul><li>Tap an entry to edit or delete it.</li><li>No charts or search yet.</li></ul>
+</section>
+
+<section>
+<h2>5. Saldo</h2>
+<div class="phone">
+<div class="hero"><small>Total Saldo</small><div class="big">Rp 8.250.000</div></div>
+<div class="card"><div class="row"><b>HSBC</b><b>2.100.000</b></div>
+<small>Saldo di aplikasi bank</small><div class="in">Rp 2.050.000</div>
+<div class="warn">Selisih −50.000</div>
+<div class="row"><div class="btn">Catat pengeluaran</div></div></div>
+<div class="card"><div class="row"><b>BSI Harian</b><b>650.000</b></div>
+<small>Saldo di aplikasi bank</small><div class="in">Rp 850.000</div>
+<div class="warn">Selisih +200.000</div>
+<div class="row"><div class="btn">Dari Uang Pribadi</div><div class="btn">Pemasukan lain</div></div></div>
+<div class="card"><div class="row"><b>BSI Tabungan</b><b>5.300.000</b></div><small class="good">Cocok, dicek hari ini</small></div>
+<div class="card"><div class="row"><b>Tunai</b><b>200.000</b></div><small>Belum dicek</small></div>
+<div class="btn">Pindah Buku</div>
+<nav><span>Hari Ini</span><span>Rencana</span><span>Riwayat</span><b>Saldo</b><span>Pengaturan</span></nav>
+</div>
+</section>
+
+<section>
+<h2>6. Pengaturan</h2>
+<div class="phone">
+<div class="card"><b>Rekening</b>
+<div class="row"><span>HSBC</span><small>Saldo awal 2.000.000</small></div>
+<div class="row"><span>BSI Harian</span><small>Saldo awal 500.000</small></div>
+<div class="row"><span>Tunai</span><small>Saldo awal 0</small></div>
+<div class="btn">+ Rekening</div></div>
+<div class="card"><b>Data</b><div class="btn">Unduh semua data (CSV)</div></div>
+<div class="card"><small>Masuk sebagai Suami</small><div class="btn">Keluar</div></div>
+<nav><span>Hari Ini</span><span>Rencana</span><span>Riwayat</span><span>Saldo</span><b>Pengaturan</b></nav>
+</div>
+</section>
+
+<section>
+<h2>7. Masuk (sign in)</h2>
+<div class="phone">
+<div class="card"><b>Bubasha</b><small>Email</small><div class="in">&nbsp;</div><small>Kata sandi</small><div class="in">••••••••</div><div class="btn main">Masuk</div></div>
+</div>
+<ul><li>No sign-up. A forgotten password is reset from the Supabase dashboard.</li><li>You stay signed in on your phone.</li></ul>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Version 1 requirements and plan
 
-Status: **approved by the client** (2026-11-30), including the screen labels in `GLOSSARY.md`.
+Status: approved by the client (2026-11-30), then changed for **several income sources**. **The client is reviewing it again, with the screen mockups in `docs/screens.html`.** No screen is built before that review.
 
 ## 0. What version 1 is
 
@@ -14,10 +14,11 @@ Out (see `docs/BACKLOG.md`): charts, simulation, offline entry, gold, credit car
 
 Words and their screen labels are defined in `GLOSSARY.md`.
 
-- A **budget month** is a calendar month. Every entry has a date and a budget month (the same by default). Salary arriving late in a month defaults to the next one.
-- Each **item** is fixed (money set aside) or daily. Personal money, savings and investments are fixed items.
+- A **budget month** is a calendar month. Every entry has a date and a budget month (the same by default). Income from an income source dated the 20th or later defaults to the next month.
+- Each **item** is fixed (money set aside), daily, or an **income source** (Gaji, side income). Personal money, savings and investments are fixed items.
+- Each income source has its own planned amount per month. Its recorded income replaces its own plan only.
 - **Reserved** for a fixed item = what was paid if marked complete or the month has ended, otherwise the larger of planned and paid.
-- **Uang Harian** of a month = salary (planned until recorded) + extra income ticked "add" + result carried from last month - total reserved.
+- **Uang Harian** of a month = income sources (each planned until recorded) + extra income ticked "add" + result carried from last month - total reserved.
 - **Carried to next month** = Uang Harian - daily spending. Negative shows as "borrowed from next month". Positive shows as "left from last month". Nothing is carried into the first real month (January 2027).
 - **Today's limit** = (Uang Harian - daily spending before today) / days left including today, rounded down. **Left today** = limit - spent today.
 - **Week limit** (Monday to Sunday, cut at the month's edges) = (Uang Harian - daily spending before the week) / days from week start to month end × days in the week.
@@ -26,14 +27,16 @@ Words and their screen labels are defined in `GLOSSARY.md`.
 - **Credit card** (owned, never used yet): no special handling. If used, add it as an account; a purchase is a normal expense and paying the bill is a transfer.
 - **Lending:** an ordinary daily expense. The repayment is income ticked "add".
 
+(Extra income = income that has no income source.)
+
 ## 2. Screens (phone first, `docs/DESIGN.md` style)
 
-All screen text is Indonesian.
+All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 | Tab | Big number | Contents |
 |---|---|---|
 | **Hari Ini** | Sisa hari ini | Week and month remaining; scan or type; today's entries; reminder if no balance check for 7 days |
-| **Rencana** | Uang Harian | Month switcher (this, next); planned salary; fixed items with planned, paid, Pay, Complete; add, change, remove items. A new month copies the last plan |
+| **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items with planned, paid, Pay, Complete; add, change, remove items. A new month copies the last plan |
 | **Riwayat** | Spent this month | Month switcher; summary (income, fixed, daily, carried or borrowed, personal help); entries by day; edit and delete |
 | **Saldo** | Total balance | Per account: balance, bank app balance, gap and one-tap fix; transfer |
 | **Pengaturan** | none | Accounts, download all data (CSV), sign out |
@@ -49,10 +52,9 @@ Money is whole rupiah (`bigint`). Dates are `date`. Balances and limits are calc
 | `households` | name, first real month |
 | `members` | login → household, display name |
 | `accounts` | name, starting balance, archived |
-| `items` | name, group, fixed or daily, order, archived |
-| `months` | month, planned salary |
-| `plan_lines` | month, fixed item, planned amount, completed at |
-| `entries` | date, budget month, kind (expense, income, transfer), salary, amount, account, to-account, item, add-to-Uang-Harian, personal money, note, who |
+| `items` | name, group, fixed, daily or income, order, archived |
+| `plan_lines` | month, fixed item or income source, planned amount, completed at |
+| `entries` | date, budget month, kind (expense, income, transfer), amount, account, to-account, item, add-to-Uang-Harian, personal money, note, who |
 | `balance_checks` | account, date, bank app balance, who |
 
 - Row level security on every table: only members of the household can read or write. Public sign-up is off.
@@ -98,6 +100,7 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 | 14 | Not signed in, or a login outside the household | Sees and changes nothing |
 | 15 | Save fails (no internet) | Clear message; the typed entry is kept |
 | 16 | Entry at 00:30 Jakarta time | Dated that day, not the day before |
+| 17 | Two income sources, only one received | The received one counts as recorded, the other as planned |
 
 ## Known risks
 
