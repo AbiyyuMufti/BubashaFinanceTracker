@@ -6,9 +6,9 @@ Status: approved by the client (2026-11-30), then changed for **several income s
 
 A phone web app in Indonesian for one household (husband and wife, one login each) that answers every day: **how much can I still spend today?** It replaces the spreadsheet from January 2027. Data is shared; both see everything.
 
-In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries with screenshot scan, transfers, balance checks, history with a monthly summary, CSV download.
+In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries with screenshot scan, transfers, balance checks, history with a monthly summary, CSV download, a one-purchase simulation.
 
-Out (see `docs/BACKLOG.md`): charts, simulation, offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
+Out (see `docs/BACKLOG.md`): charts, planning several future expenses, period comparisons, animation, offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
 
 ## 1. Money rules
 
@@ -35,11 +35,13 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 | Tab | Big number | Contents |
 |---|---|---|
-| **Hari Ini** | Sisa hari ini | Week and month remaining; scan or type; today's entries; reminder if no balance check for 7 days |
+| **Hari Ini** | Sisa hari ini | Week and month remaining; add, scan or simulate; today's entries; reminder if no balance check for 7 days |
 | **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items with planned, paid, Pay, Complete; add, change, remove items. A new month copies the last plan |
 | **Riwayat** | Spent this month | Month switcher; summary (income, fixed, daily, carried or borrowed, personal help); entries by day; edit and delete |
 | **Saldo** | Total balance | Per account: balance, bank app balance, gap and one-tap fix; transfer |
 | **Pengaturan** | none | Accounts, download all data (CSV), sign out |
+
+**Simulation:** type one amount and see left today, this week and this month, tomorrow's limit, and whether it borrows from next month. Nothing is saved unless turned into an entry.
 
 Entering an expense: amount, item, account, save. Date, budget month and note are pre-filled or optional. Sign-in is a separate screen: email and password.
 
@@ -76,7 +78,7 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 | 4. The rest | Riwayat, Saldo, Pengaturan, Indonesian labels | Both use it on their phones |
 | 5. Trial | Fix what December shows | Compare with the spreadsheet; go live January 2027 |
 
-After version 1: charts, then simulation, then offline and gold (`docs/BACKLOG.md`).
+After version 1: charts, then comparisons, then offline and gold (`docs/BACKLOG.md`).
 
 ## 5. Test scenarios
 
@@ -101,6 +103,7 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 | 15 | Save fails (no internet) | Clear message; the typed entry is kept |
 | 16 | Entry at 00:30 Jakarta time | Dated that day, not the day before |
 | 17 | Two income sources, only one received | The received one counts as recorded, the other as planned |
+| 18 | Simulate 200.000 on 1 Dec, nothing spent | Today -70.968, week 574.193, month 3.800.000, tomorrow 126.666; nothing saved |
 
 ## Known risks
 

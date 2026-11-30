@@ -46,6 +46,7 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Account | Rekening | A bank account or cash |
 | Balance check | Cek Saldo | Comparing the app with the bank app |
 | Gap | Selisih | The difference found by a balance check |
+| Simulation | Simulasi | Trying an amount to see its effect, without saving |
 
 ## Screens
 
