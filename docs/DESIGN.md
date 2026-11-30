@@ -10,10 +10,10 @@ The prototype in `src/` is the reference. New screens should look like they were
 4. **Phone first.** Design at 360–430 px wide in a single column (`max-w-md`). Desktop simply centres that column.
 5. **Calm, not alarming.** Missing entries and overspending are stated plainly with the amount. Amber for "needs attention", red only for being over budget.
 6. **Say what to do next.** Every warning carries its fix as a button ("Add the missing Rp 50.000"). Every empty state says how to fill it.
-7. **Plain words.** "Left to spend today", "Balance in bank app now". No accounting jargon (no "reconcile", "ledger", "cashflow").
+7. **Plain words.** Screen text is Indonesian, using the labels in `GLOSSARY.md`. No accounting jargon.
 8. **Numbers are easy to read.** Rupiah with dot separators and no decimals (`Rp 1.250.000`), always `tabular-nums`, expenses with `-`, income with `+` in green.
 9. **Private by default.** Screenshots stay on the device. No third-party services receive financial data.
-10. **Works without signal.** Entry must not depend on the network (required once this is a PWA).
+10. **Works without signal.** Not in version 1: a failed save must show a message and keep what was typed.
 
 ## Colour
 
@@ -63,33 +63,4 @@ Bottom tab bar, at most five tabs. Things done daily get a tab; everything else 
 
 ## Pages
 
-### In the prototype
-
-| Page | Hero number | Contents |
-|---|---|---|
-| **Today** | Left to spend today | Budget progress, daily allowance, days to payday; scan or type an entry; today's entries |
-| **History** | Spent this pay period | Filter by account; entries grouped by day with each day's total |
-| **Balances** | Total tracked balance | Per account: tracked balance, starting balance, balance in bank app now, gap, and a button to add the missing amount |
-| **Settings** | — | Period budget, payday |
-
-### Needed next
-
-| Page | Why | Draft schema it maps to |
-|---|---|---|
-| **Sign in** | Supabase auth; data leaves the browser | — |
-| **Pay period plan** | On payday: enter payroll, set aside fixed needs per account, and what remains becomes the period budget (replaces typing the budget by hand) | `budget_periods`, `budget_targets`, `budget_target_revisions` |
-| **Transfer** | Moving money between HSBC and BSI must not count as spending | `transactions.transfer_group_id` |
-| **Accounts** | Add, rename, archive accounts instead of the hard-coded two | `accounts` |
-| **Entry detail / edit** | Fix a saved entry; today it can only be deleted | `transactions` |
-
-### Later
-
-| Page | Why |
-|---|---|
-| **Categories** | Group spending (food, transport); split fixed from daily spending | 
-| **Insights** | Spending by category and by day, period over period |
-| **Balance check history** | Past checks and how large the gaps were (`account_balance_checks`) |
-| **Events** | Tag one-off spending such as a trip or Lebaran (`events`) |
-| **Household** | Second login for the wife, shared data |
-| **Import / export** | Bank e-statement import, CSV backup |
-| **Install and offline** | PWA install prompt, queued entries while offline |
+See section 2 of `docs/REQUIREMENTS.md`. Tabs: Hari Ini, Rencana, Riwayat, Saldo, Pengaturan, plus a sign-in screen.
