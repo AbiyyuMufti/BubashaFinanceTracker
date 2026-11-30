@@ -1,6 +1,6 @@
 # Glossary
 
-The app's screens are in Indonesian; code and documents use the English term. Labels are **proposed** until the client confirms them, except "Uang Harian" and "Limit Hari Ini".
+The app's screens are in Indonesian; code and documents use the English term. Labels were confirmed by the client on 2026-11-30.
 
 ## Money
 
@@ -11,7 +11,7 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Left today | Sisa Hari Ini | Today's limit minus today's spending |
 | Week limit | Limit Minggu Ini | The share of spending money for this week |
 | Left this week | Sisa Minggu Ini | Week limit minus this week's spending |
-| Left this month | Sisa Uang Harian | Spending money not yet spent |
+| Left this month | Sisa Uang Harian Bulan Ini | Spending money not yet spent |
 | Borrowed from next month | Pinjam dari Bulan Depan | Spending beyond a month's own money, taken from the next salary |
 | Left from last month | Sisa Bulan Lalu | Unspent money carried into a month |
 | Salary | Gaji | The monthly pay |
@@ -25,13 +25,13 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Term | Screen label | Meaning |
 |---|---|---|
 | Budget month | Bulan Anggaran | The calendar month an entry's money belongs to; late salary belongs to the next one |
-| Item | Pos | What an entry was for (Bensin, Listrik, Jajan) |
-| Fixed item | Pos Tetap | An item with money set aside each month |
-| Daily item | Pos Harian | An item paid from spending money |
+| Item | Budget | What an entry was for (Bensin, Listrik, Jajan) |
+| Fixed item | Budget Tetap | An item with money set aside each month |
+| Daily item | Budget Harian | An item paid from spending money |
 | Plan | Rencana | The fixed amounts chosen for one month |
 | Planned amount | Anggaran | What one fixed item is given in a month |
 | Realization | Realisasi | What was actually paid against the plan |
-| Reserved | Disisihkan | Money still held for a fixed item |
+| Reserved | Anggaran Tersisa | Money still held for a fixed item and not yet paid |
 | Complete | Selesai | Mark a fixed item as fully paid for the month |
 
 ## Entries and accounts

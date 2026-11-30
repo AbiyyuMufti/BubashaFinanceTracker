@@ -1,6 +1,6 @@
 # Version 1 requirements and plan
 
-Status: **approved by the client** (2026-11-30), except the screen labels, which are proposed in `GLOSSARY.md`.
+Status: **approved by the client** (2026-11-30), including the screen labels in `GLOSSARY.md`.
 
 ## 0. What version 1 is
 
@@ -22,7 +22,7 @@ Words and their screen labels are defined in `GLOSSARY.md`.
 - **Today's limit** = (Uang Harian - daily spending before today) / days left including today, rounded down. **Left today** = limit - spent today.
 - **Week limit** (Monday to Sunday, cut at the month's edges) = (Uang Harian - daily spending before the week) / days from week start to month end × days in the week.
 - **Transfers** move money between accounts and are not spending. A transfer to savings can pay a fixed item.
-- **Personal money rescue:** an expense can be "paid with personal money". It is recorded on its item, and the same amount is added back, so Uang Harian is unchanged and the month shows the help. Extra money found by a balance check can be recorded as "from personal money" in one tap, which raises Uang Harian.
+- **Personal money rescue:** an expense can be "paid with personal money". It is recorded on its item but never counted against Uang Harian, and the month shows the help. Extra money found by a balance check can be recorded as "from personal money" in one tap, which raises Uang Harian.
 - **Credit card** (owned, never used yet): no special handling. If used, add it as an account; a purchase is a normal expense and paying the bill is a transfer.
 - **Lending:** an ordinary daily expense. The repayment is income ticked "add".
 
@@ -52,7 +52,7 @@ Money is whole rupiah (`bigint`). Dates are `date`. Balances and limits are calc
 | `items` | name, group, fixed or daily, order, archived |
 | `months` | month, planned salary |
 | `plan_lines` | month, fixed item, planned amount, completed at |
-| `entries` | date, budget month, kind (expense, income, transfer), amount, account, to-account, item, add-to-Uang-Harian, personal money, note, who |
+| `entries` | date, budget month, kind (expense, income, transfer), salary, amount, account, to-account, item, add-to-Uang-Harian, personal money, note, who |
 | `balance_checks` | account, date, bank app balance, who |
 
 - Row level security on every table: only members of the household can read or write. Public sign-up is off.
@@ -68,7 +68,7 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 
 | Stage | Claude builds | Client does |
 |---|---|---|
-| 1. Money rules | Calculations in `src/lib/finance.ts` with Vitest tests | nothing |
+| 1. Money rules | Calculations in `src/lib/budget.ts` with Vitest tests (done) | nothing |
 | 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
 | 3. Daily use | Rencana and Hari Ini, including scan | Enter December's plan; send 3 or 4 bank screenshots with account numbers blurred |
 | 4. The rest | Riwayat, Saldo, Pengaturan, Indonesian labels | Both use it on their phones |

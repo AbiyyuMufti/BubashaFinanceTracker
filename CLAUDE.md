@@ -18,13 +18,14 @@ The user is the **client** and has very little time. Claude is **developer, tech
 - **What to build:** `docs/REQUIREMENTS.md` (scope, money rules, screens, database, stages, test scenarios). Words and screen labels: `GLOSSARY.md`. Not now: `docs/BACKLOG.md`.
 - **Start of a session:** read the newest file in `docs/handovers/` (named by date) to see where the last session stopped. Before ending a session, write a new dated handover there.
 - **Follow `docs/DESIGN.md`** for every screen: design principles, colours, components and the page map.
-- Run `npx tsc -b` and `npm run lint` before saying something is done. Stage 1 adds Vitest; until then parsing logic carries dev-only `console.assert` self-checks in `src/lib/finance.ts`.
+- Run `npx tsc -b` and `npm run lint` before saying something is done. Run `npm test` too. The receipt parser still carries dev-only `console.assert` self-checks in `src/lib/finance.ts`.
 
 ## Commands
 
 - `npm run dev` — local dev server
 - `npm run build` — typecheck and build
 - `npm run lint` — ESLint
+- `npm test` — Vitest (run from PowerShell; from Git Bash on this machine the suite fails to load)
 - `npm run update-types` — regenerate `src/types/database.d.ts` from Supabase
 
 ## Current state (prototype)
@@ -38,6 +39,7 @@ The prototype predates `docs/REQUIREMENTS.md`; where they differ, the requiremen
 
 ## Layout
 
+- `src/lib/budget.ts` — the money rules as pure functions, tested in `budget.test.ts`; not yet used by any screen
 - `src/lib/finance.ts` — types, money/date helpers, receipt parser, pay-period maths, `useStore` (the only place that touches storage)
 - `src/components/bits.tsx` — shared pieces: `Hero`, `HeroStats`, `Money`, `Seg`, `EntryRow`, and the `card` / `field` / `label` class strings
 - `src/components/ui/` — shadcn components (Base UI)
