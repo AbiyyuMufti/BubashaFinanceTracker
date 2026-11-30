@@ -95,6 +95,7 @@ ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <div class="v-actions" style="grid-template-columns:1fr 1fr"><div class="v-action">Tutup</div><div class="v-action main">Catat sebagai transaksi</div></div>
 </div>
 </section>
+
 </main>
 <p class="v-intro">Below: the earlier layout sketches of every version 1 screen.</p>
 <main>
@@ -126,7 +127,7 @@ ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <div class="row"><span class="btn on">Pengeluaran</span><span class="btn">Pemasukan</span><span class="btn">Pindah Buku</span></div>
 <div class="card">
 <small>Jumlah</small><div class="in big">Rp 30.000</div>
-<small>Budget</small><div class="in">Makan Harian ▾</div>
+<small>Kategori</small><div class="in">Makan Harian ▾</div>
 <small>Rekening</small><div class="in">Tunai ▾ (or Uang Pribadi)</div>
 <small>Catatan (optional)</small><div class="in">Makan siang</div>
 <div class="row"><span><small>Tanggal</small><div class="in">10 Des 2026</div></span><span><small>Bulan Anggaran</small><div class="in">Desember ▾</div></span></div>
@@ -136,7 +137,7 @@ ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <ul>
 <li>Pemasukan: choose a source (Gaji, Sampingan, Lainnya). "Lainnya" has the tick "Tambah ke Uang Harian".</li>
 <li>Pindah Buku: from, to, and an optional Budget Tetap (for savings).</li>
-<li>A scan fills amount, date, note and account. You still choose the Budget.</li>
+<li>A scan fills amount, date, note and account. You still choose the Kategori.</li>
 </ul>
 </section>
 
@@ -159,12 +160,12 @@ ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <div class="row"><span>Uang Pribadi (istri)<br><small class="good">Selesai</small></span><span>500.000</span></div>
 <div class="row"><span>Zakat &amp; Infaq<br><small>Realisasi 0</small></span><span>300.000</span></div>
 <div class="btn">+ Budget Tetap</div></div>
-<div class="card"><b>Budget Harian</b><small>Makan Harian · Jajan · Makan Diluar · Jalan-jalan · …</small><div class="btn">Atur Budget Harian</div></div>
+<div class="btn">Atur Kategori</div>
 <nav><span>Hari Ini</span><b>Rencana</b><span>Riwayat</span><span>Saldo</span><span>Pengaturan</span></nav>
 </div>
 <ul>
-<li>Tap a row to change the amount, rename or remove it.</li>
-<li>"Bayar" opens screen 2 with the Budget and the remaining amount filled in.</li>
+<li>Tap a row to change the amount or take it out of this month.</li>
+<li>"Bayar" opens screen 2 with the Kategori and the remaining amount filled in.</li>
 <li>▶ shows next month, starting as a copy of this one.</li>
 </ul>
 </section>
@@ -220,6 +221,7 @@ ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <div class="row"><span>BSI Harian</span><small>Saldo awal 500.000</small></div>
 <div class="row"><span>Tunai</span><small>Saldo awal 0</small></div>
 <div class="btn">+ Rekening</div></div>
+<div class="card"><b>Kategori</b><div class="btn">Kelola Kategori</div></div>
 <div class="card"><b>Data</b><div class="btn">Unduh semua data (CSV)</div></div>
 <div class="card"><small>Masuk sebagai Suami</small><div class="btn">Keluar</div></div>
 <nav><span>Hari Ini</span><span>Rencana</span><span>Riwayat</span><span>Saldo</span><b>Pengaturan</b></nav>
@@ -232,6 +234,22 @@ ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <div class="card"><b>Bubasha</b><small>Email</small><div class="in">&nbsp;</div><small>Kata sandi</small><div class="in">••••••••</div><div class="btn main">Masuk</div></div>
 </div>
 <ul><li>No sign-up. A forgotten password is reset from the Supabase dashboard.</li><li>You stay signed in on your phone.</li></ul>
+</section>
+
+<section>
+<h2>8. Kategori</h2>
+<div class="phone">
+<b>Kategori</b>
+<div class="card"><b>Kebutuhan Harian</b>
+<div class="row"><span>Makan Harian</span></div>
+<div class="row"><span>Pasar</span><small>Budget Tetap</small></div></div>
+<div class="card"><b>Tagihan</b>
+<div class="row"><span>Listrik</span><small>Budget Tetap</small></div>
+<div class="row"><span>Air</span><small>Budget Tetap</small></div></div>
+<div class="card"><b>Pemasukan</b>
+<div class="row"><span>Gaji</span><small>Sumber Pemasukan</small></div></div>
+<div class="btn">+ Kategori</div>
+</div>
 </section>
 
 </main>

@@ -26,9 +26,9 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Term | Screen label | Meaning |
 |---|---|---|
 | Budget month | Bulan Anggaran | The calendar month an entry's money belongs to; late salary belongs to the next one |
-| Item | Budget | What an entry was for (Bensin, Listrik, Jajan) |
+| Item (category) | Kategori | What an entry was for (Bensin, Listrik, Jajan), kept in a permanent list in groups |
 | Fixed item | Budget Tetap | An item with money set aside each month |
-| Daily item | Budget Harian | An item paid from spending money |
+| Daily item | Kategori (no special label) | A category paid from spending money |
 | Plan | Rencana | The fixed amounts chosen for one month |
 | Planned amount | Anggaran | What one fixed item is given in a month |
 | Realization | Realisasi | What was actually paid against the plan |

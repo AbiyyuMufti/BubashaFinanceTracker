@@ -12,12 +12,19 @@ const income = (amount: number, extra: Partial<Entry> = {}): Entry => spend(amou
 // salary 10.000.000, fixed plan 6.000.000 -> spending money 4.000.000
 const book = (entries: Entry[] = [], completed = false): Book => ({
 	firstMonth: DEC,
-	items: [{ id: "bensin", fixed: true }, { id: "bills", fixed: true }, { id: "jajan", fixed: false }],
+	items: [
+		{ id: "bensin", type: "fixed" },
+		{ id: "bills", type: "fixed" },
+		{ id: "jajan", type: "daily" },
+		{ id: "gaji", type: "income" },
+		{ id: "side", type: "income" },
+	],
 	plan: [
 		{ month: DEC, item: "bensin", planned: 1_000_000, completed },
 		{ month: DEC, item: "bills", planned: 5_000_000 },
+		{ month: DEC, item: "gaji", planned: 9_000_000 },
+		{ month: DEC, item: "side", planned: 1_000_000 },
 	],
-	salaryPlan: { [DEC]: 10_000_000 },
 	entries,
 });
 
@@ -70,9 +77,9 @@ describe("between months", () => {
 	it("8: late salary belongs to next month", () => {
 		expect(defaultMonth("2026-12-28", true)).toBe(JAN);
 		expect(defaultMonth("2026-12-28")).toBe(DEC);
-		expect(money(book([income(10_000_000, { date: "2026-12-28", month: JAN, salary: true })]))).toBe(4_000_000);
+		expect(money(book([income(9_000_000, { date: "2026-12-28", month: JAN, item: "gaji" })]))).toBe(4_000_000);
 	});
-	it("a recorded salary replaces the planned one", () => expect(money(book([income(10_500_000, { salary: true })]))).toBe(4_500_000));
+	it("17: a received source replaces only its own plan", () => expect(money(book([income(9_500_000, { item: "gaji" })]))).toBe(4_500_000));
 });
 
 describe("accounts and other money", () => {

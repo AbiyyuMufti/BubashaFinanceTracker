@@ -1,7 +1,7 @@
 // Money rules from docs/REQUIREMENTS.md section 1. Pure functions, whole rupiah.
 // Dates are "YYYY-MM-DD", budget months "YYYY-MM"; both compare correctly as strings.
 
-export type Item = { id: string; fixed: boolean };
+export type Item = { id: string; type: "fixed" | "daily" | "income" };
 export type PlanLine = { month: string; item: string; planned: number; completed?: boolean };
 export type Entry = {
 	date: string;
@@ -11,15 +11,13 @@ export type Entry = {
 	account: string | null; // null = paid straight from personal money
 	toAccount?: string;
 	item?: string;
-	salary?: boolean;
 	addToDaily?: boolean; // extra income that raises spending money
 	personal?: boolean; // paid by, or topped up from, personal money
 };
 export type Book = {
 	firstMonth: string; // nothing is carried into this month
 	items: Item[];
-	plan: PlanLine[];
-	salaryPlan: Record<string, number>;
+	plan: PlanLine[]; // fixed items and income sources
 	entries: Entry[];
 };
 
@@ -29,16 +27,16 @@ const daysIn = (month: string) => new Date(Date.UTC(+month.slice(0, 4), +month.s
 export const addMonths = (month: string, n: number) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5) - 1 + n, 1)).toISOString().slice(0, 7);
 const total = (es: Entry[]) => es.reduce((s, e) => s + e.amount, 0);
 
-// salary paid late in a month is next month's money
-export const defaultMonth = (date: string, salary = false) => (salary && +date.slice(8) >= 20 ? addMonths(date.slice(0, 7), 1) : date.slice(0, 7));
+// income from a source paid late in a month is next month's money
+export const defaultMonth = (date: string, fromSource = false) => (fromSource && +date.slice(8) >= 20 ? addMonths(date.slice(0, 7), 1) : date.slice(0, 7));
 
-const isFixed = (b: Book, item?: string) => b.items.some((i) => i.id === item && i.fixed);
+const isType = (b: Book, type: Item["type"], item?: string) => b.items.some((i) => i.id === item && i.type === type);
 // what spending money pays for: daily expenses, excluding anything personal money covered
-const dailySpending = (b: Book, month: string) => b.entries.filter((e) => e.month === month && e.kind === "expense" && !e.personal && !isFixed(b, e.item));
+const dailySpending = (b: Book, month: string) => b.entries.filter((e) => e.month === month && e.kind === "expense" && !e.personal && !isType(b, "fixed", e.item));
 
 export function fixedLines(b: Book, month: string, today: string) {
 	const ended = month < today.slice(0, 7);
-	return b.items.filter((i) => i.fixed).map(({ id }) => {
+	return b.items.filter((i) => i.type === "fixed").map(({ id }) => {
 		const line = b.plan.find((p) => p.month === month && p.item === id);
 		const payments = b.entries.filter((e) => e.month === month && e.item === id && e.kind !== "income");
 		const planned = line?.planned ?? 0;
@@ -52,15 +50,20 @@ export function fixedLines(b: Book, month: string, today: string) {
 
 function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 	const entries = b.entries.filter((e) => e.month === month);
-	const salaries = entries.filter((e) => e.kind === "income" && e.salary);
-	// shortcut: the first recorded salary replaces the whole plan; split the plan per earner if two salaries arrive separately
-	const salary = salaries.length ? total(salaries) : (b.salaryPlan[month] ?? 0);
-	const extra = total(entries.filter((e) => e.kind === "income" && !e.salary && (e.addToDaily || e.personal)));
+	const incomes = entries.filter((e) => e.kind === "income");
+	// each source counts as planned until something is recorded for it
+	const income = b.items
+		.filter((i) => i.type === "income")
+		.reduce((s, { id }) => {
+			const received = incomes.filter((e) => e.item === id);
+			return s + (received.length ? total(received) : (b.plan.find((p) => p.month === month && p.item === id)?.planned ?? 0));
+		}, 0);
+	const extra = total(incomes.filter((e) => !isType(b, "income", e.item) && (e.addToDaily || e.personal)));
 	const reserved = fixedLines(b, month, today).reduce((s, l) => s + l.reserved, 0);
-	const spendingMoney = salary + extra + carriedIn - reserved;
+	const spendingMoney = income + extra + carriedIn - reserved;
 	const spent = total(dailySpending(b, month));
 	return {
-		salary,
+		income,
 		extra,
 		reserved,
 		carriedIn, // negative = borrowed by an earlier month

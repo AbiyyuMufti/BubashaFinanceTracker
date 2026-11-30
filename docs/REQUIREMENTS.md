@@ -1,6 +1,6 @@
 # Version 1 requirements and plan
 
-Status: approved by the client (2026-11-30), then changed for **several income sources**. **The client is reviewing it again, with the screen mockups in `docs/screens.html`.** No screen is built before that review.
+Status: **approved for building** (2026-11-30), including the visual style at the top of `docs/screens.html`.
 
 ## 0. What version 1 is
 
@@ -36,10 +36,11 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 | Tab | Big number | Contents |
 |---|---|---|
 | **Hari Ini** | Sisa hari ini | Week and month remaining; add, scan or simulate; today's entries; reminder if no balance check for 7 days |
-| **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items with planned, paid, Pay, Complete; add, change, remove items. A new month copies the last plan |
+| **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items with planned, paid, Pay, Complete; add or remove them from the plan by picking categories. A new month copies the last plan |
 | **Riwayat** | Spent this month | Month switcher; summary (income, fixed, daily, carried or borrowed, personal help); entries by day; edit and delete |
 | **Saldo** | Total balance | Per account: balance, bank app balance, gap and one-tap fix; transfer |
-| **Pengaturan** | none | Accounts, download all data (CSV), sign out |
+| **Pengaturan** | none | Accounts, Kategori, download all data (CSV), sign out |
+| **Kategori** (inside Pengaturan, shortcut on Rencana) | none | The permanent list in groups; add, rename, archive; mark each as fixed, daily or income source |
 
 **Simulation:** type one amount and see left today, this week and this month, tomorrow's limit, and whether it borrows from next month. Nothing is saved unless turned into an entry.
 
@@ -73,7 +74,7 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 | Stage | Claude builds | Client does |
 |---|---|---|
 | 1. Money rules | Calculations in `src/lib/budget.ts` with Vitest tests (done) | nothing |
-| 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
+| 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy, daily keep-alive job | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
 | 3. Daily use | Rencana and Hari Ini, including scan | Enter December's plan; send 3 or 4 bank screenshots with account numbers blurred |
 | 4. The rest | Riwayat, Saldo, Pengaturan, Indonesian labels | Both use it on their phones |
 | 5. Trial | Fix what December shows | Compare with the spreadsheet; go live January 2027 |
@@ -108,6 +109,6 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 ## Known risks
 
 - No offline entry in version 1.
-- Supabase's free tier pauses a project after about a week without use.
+- Supabase's free tier pauses a project after about a week without use. A daily Cloudflare cron job queries the database to prevent it; no laptop script.
 - Scanning has never been tried on a real bank screenshot.
 - The free tier is not a backup; use the CSV download monthly.
