@@ -1,42 +1,39 @@
 import { useState } from "react";
-import { card, EntryRow, Hero, HeroStats, Seg } from "../components/bits";
-import { ACCOUNTS, idr, niceDate, sumExpenses, type Store } from "../lib/finance";
+import { card, EntryRow, Hero, MonthSwitch } from "../components/bits";
+import { fixedLines, monthSummary } from "../lib/budget";
+import { idr } from "../lib/finance";
+import { TODAY, type Draft, type Store } from "../lib/store";
 
-const FILTERS = ["All", ...ACCOUNTS] as const;
-
-export default function History({ s }: { s: Store }) {
-	const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
-	const list = s.sorted.filter((e) => filter === "All" || e.account === filter);
-	const period = list.filter((e) => e.date >= s.periodStart);
-	const spent = sumExpenses(period);
-	const days = new Set(period.filter((e) => e.kind === "expense").map((e) => e.date)).size;
-
+export default function History({ s, open }: { s: Store; open: (d: Draft) => void }) {
+	const [month, setMonth] = useState(TODAY.slice(0, 7));
+	const sum = monthSummary(s.book, month, TODAY);
+	const fixedPaid = fixedLines(s.book, month, TODAY).reduce((t, l) => t + l.paid, 0);
+	const entries = s.entries.filter((e) => e.month === month).sort((a, b) => b.date.localeCompare(a.date));
+	const rows: [string, number][] = [
+		["Pemasukan (termasuk yang belum diterima)", sum.income + sum.extra],
+		[sum.carriedIn < 0 ? "Pinjaman bulan lalu" : "Sisa Bulan Lalu", sum.carriedIn],
+		["Budget Tetap, Realisasi", fixedPaid],
+		["Pengeluaran harian", sum.spent],
+		["Bantuan Uang Pribadi", sum.personalHelp],
+	];
 	return (
 		<>
-			<Hero title="Spent this pay period" value={idr(spent)}>
-				<HeroStats
-					items={[
-						["Average per spending day", idr(days ? spent / days : 0)],
-						["Entries", String(period.length)],
-					]}
-				/>
-			</Hero>
-
-			<Seg value={filter} options={FILTERS} onChange={setFilter} />
-
-			<section className={card}>
-				{!list.length && <p className="text-sm text-muted-foreground">No entries yet.</p>}
-				{list.map((e, i) => (
-					<div key={e.id}>
-						{e.date !== list[i - 1]?.date && (
-							<div className={`mb-1 flex justify-between text-xs font-medium text-muted-foreground ${i ? "mt-4 border-t border-border/60 pt-4" : ""}`}>
-								<span>{e.date === s.today ? "Today" : niceDate(e.date)}</span>
-								<span className="tabular-nums">{idr(sumExpenses(list.filter((x) => x.date === e.date)))} spent</span>
-							</div>
-						)}
-						<EntryRow e={e} onDelete={() => s.removeEntry(e.id)} />
-					</div>
+			<MonthSwitch month={month} months={s.months} onChange={setMonth} />
+			<Hero title="Terpakai bulan ini" value={idr(fixedPaid + sum.spent)} />
+			<section className={`${card} space-y-2 text-sm tabular-nums`}>
+				<h2 className="font-semibold">Ringkasan</h2>
+				{rows.map(([k, v]) => (
+					<div key={k} className="flex justify-between gap-3"><span>{k}</span><span>{idr(v)}</span></div>
 				))}
+				<div className={`flex justify-between gap-3 border-t border-border pt-2 font-bold ${sum.left < 0 ? "text-destructive" : ""}`}>
+					<span>{sum.left < 0 ? "Pinjam dari Bulan Depan" : "Sisa Uang Harian Bulan Ini"}</span>
+					<span>{idr(Math.abs(sum.left))}</span>
+				</div>
+			</section>
+			<section className={card}>
+				<h2 className="font-semibold">Transaksi</h2>
+				{!entries.length && <p className="mt-2 text-sm text-muted-foreground">Belum ada transaksi bulan ini.</p>}
+				{entries.map((e) => <EntryRow key={e.id} e={e} s={s} onOpen={() => open(e)} />)}
 			</section>
 		</>
 	);

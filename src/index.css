@@ -179,3 +179,44 @@
 		letter-spacing: var(--tracking-normal);
 	}
 }
+
+/* Prototype: two looks to choose from. A = current identity, B = light and calm. */
+:root,
+:root[data-look="a"] {
+	--hero: radial-gradient(circle at 100% 0, rgb(246 113 37 / 0.55), transparent 55%), #0d162b;
+	--hero-fg: #ffffff;
+	--hero-muted: #b8bfcd;
+	--hero-tile: rgb(255 255 255 / 0.09);
+	--card-radius: 1.5rem;
+}
+:root[data-look="b"] {
+	--hero: linear-gradient(180deg, #ffffff, #f4fbf6);
+	--hero-fg: #12301f;
+	--hero-muted: #55705f;
+	--hero-tile: #e3f1e8;
+	--card-radius: 2.25rem;
+	--foreground: #12301f;
+	--card-foreground: #12301f;
+	--primary: #1f7a4d;
+	--ring: #1f7a4d;
+	--muted: #e9f1ea;
+	--muted-foreground: #55705f;
+	--border: #d3e2d7;
+	--input: #d3e2d7;
+}
+.look-ring,
+:root[data-look="b"] .look-bar {
+	display: none;
+}
+:root[data-look="b"] .look-ring {
+	display: grid;
+}
+:root[data-look="b"] .hero {
+	text-align: center;
+	border: 1px solid var(--border);
+}
+:root[data-look="b"] .tabbar {
+	margin: 0 0.75rem 0.75rem;
+	border-radius: 999px;
+	border: 1px solid var(--border);
+}

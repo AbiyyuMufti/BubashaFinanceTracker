@@ -30,21 +30,19 @@ The user is the **client** and has very little time. Claude is **developer, tech
 
 ## Current state (prototype)
 
-The prototype predates `docs/REQUIREMENTS.md`; where they differ, the requirements win.
+All version 1 screens are clickable with sample data kept in the browser. **Supabase is not wired in and sign-in is fake.** Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
 
-- Data is in the browser's `localStorage`. **Supabase is not wired in yet.**
-- `src/types/database.d.ts` describes an older draft schema (accounts, account_balance_checks, categories, budget_periods, budget_targets, budget_target_revisions, events, transactions). Treat it as a draft, not a contract.
-- Entries are income or expense only. Transfers between own accounts, categories and fixed-need allocation are not built.
-- Accounts are hard-coded to HSBC and BSI.
+`src/types/database.d.ts` and `src/lib/supabase.ts` describe an older draft and are unused.
 
 ## Layout
 
-- `src/lib/budget.ts` — the money rules as pure functions, tested in `budget.test.ts`; not yet used by any screen
-- `src/lib/finance.ts` — types, money/date helpers, receipt parser, pay-period maths, `useStore` (the only place that touches storage)
-- `src/components/bits.tsx` — shared pieces: `Hero`, `HeroStats`, `Money`, `Seg`, `EntryRow`, and the `card` / `field` / `label` class strings
-- `src/components/ui/` — shadcn components (Base UI)
-- `src/pages/` — one file per tab: `Today`, `History`, `Balances`
-- `src/App.tsx` — shell, bottom tab bar, Settings
+- `src/lib/budget.ts` — the money rules as pure functions, tested in `budget.test.ts`
+- `src/lib/store.ts` — prototype state and sample data; the only place that touches storage
+- `src/lib/finance.ts` — date and money text, receipt parser
+- `src/components/bits.tsx` — shared pieces and class strings; `EntryForm.tsx` — add and edit an entry
+- `src/pages/` — one file per screen
+- `src/App.tsx` — shell, look switcher, bottom tab bar, fake sign-in
+- `scripts/prototype-page.mjs` — builds the prototype into one publishable HTML file
 
 ## Decisions already made
 

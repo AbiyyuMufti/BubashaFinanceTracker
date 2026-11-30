@@ -108,3 +108,23 @@ export const balance = (entries: Entry[], account: string, starting: number) =>
 		if (e.kind === "transfer" && e.toAccount === account) s += e.amount;
 		return s;
 	}, starting);
+
+// a month with no plan of its own starts as a copy of the month before it
+export function fillPlan(plan: PlanLine[], firstMonth: string, through: string) {
+	const all = [...plan];
+	for (let m = addMonths(firstMonth, 1); m <= through; m = addMonths(m, 1)) {
+		if (all.some((p) => p.month === m)) continue;
+		const prev = addMonths(m, -1);
+		all.push(...all.filter((p) => p.month === prev).map((p) => ({ month: m, item: p.item, planned: p.planned })));
+	}
+	return all;
+}
+
+// what one daily purchase today would do; nothing is saved
+export function simulate(b: Book, today: string, amount: number) {
+	const purchase: Entry = { date: today, month: today.slice(0, 7), kind: "expense", amount, account: null };
+	const after = { ...b, entries: [...b.entries, purchase] };
+	const next = new Date(utc(today).getTime() + 864e5).toISOString().slice(0, 10);
+	const side = (book: Book) => ({ ...limits(book, today), tomorrowLimit: limits(book, next).todayLimit });
+	return { before: side(b), after: side(after) };
+}

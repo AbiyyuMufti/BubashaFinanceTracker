@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { balance, defaultMonth, fixedLines, limits, monthSummary, type Book, type Entry } from "./budget";
+import { balance, defaultMonth, fillPlan, fixedLines, limits, monthSummary, simulate, type Book, type Entry } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -110,5 +110,18 @@ describe("accounts and other money", () => {
 	it("16: 00:30 in Jakarta is that day", () => {
 		vi.stubEnv("TZ", "Asia/Jakarta");
 		expect(iso(new Date("2026-12-01T00:30:00+07:00"))).toBe("2026-12-01");
+	});
+});
+
+describe("plan and simulation", () => {
+	it("a new month copies the last plan, without completions", () => {
+		const plan = fillPlan([{ month: DEC, item: "bensin", planned: 1_000_000, completed: true }], DEC, "2027-02");
+		expect(plan.filter((p) => p.month === "2027-02")).toEqual([{ month: "2027-02", item: "bensin", planned: 1_000_000 }]);
+	});
+	it("18: simulating a purchase saves nothing", () => {
+		const b = book();
+		const { after } = simulate(b, "2026-12-01", 200_000);
+		expect(after).toMatchObject({ leftToday: -70_968, leftWeek: 574_193, leftMonth: 3_800_000, tomorrowLimit: 126_666 });
+		expect(b.entries).toEqual([]);
 	});
 });

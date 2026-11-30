@@ -1,60 +1,51 @@
 import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { Button } from "../components/ui/button";
-import { card, Hero, HeroStats, label, Money } from "../components/bits";
-import { ACCOUNTS, idr, type Store } from "../lib/finance";
+import { button, card, Hero, label, Money } from "../components/bits";
+import { balance } from "../lib/budget";
+import { idr, niceDate } from "../lib/finance";
+import { TODAY, type Draft, type Store } from "../lib/store";
 
-export default function Balances({ s }: { s: Store }) {
+export default function Balances({ s, open }: { s: Store; open: (d: Draft) => void }) {
+	const tracked = s.accounts.map((a) => ({ ...a, now: balance(s.entries, a.id, a.starting) }));
 	return (
 		<>
-			<Hero title="Total tracked balance" value={idr(ACCOUNTS.reduce((t, a) => t + s.tracked(a), 0))}>
-				<HeroStats items={ACCOUNTS.map((a) => [a, idr(s.tracked(a))])} />
-			</Hero>
-
-			{ACCOUNTS.map((a) => {
-				const gap = s.actual[a] - s.tracked(a); // negative = spending not entered yet
+			<Hero title="Total Saldo" value={idr(tracked.reduce((t, a) => t + a.now, 0))} />
+			{tracked.map((a) => {
+				const check = s.checks[a.id];
+				const gap = check ? check.actual - a.now : 0; // negative = spending not entered yet
+				const amount = Math.abs(gap);
 				return (
-					<section key={a} className={card}>
-						<div className="flex items-center justify-between">
-							<h2 className="font-semibold">{a}</h2>
-							{!s.actual[a] ? (
-								<span className="text-xs text-muted-foreground">Not checked yet</span>
-							) : gap === 0 ? (
-								<span className="flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">
-									<CheckCircleIcon weight="fill" /> All entered
-								</span>
-							) : (
-								<span className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 tabular-nums">
-									<WarningCircleIcon weight="fill" /> {idr(Math.abs(gap))} {gap < 0 ? "spending" : "income"} missing
-								</span>
-							)}
+					<section key={a.id} className={`${card} space-y-3`}>
+						<div className="flex items-baseline justify-between gap-3">
+							<h2 className="font-semibold">{a.name}</h2>
+							<b className="text-lg tabular-nums">{idr(a.now)}</b>
 						</div>
-						<div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{idr(s.tracked(a))}</div>
-						<div className="text-xs text-muted-foreground">Tracked from your entries</div>
-						<div className="mt-4 grid grid-cols-2 gap-2">
-							<div>
-								<label className={label} htmlFor={a + "-open"}>Starting balance</label>
-								<Money id={a + "-open"} value={s.opening[a]} onChange={(n) => s.setOpening({ ...s.opening, [a]: n })} />
-							</div>
-							<div>
-								<label className={label} htmlFor={a + "-now"}>Balance in bank app now</label>
-								<Money id={a + "-now"} value={s.actual[a]} onChange={(n) => s.setActual({ ...s.actual, [a]: n })} />
-							</div>
+						<div>
+							<label className={label} htmlFor={"bal-" + a.id}>Saldo di aplikasi bank</label>
+							<Money id={"bal-" + a.id} value={check?.actual ?? 0} onChange={(actual) => s.set({ checks: { ...s.checks, [a.id]: { actual, date: TODAY } } })} />
 						</div>
-						{!!s.actual[a] && gap !== 0 && (
-							<Button
-								variant="outline"
-								className="mt-3 w-full"
-								onClick={() => {
-									s.setDraft({ ...s.blank(), amount: Math.abs(gap), kind: gap < 0 ? "expense" : "income", account: a });
-									s.setTab("today");
-								}}
-							>
-								Add the missing {idr(Math.abs(gap))}
-							</Button>
+						{!check ? (
+							<p className="text-xs text-muted-foreground">Belum dicek</p>
+						) : gap === 0 ? (
+							<p className="flex items-center gap-1.5 text-sm text-emerald-700"><CheckCircleIcon weight="fill" /> Cocok, dicek {niceDate(check.date)}</p>
+						) : (
+							<>
+								<p className="flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-800"><WarningCircleIcon weight="fill" /> Selisih {gap < 0 ? "−" : "+"}{idr(amount)}</p>
+								<div className="flex gap-2">
+									{gap < 0 ? (
+										<button className={`${button} flex-1`} onClick={() => open(s.draft({ amount, account: a.id, note: "Selisih saldo" }))}>Catat pengeluaran</button>
+									) : (
+										<>
+											<button className={`${button} flex-1`} onClick={() => open(s.draft({ kind: "income", amount, account: a.id, personal: true, note: "Bantuan Uang Pribadi" }))}>Dari Uang Pribadi</button>
+											<button className={`${button} flex-1`} onClick={() => open(s.draft({ kind: "income", amount, account: a.id }))}>Pemasukan lain</button>
+										</>
+									)}
+								</div>
+							</>
 						)}
 					</section>
 				);
 			})}
+			<button className={`${button} w-full`} onClick={() => open(s.draft({ kind: "transfer" }))}>Pindah Buku</button>
 		</>
 	);
 }

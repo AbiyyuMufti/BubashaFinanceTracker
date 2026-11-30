@@ -17,6 +17,8 @@ The prototype in `src/` is the reference. New screens should look like they were
 
 ## Colour
 
+**Two looks are under review** (A navy, B light green), set by CSS variables in `src/index.css`. The table below describes look A.
+
 Use the theme tokens from `src/index.css`; do not hard-code hex values.
 
 | Role | Token / class | Use |
@@ -47,7 +49,7 @@ Navy and orange are the identity: navy carries the important number, orange mark
 
 ## Components (in `src/components/bits.tsx`)
 
-- `Hero` + `HeroStats` — the navy card and its row of small stats.
+- `Hero` — the one big-number card of a page.
 - `Money` — rupiah input that formats while typing. Use it for every amount.
 - `Seg` — segmented choice for 2–4 options (expense/income, account, filters). Prefer it over a dropdown.
 - `EntryRow` — one entry in any list.
