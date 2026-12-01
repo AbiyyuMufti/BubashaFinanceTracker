@@ -22,8 +22,8 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 	const edit = (id: string, change: { name?: string; starting?: number }) => s.set({ accounts: s.accounts.map((a) => (a.id === id ? { ...a, ...change } : a)) });
 	return (
 		<>
-			<section className={`${card} space-y-3`}>
-				<h2 className="font-semibold">Rekening</h2>
+			<section className={`${card} space-y-3 py-4`}>
+				<h2 className="font-bold">Rekening</h2>
 				<p className="text-xs text-muted-foreground">Nama dan saldo awal</p>
 				{s.accounts.map((a) => (
 					<div key={a.id} className="flex gap-2">
@@ -44,12 +44,12 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 					<button className={primary}>Tambah</button>
 				</form>
 			</section>
-			<section className={`${card} space-y-3`}>
-				<h2 className="font-semibold">Kategori</h2>
+			<section className={`${card} space-y-3 py-4`}>
+				<h2 className="font-bold">Kategori</h2>
 				<button className={`${button} w-full`} onClick={openCategories}>Kelola Kategori</button>
 			</section>
-			<section className={`${card} space-y-3`}>
-				<h2 className="font-semibold">Data</h2>
+			<section className={`${card} space-y-3 py-4`}>
+				<h2 className="font-bold">Data</h2>
 				{import.meta.env.VITE_PROTOTYPE_PAGE ? (
 					<p className="text-sm text-muted-foreground">Unduh CSV tidak bisa di halaman pratinjau.</p>
 				) : (
@@ -59,8 +59,8 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 					{confirmReset ? "Ketuk lagi: kembalikan data contoh" : "Ulang data contoh"}
 				</button>
 			</section>
-			<section className={`${card} space-y-3`}>
-				<h2 className="font-semibold">Masuk sebagai</h2>
+			<section className={`${card} space-y-3 py-4`}>
+				<h2 className="font-bold">Masuk sebagai</h2>
 				<Seg value={s.who} options={PEOPLE.map((p) => [p, p] as const)} onChange={(who) => s.set({ who })} />
 				<button className={`${button} w-full`} onClick={signOut}>Keluar</button>
 			</section>

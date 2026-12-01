@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { defaultMonth } from "../lib/budget";
-import { addMonths } from "../lib/budget";
-import { PEOPLE, type Category, type Draft, type Store } from "../lib/store";
+import { addMonths, defaultMonth, fixedLines } from "../lib/budget";
+import { idr } from "../lib/finance";
+import { PEOPLE, TODAY, type Category, type Draft, type Store } from "../lib/store";
 import { button, card, field, label, Money, monthName, primary, Seg } from "./bits";
 
 const KINDS = [["expense", "Pengeluaran"], ["income", "Pemasukan"], ["transfer", "Pindah Buku"]] as const;
@@ -18,7 +18,7 @@ export function CategoryOptions({ list }: { list: Category[] }) {
 	));
 }
 
-export default function EntryForm({ s, start, hint, onClose }: { s: Store; start: Draft; hint?: string; onClose: () => void }) {
+export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Store; start: Draft; hint?: string; onClose: () => void; onSaved?: (d: Draft) => void }) {
 	const [d, setD] = useState(start);
 	const [monthTouched, setMonthTouched] = useState(!start.isNew || start.month !== start.date.slice(0, 7));
 	const [confirmDelete, setConfirmDelete] = useState(false);
@@ -37,10 +37,14 @@ export default function EntryForm({ s, start, hint, onClose }: { s: Store; start
 		d.amount > 0 && !!d.date &&
 		(d.kind !== "expense" || !!d.item) &&
 		(d.kind !== "transfer" || (!!d.account && !!d.toAccount && d.account !== d.toAccount));
+	// a payment on a fixed item: show what is left of its plan, and warn before it goes over
+	const line = d.kind !== "income" ? fixedLines(s.book, d.month, TODAY).find((l) => l.item === d.item) : undefined;
+	const paidBefore = (line?.paid ?? 0) - (!start.isNew && start.item === d.item ? start.amount : 0);
+	const over = line ? paidBefore + d.amount - line.planned : 0;
 	const months = [...new Set([d.month, ...[-1, 0, 1].map((n) => addMonths(d.date.slice(0, 7) || d.month, n))])].sort();
 
 	return (
-		<div className="fixed inset-0 z-20 overflow-y-auto bg-muted" role="dialog" aria-modal="true" aria-label="Transaksi">
+		<div className="fade-in fixed inset-0 z-20 overflow-y-auto bg-background" role="dialog" aria-modal="true" aria-label="Transaksi">
 			<form
 				className="mx-auto max-w-md space-y-4 px-4 py-6"
 				onSubmit={(e) => {
@@ -48,12 +52,13 @@ export default function EntryForm({ s, start, hint, onClose }: { s: Store; start
 					if (!ready) return;
 					s.saveEntry(d);
 					onClose();
+					onSaved?.(d);
 				}}
 			>
-				<h2 className="text-lg font-semibold">{d.isNew ? "Tambah transaksi" : "Ubah transaksi"}</h2>
-				{hint && <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-800">{hint}</p>}
+				<h2 className="text-lg font-extrabold tracking-tight">{d.isNew ? "Tambah transaksi" : "Ubah transaksi"}</h2>
+				{hint && <p className="rounded-xl bg-amber-soft px-3 py-2 text-sm text-amber-ink">{hint}</p>}
 				<Seg value={d.kind} options={KINDS} onChange={(kind) => put({ kind, item: undefined, personal: false, addToDaily: false, account: d.account ?? s.accounts[0]?.id ?? null, toAccount: undefined })} />
-				<div className={`${card} space-y-3`}>
+				<div className={`${card} space-y-3 py-4`}>
 					<div>
 						<label className={label} htmlFor="amount">Jumlah (Rp)</label>
 						<Money id="amount" className="py-3 text-2xl font-bold" value={d.amount} onChange={(amount) => put({ amount })} />
@@ -64,6 +69,16 @@ export default function EntryForm({ s, start, hint, onClose }: { s: Store; start
 							<option value="">{d.kind === "income" ? "Lainnya" : d.kind === "transfer" ? "Tidak ada" : "Pilih kategori…"}</option>
 							<CategoryOptions list={choices} />
 						</select>
+						{line && (
+							<p className="mt-1 text-xs text-muted-foreground">
+								Sisa anggaran {s.category(line.item)?.name}: {idr(Math.max(0, line.planned - paidBefore))} dari {idr(line.planned)}
+							</p>
+						)}
+						{line && over > 0 && (
+							<p role="alert" className="mt-2 rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber-ink">
+								{s.category(line.item)?.name} jadi lebih {idr(over)} dari rencana. Uang Harian berkurang {idr(over)}.
+							</p>
+						)}
 					</div>
 					<div>
 						<label className={label} htmlFor="account">{d.kind === "transfer" ? "Dari rekening" : "Rekening"}</label>

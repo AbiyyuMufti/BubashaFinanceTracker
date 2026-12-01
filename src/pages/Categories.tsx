@@ -18,7 +18,7 @@ export default function Categories({ s, back }: { s: Store; back: () => void }) 
 		<>
 			<button className={button} onClick={back}>← Kembali</button>
 			<form
-				className={`${card} space-y-3`}
+				className={`${card} space-y-3 py-4`}
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (!name.trim() || !group.trim()) return;
@@ -26,7 +26,7 @@ export default function Categories({ s, back }: { s: Store; back: () => void }) 
 					setName("");
 				}}
 			>
-				<h2 className="font-semibold">Kategori baru</h2>
+				<h2 className="font-bold">Kategori baru</h2>
 				<div><label className={label} htmlFor="c-name">Nama</label><input id="c-name" className={field} value={name} onChange={(e) => setName(e.target.value)} /></div>
 				<div>
 					<label className={label} htmlFor="c-group">Grup</label>
@@ -42,8 +42,8 @@ export default function Categories({ s, back }: { s: Store; back: () => void }) 
 				<button className={`${primary} w-full`} disabled={!name.trim() || !group.trim()}>Tambah kategori</button>
 			</form>
 			{groups.map((g) => (
-				<section key={g} className={`${card} space-y-2`}>
-					<h2 className="font-semibold">{g}</h2>
+				<section key={g} className={`${card} space-y-2 py-4`}>
+					<h2 className="font-bold">{g}</h2>
 					{active.filter((c) => c.group === g).map((c) => (
 						<div key={c.id} className="flex items-center gap-2">
 							<input aria-label="Nama kategori" className={field} value={c.name} onChange={(e) => edit(c.id, { name: e.target.value })} />

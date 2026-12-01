@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { balance, defaultMonth, fillPlan, fixedLines, limits, monthSummary, simulate, type Book, type Entry } from "./budget";
+import { balance, checkGap, dayResult, defaultMonth, explainGap, fillPlan, fixedLines, limits, monthSummary, simulate, type Book, type Entry } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -41,6 +41,11 @@ describe("limits", () => {
 		expect(limits(b, "2026-12-01").leftToday).toBe(-70_968);
 		expect(limits(b, "2026-12-02").todayLimit).toBe(126_666);
 		expect(limits(b, "2026-12-02").leftWeek).toBe(574_193);
+	});
+	it("a past day keeps its own limit after later spending", () => {
+		const b = book([spend(200_000), spend(50_000, { date: "2026-12-02" })]);
+		expect(dayResult(b, "2026-12-01")).toEqual({ limit: 129_032, spent: 200_000, left: -70_968 });
+		expect(dayResult(b, "2026-12-02")).toEqual({ limit: 126_666, spent: 50_000, left: 76_666 });
 	});
 	it("a new week and a short last week", () => {
 		const b = book([spend(1_000_000)]);
@@ -106,7 +111,17 @@ describe("accounts and other money", () => {
 		expect(money(book([income(500_000)]))).toBe(4_000_000);
 		expect(money(book([income(500_000, { addToDaily: true })]))).toBe(4_500_000);
 	});
-	it("12: gap against the bank app", () => expect(950_000 - balance([], "daily", 1_000_000)).toBe(-50_000));
+	it("12: gap against the bank app", () => expect(checkGap([], "daily", 1_000_000, 950_000)).toBe(-50_000));
+	it("12b: an open gap counts as spending until real entries explain it", () => {
+		const gap = spend(50_000, { unexplained: true });
+		expect(limits(book([gap]), "2026-12-01").leftMonth).toBe(3_950_000);
+		expect(checkGap([gap], "daily", 1_000_000, 940_000)).toBe(-60_000); // a new check replaces the old gap
+		const partly = explainGap([gap], spend(30_000, { item: "jajan" }));
+		expect(partly.find((e) => e.unexplained)?.amount).toBe(20_000);
+		expect(balance(partly, "daily", 1_000_000)).toBe(950_000);
+		expect(explainGap(partly, spend(20_000, { item: "jajan" })).some((e) => e.unexplained)).toBe(false);
+		expect(explainGap([gap], spend(10_000, { account: "cash" }))).toHaveLength(2); // other accounts leave it alone
+	});
 	it("16: 00:30 in Jakarta is that day", () => {
 		vi.stubEnv("TZ", "Asia/Jakarta");
 		expect(iso(new Date("2026-12-01T00:30:00+07:00"))).toBe("2026-12-01");

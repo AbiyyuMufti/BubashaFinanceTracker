@@ -1,7 +1,7 @@
 // Prototype data: sample records kept in this browser only. This is the one place that touches storage.
 // shortcut: replaced by Supabase queries in stage 2; the shapes mirror the tables in docs/REQUIREMENTS.md.
 import { useEffect, useState } from "react";
-import { addMonths, fillPlan, type Book, type Entry, type Item, type PlanLine } from "./budget";
+import { addMonths, balance, checkGap, explainGap, fillPlan, type Book, type Entry, type Item, type PlanLine } from "./budget";
 
 export const TODAY = "2026-12-10"; // fixed so the sample numbers stay meaningful
 export const PEOPLE = ["Suami", "Istri"] as const;
@@ -40,6 +40,7 @@ function sample(): State {
 		cat("jajan", "Jajan", "Pleasure"),
 		cat("diluar", "Makan Diluar", "Pleasure"),
 		cat("jalan", "Jalan-jalan", "Pleasure"),
+		cat("lain", "Lain-lain", "Kebutuhan Harian"),
 	];
 	const planned: [string, number, boolean?][] = [
 		["gaji", 9_000_000], ["sampingan", 1_000_000], ["bensin", 1_000_000], ["listrik", 300_000, true], ["air", 100_000], ["internet", 300_000],
@@ -68,6 +69,7 @@ function sample(): State {
 		e(9, "rumah", 100_000, null, "Obat", { personal: true }),
 		e(10, "makan", 30_000, "tunai", "Makan siang"),
 		e(10, "jajan", 15_000, "hsbc", "Es kopi"),
+		e(7, undefined, 50_000, "bsi", "Selisih saldo", { unexplained: true }),
 	];
 	return {
 		categories,
@@ -79,12 +81,12 @@ function sample(): State {
 		],
 		plan: planned.map(([item, amount, completed]) => ({ month: DEC, item, planned: amount, completed })),
 		entries,
-		checks: { tabungan: { actual: 5_300_000, date: "2026-12-02" } },
+		checks: { tabungan: { actual: 5_300_000, date: "2026-12-02" }, bsi: { actual: 290_000, date: "2026-12-07" }, hsbc: { actual: 3_670_000, date: "2026-12-08" } },
 		who: PEOPLE[0],
 	};
 }
 
-const KEY = "bubasha-prototype-1";
+const KEY = "bubasha-prototype-2";
 function load(): State {
 	try {
 		const saved = JSON.parse(localStorage.getItem(KEY) ?? "") as State;
@@ -116,7 +118,20 @@ export function useStore() {
 		set,
 		category: (id?: string) => state.categories.find((c) => c.id === id),
 		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? "Uang Pribadi",
-		saveEntry: ({ isNew, ...entry }: Draft) => set({ entries: isNew ? [entry, ...state.entries] : state.entries.map((x) => (x.id === entry.id ? entry : x)) }),
+		saveEntry: ({ isNew, ...entry }: Draft) => set({ entries: isNew ? explainGap(state.entries, entry) : state.entries.map((x) => (x.id === entry.id ? entry : x)) }),
+		gaps: state.entries.filter((e) => e.unexplained),
+		balanceOf: (a: Account) => balance(state.entries, a.id, a.starting),
+		// Sesuai: the bank shows what the app shows
+		match: (a: Account) => set({ checks: { ...state.checks, [a.id]: { actual: balance(state.entries, a.id, a.starting), date: TODAY } } }),
+		// Sesuaikan: the bank's balance wins; the difference waits as one open gap until entries explain it
+		adjust: (a: Account, actual: number) => {
+			const gap = checkGap(state.entries, a.id, a.starting, actual);
+			const kept = state.entries.filter((e) => !(e.unexplained && e.account === a.id));
+			const open: Record_[] = gap ? [{ id: "gap-" + Date.now(), date: TODAY, month: TODAY.slice(0, 7), kind: gap < 0 ? "expense" : "income", amount: Math.abs(gap), account: a.id, note: "Selisih saldo", who: state.who, unexplained: true }] : [];
+			set({ entries: [...open, ...kept], checks: { ...state.checks, [a.id]: { actual, date: TODAY } } });
+		},
+		// nobody remembers what it was: keep it as Lain-lain (a found surplus stays outside Uang Harian)
+		settleGap: (id: string) => set({ entries: state.entries.map((e) => (e.id === id ? { ...e, unexplained: false, item: e.kind === "expense" ? "lain" : undefined, note: "Selisih saldo (lain-lain)" } : e)) }),
 		removeEntry: (id: string) => set({ entries: state.entries.filter((x) => x.id !== id) }),
 		// editing a month gives it its own copy of the plan
 		setLine: (month: string, item: string, change: Partial<PlanLine> | null) => {

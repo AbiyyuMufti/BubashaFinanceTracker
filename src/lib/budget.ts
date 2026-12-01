@@ -13,6 +13,7 @@ export type Entry = {
 	item?: string;
 	addToDaily?: boolean; // extra income that raises spending money
 	personal?: boolean; // paid by, or topped up from, personal money
+	unexplained?: boolean; // a balance check gap not yet matched by real entries
 };
 export type Book = {
 	firstMonth: string; // nothing is carried into this month
@@ -102,12 +103,30 @@ export function limits(b: Book, today: string) {
 	return { todayLimit, leftToday: todayLimit - spentToday, weekLimit, leftWeek: weekLimit - spentWeek, leftMonth: left };
 }
 
-export const balance = (entries: Entry[], account: string, starting: number) =>
+// a day as Hari Ini showed it that evening: entries dated later do not change it
+export function dayResult(b: Book, date: string) {
+	const l = limits({ ...b, entries: b.entries.filter((e) => e.date <= date) }, date);
+	return { limit: l.todayLimit, spent: l.todayLimit - l.leftToday, left: l.leftToday };
+}
+
+export const balance =(entries: Entry[], account: string, starting: number) =>
 	entries.reduce((s, e) => {
 		if (e.account === account) s += e.kind === "income" ? e.amount : -e.amount;
 		if (e.kind === "transfer" && e.toAccount === account) s += e.amount;
 		return s;
 	}, starting);
+
+// bank balance minus the app's balance, ignoring the account's earlier open gap (a new check replaces it)
+export const checkGap = (entries: Entry[], account: string, starting: number, actual: number) =>
+	actual - balance(entries.filter((e) => !(e.unexplained && e.account === account)), account, starting);
+
+// a new real entry first uses up its account's open gap of the same kind, so the balance is not lowered twice
+export function explainGap<T extends Entry>(entries: T[], added: T): T[] {
+	const gap = added.unexplained ? undefined : entries.find((e) => e.unexplained && e.account === added.account && e.kind === added.kind);
+	if (!gap) return [added, ...entries];
+	const rest = gap.amount - added.amount;
+	return [added, ...(rest > 0 ? entries.map((e) => (e === gap ? { ...e, amount: rest } : e)) : entries.filter((e) => e !== gap))];
+}
 
 // a month with no plan of its own starts as a copy of the month before it
 export function fillPlan(plan: PlanLine[], firstMonth: string, through: string) {

@@ -47,8 +47,9 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Balance check | Cek Saldo | Comparing the app with the bank app |
 | Gap | Selisih | The difference found by a balance check |
 | Simulation | Simulasi | Trying an amount to see its effect, without saving |
-| Matches | Cocok | One tap: the bank app shows the same balance; saves a balance check |
-| Differs | Beda | The bank app shows another balance; asks for it |
+| Matches | Sesuai | One tap: the bank app shows the same balance; saves a balance check ("Catatan sesuai") |
+| Adjust | Sesuaikan | The bank app shows another balance: type it, and the gap waits on Hari Ini and Riwayat until entries explain it |
+| Over | Lebih | A day, week or item that spent more than its limit or plan (not "Lewat") |
 | Last checked | Terakhir dicocokkan | When the last balance check was |
 | Paid in full? | Sudah lunas bulan ini? | Asked after paying a fixed item; yes marks it Selesai |
 | Show all | Lihat semua | Opens the full list |
@@ -56,4 +57,4 @@ The app's screens are in Indonesian; code and documents use the English term. La
 
 ## Screens
 
-Hari Ini (today), Rencana (plan), Riwayat (history), Saldo (balances), Pengaturan (settings).
+Hari Ini (today), Rencana (plan), Riwayat (history), Saldo (balances), Ringkasan (summary, under review), Pengaturan (settings, behind the gear icon).
