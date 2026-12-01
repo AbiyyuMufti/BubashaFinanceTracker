@@ -8,7 +8,7 @@ A phone web app in Indonesian for one household (husband and wife, one login eac
 
 In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries with screenshot scan, transfers, balance checks, history with a monthly summary, CSV download, a one-purchase simulation.
 
-Out (see `docs/BACKLOG.md`): charts, planning several future expenses, period comparisons, animation, offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
+Out (see `docs/BACKLOG.md`): charts, planning several future expenses, period comparisons, offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
 
 ## 1. Money rules
 
@@ -35,11 +35,17 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 | Tab | Big number | Contents |
 |---|---|---|
-| **Hari Ini** | Sisa hari ini | Week and month remaining; add, scan or simulate; today's entries; reminder if no balance check for 7 days |
-| **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items with planned, paid, Pay, Complete; add or remove them from the plan by picking categories. A new month copies the last plan |
-| **Riwayat** | Spent this month | Month switcher; summary (income, fixed, daily, carried or borrowed, personal help); entries by day; edit and delete |
-| **Saldo** | Total balance | Per account: balance, bank app balance, gap and one-tap fix; transfer |
-| **Pengaturan** | none | Accounts, Kategori, download all data (CSV), sign out |
+| **Hari Ini** | Sisa hari ini | Week and month remaining; add, scan or simulate; the last 5 entries and "Lihat semua" (opens Riwayat); reminder if no balance check for 5 days; a back arrow steps to earlier days of the current month, showing that day's limit, spending, over or left, and entries, with "Kembali ke hari ini" and adding defaulting to that date ("Catat untuk 9 Des"). Older days are in Riwayat |
+| **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items as one short row each (name, progress bar, paid of planned), tap a row for a sheet with planned amount, Pay and Complete; search above the list; "+ Tambah" opens a searchable category list. A new month copies the last plan. The planned amount can be changed at any time |
+| **Riwayat** | Spent this month | Month switcher; summary (income, fixed, daily, carried or borrowed, personal help); entries by day, 20 at a time with "Muat lagi"; filter by date range, category and account; edit and delete |
+| **Saldo** | Total balance | Per account: balance and "Terakhir dicocokkan …"; **Cocok** saves a check equal to the app's balance in one tap; **Beda** asks for the bank app balance and shows the gap and one-tap fix; transfer |
+| **Pengaturan** | none | "Masuk sebagai …" and sign out, accounts, Kategori, download all data (CSV) |
+
+The header shows no user name; who is signed in appears only in Pengaturan.
+
+**Paying a fixed item.** Any expense on a fixed item counts toward that item's plan, whether entered from Pay or as a normal entry; the entry form shows the item's remaining planned amount once the item is picked. If a payment would take the item over its planned amount, the form warns before saving with the amount over and its effect on Uang Harian ("Air jadi lebih Rp 100.000 dari rencana. Uang Harian berkurang Rp 100.000"); saving is still allowed. After a payment is saved, the app asks "Sudah lunas bulan ini?" with Ya, selesai (marks Complete) and Belum. Paid and remaining are shown as a progress bar plus one line: amber close to the plan, red when over.
+
+**Long lists.** Only Riwayat pages (it grows without end). Other screens stay short by using compact rows and sheets, not paging.
 | **Kategori** (inside Pengaturan, shortcut on Rencana) | none | The permanent list in groups; add, rename, archive; mark each as fixed, daily or income source |
 
 **Simulation:** type one amount and see left today, this week and this month, tomorrow's limit, and whether it borrows from next month. Nothing is saved unless turned into an entry.
@@ -74,6 +80,7 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 | Stage | Claude builds | Client does |
 |---|---|---|
 | 1. Money rules | Calculations in `src/lib/budget.ts` with Vitest tests (done) | nothing |
+| 1b. Design | The whole design before more building: visual direction, `docs/DESIGN.md` (colours, type Plus Jakarta Sans, components, motion) and every screen, including the backlog features, so later features fit without rework. Then the prototype is rebuilt on it | Pick a direction; approve the screens |
 | 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy, daily keep-alive job | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
 | 3. Daily use | Rencana and Hari Ini, including scan | Enter December's plan; send 3 or 4 bank screenshots with account numbers blurred |
 | 4. The rest | Riwayat, Saldo, Pengaturan, Indonesian labels | Both use it on their phones |
@@ -105,6 +112,12 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 | 16 | Entry at 00:30 Jakarta time | Dated that day, not the day before |
 | 17 | Two income sources, only one received | The received one counts as recorded, the other as planned |
 | 18 | Simulate 200.000 on 1 Dec, nothing spent | Today -70.968, week 574.193, month 3.800.000, tomorrow 126.666; nothing saved |
+| 19 | Air planned 100.000, paid 100.000, then Pay 100.000 again | Warning before saving: 100.000 over, Uang Harian down 100.000; saving allowed |
+| 20 | Pay saved | "Sudah lunas bulan ini?"; Ya marks Complete, Belum leaves it open |
+| 21 | Normal entry with category Air | Counts toward Air's plan; form shows Air's remaining |
+| 22 | Bank app matches, tap Cocok | Check saved with today's date, no typing; "Terakhir dicocokkan hari ini" |
+| 23 | Last balance check 5 days ago | Reminder on Hari Ini |
+| 24 | 45 entries in a month | Riwayat shows 20, "Muat lagi" shows 20 more; filter by category shows only that category |
 
 ## Known risks
 

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bubasha · Boarding Pass vs Kalender Sobek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#E9E9EC;font:500 14px/1.4 "Plus Jakarta Sans",sans-serif;color:#17171A;padding:28px 24px 60px}
+h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.intro{color:#555;max-width:760px;margin:6px 0 26px}
+h2.dir{font-size:18px;font-weight:800;margin:10px 0 4px}
+.dir-note{color:#555;margin-bottom:14px;max-width:760px}
+.row{display:flex;flex-wrap:wrap;gap:22px;padding-bottom:18px;margin-bottom:26px}
+figure{flex:none}
+figcaption{font-size:12px;font-weight:700;color:#555;margin:0 0 8px 4px}
+.ph{width:390px;height:844px;overflow:hidden;position:relative;border-radius:28px;box-shadow:0 0 0 8px #17171A,0 20px 40px -20px rgba(0,0,0,.5);font-variant-numeric:tabular-nums;background:var(--bg);color:var(--ink)}
+.ph header{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 10px}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.02em}
+.ph header small{font-size:13px;color:var(--mute);font-weight:600}
+.sec{margin:14px 16px 0}
+.sec h3{font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sec h3 span{font-size:12px;color:var(--mute);font-weight:600}
+.it{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.it p{font-weight:600}.it span{font-size:12px;color:var(--mute)}.it b{font-weight:700;white-space:nowrap}
+.fab{position:absolute;right:20px;bottom:92px;height:52px;padding:0 20px;border-radius:999px;color:#fff;font-weight:800;display:flex;align-items:center;gap:8px;background:var(--fab);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 12px 22px -10px rgba(0,0,0,.6)}
+nav{position:absolute;left:0;right:0;bottom:0;height:76px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:10px 4px 18px}
+nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);font-weight:600}
+nav a.on{color:var(--ink)}nav svg{width:22px;height:22px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:999px;font-weight:700;font-size:13px}
+.red{color:var(--red)}
+/* ---------- Boarding Pass ---------- */
+.bp{--bg:#F4F5F7;--card:#fff;--ink:#0F172A;--mute:#64748B;--line:#E2E8F0;--amber:#E8A400;--amber-soft:#FFF4D6;--red:#C62828;--fab:linear-gradient(#22304D,#0F172A)}
+.bp .pass{margin:4px 16px 0;background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 14px 28px -18px rgba(15,23,42,.35);overflow:hidden}
+.bp .main{background:var(--ink);color:#fff;padding:14px 18px 18px;position:relative}
+.bp .lab{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#94A3B8;letter-spacing:.06em}
+.bp .day{display:flex;align-items:center;gap:6px}
+.bp .arr{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#fff}
+.bp .arr.dim{opacity:.3}
+.bp .main b{display:block;font-size:40px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+.bp .main p{font-size:12px;color:#CBD5E1}
+.bp .stamp{position:absolute;right:18px;top:52px;border:2px solid #FF8A80;color:#FF8A80;font-weight:800;font-size:12px;letter-spacing:.08em;padding:4px 8px;border-radius:6px;transform:rotate(-8deg)}
+.bp .tear{height:14px;position:relative;background:var(--card)}
+.bp .tear:before{content:"";position:absolute;left:14px;right:14px;top:6px;border-top:2px dashed var(--line)}
+.bp .tear:after{content:"";position:absolute;left:-8px;right:-8px;top:0;height:14px;background:radial-gradient(circle at 0 7px,var(--bg) 7px,transparent 7.5px) left/50% 14px no-repeat,radial-gradient(circle at 100% 7px,var(--bg) 7px,transparent 7.5px) right/50% 14px no-repeat}
+.bp .segs{display:grid;grid-template-columns:1fr 1fr 1fr;padding:4px 6px 14px}
+.bp .seg{padding:6px 12px}.bp .seg+.seg{border-left:1px solid var(--line)}
+.bp .seg small{font-size:10px;font-weight:700;color:var(--mute);letter-spacing:.06em}.bp .seg b{display:block;font-size:15px;font-weight:700;margin-top:2px}
+.bp .alert{margin:12px 16px 0;background:var(--amber-soft);border:1px solid #F3D27A;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bp .alert p{font-weight:700;font-size:13px}.bp .alert span{display:block;font-size:12px;color:#7A5A00;font-weight:500}
+.bp .board{margin:14px 16px 0;background:var(--card);border-radius:14px;padding:2px 14px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.bp .bh{display:grid;grid-template-columns:46px 1fr auto;font-size:10px;font-weight:700;color:var(--mute);letter-spacing:.06em;padding:10px 0 6px;border-bottom:1px solid var(--line)}
+.bp .r{display:grid;grid-template-columns:46px 1fr auto;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bp .plan .r,.bp .plan .bh{grid-template-columns:66px 1fr auto}
+.bp .r:last-child{border:0}.bp .r time{font-size:12px;color:var(--mute);font-weight:600}
+.bp .r p{font-weight:600}.bp .r span{font-size:12px;color:var(--mute)}.bp .r b{font-weight:700}
+.bp .more{font-size:12px;font-weight:700;text-align:center;padding:10px 0 8px}
+.bp .st{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:5px}
+.bp .st.ok{background:#E2E8F0;color:#334155}.bp .st.part{background:var(--amber-soft);color:#7A5A00}.bp .st.no{background:transparent;border:1px solid #CBD5E1;color:var(--mute)}
+.bp .bar{height:4px;border-radius:2px;background:#EDF0F4;margin-top:6px;overflow:hidden}.bp .bar i{display:block;height:100%;background:var(--ink)}
+.bp .chips{display:flex;gap:8px;margin:2px 16px 0}
+.bp .chip{font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.bp .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bp .dayh{font-size:10px;font-weight:800;color:var(--mute);letter-spacing:.06em;padding:12px 0 4px;display:flex;justify-content:space-between}
+.bp .acct{margin:12px 16px 0;background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.06);overflow:hidden}
+.bp .acct .top{padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline}
+.bp .acct .top small{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--mute)}.bp .acct .top b{font-size:20px;font-weight:800}
+.bp .acct .bot{border-top:2px dashed var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bp .acct.lit .bot{background:var(--amber-soft);border-top-color:#F3D27A}
+.bp .acct .bot span{font-size:12px;color:var(--mute);font-weight:600}.bp .acct.lit .bot span{color:#7A5A00}
+.bp .btn.dark{background:var(--ink);color:#fff}.bp .btn.line{border:1px solid #CBD5E1;background:#fff}
+/* ---------- Kalender Sobek ---------- */
+.ks{--bg:#ECEAE4;--card:#FBFAF6;--ink:#17171A;--mute:#5B6475;--line:#DEDBD2;--red:#C8102E;--fab:linear-gradient(#2A2A30,#141417)}
+.ks .pad{position:relative;margin:6px 22px 0;height:318px}
+.ks .under{position:absolute;left:10px;right:10px;top:22px;bottom:-12px;background:#F1EFE9;border-radius:6px;box-shadow:0 2px 0 var(--line)}
+.ks .under p{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+.ks .sheet{position:absolute;inset:0 0 14px;background:var(--card);border-radius:6px;box-shadow:0 1px 0 var(--line),0 18px 30px -18px rgba(23,23,26,.45);overflow:hidden}
+.ks .bind{height:28px;background:var(--ink);display:flex;justify-content:center;gap:56px;align-items:center}
+.ks .bind i{width:10px;height:10px;border-radius:50%;background:var(--bg)}
+.ks .top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 0;font-size:12px;font-weight:700;color:var(--mute)}
+.ks .arr{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.ks .arr.dim{opacity:.3}
+.ks .dname{font-size:15px;font-weight:700;text-align:center}.ks .dnum{font-size:20px;font-weight:800;color:var(--mute);text-align:center}
+.ks .money{text-align:center;margin-top:10px}
+.ks .money small{font-size:12px;font-weight:700;color:var(--mute)}
+.ks .money b{display:block;font-size:50px;font-weight:800;letter-spacing:-.035em;line-height:1.02;margin-top:2px}
+.ks .money em{font-style:normal;font-size:12px;color:var(--mute)}
+.ks .kbar{height:6px;border-radius:3px;background:#E6E3DA;margin:12px 28px 0;overflow:hidden}.ks .kbar i{display:block;height:100%;background:var(--ink)}
+.ks .torn{position:absolute;left:0;right:0;top:28px;height:8px;background:radial-gradient(circle at 5px 8px,var(--bg) 3px,transparent 3.5px) 0 0/10px 8px repeat-x}
+.ks .back{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;font-size:12px;font-weight:700;background:var(--ink);color:#fff;padding:6px 12px;border-radius:999px}
+.ks .stats{display:grid;grid-template-columns:1fr 1fr;margin:22px 16px 0;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.ks .stat{padding:12px 14px}.ks .stat+.stat{border-left:1px solid var(--line)}
+.ks .stat small{font-size:12px;color:var(--mute);font-weight:600}.ks .stat b{display:block;font-size:18px;font-weight:700;margin-top:2px}
+.ks .month{margin:6px 16px 0;background:var(--card);border-radius:6px;box-shadow:0 1px 0 var(--line),0 14px 26px -18px rgba(23,23,26,.4);overflow:hidden}
+.ks .month .mh{background:var(--ink);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline}
+.ks .month .mh b{font-size:20px;font-weight:800}.ks .month .mh span{font-size:12px;color:#B8BCC6}
+.ks .month .mb{padding:14px 16px}
+.ks .month .mb small{font-size:12px;font-weight:700;color:var(--mute)}.ks .month .mb b{display:block;font-size:34px;font-weight:800;letter-spacing:-.03em}
+.ks .month .mb em{font-style:normal;font-size:12px;color:var(--mute)}
+.ks .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none}
+.ks .ck.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.ks .ck.half{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%);border-color:var(--ink)}
+.ks .li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.ks .li div{flex:1}.ks .li p{font-weight:600}.ks .li span{font-size:12px;color:var(--mute)}.ks .li b{font-weight:700}
+.ks .ds{display:flex;gap:12px;margin:10px 16px 0;background:var(--card);border-radius:6px;padding:10px 12px;box-shadow:0 1px 0 var(--line)}
+.ks .ds .dt{width:52px;flex:none;text-align:center;border-right:1px solid var(--line);padding-right:10px}
+.ks .ds .dt small{display:block;font-size:10px;font-weight:800;color:var(--mute);letter-spacing:.06em}
+.ks .ds .dt b{font-size:28px;font-weight:800;line-height:1.1}
+.ks .ds .dt.sun b{color:var(--red)}
+.ks .ds .es{flex:1}.ks .ds .e{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.ks .ds .tot{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mute);border-top:1px dashed var(--line);margin-top:4px;padding-top:5px}
+.ks .filt{display:flex;gap:8px;margin:2px 16px 0}
+.ks .chip{font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.ks .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ks .ac{margin:12px 16px 0;background:var(--card);border-radius:6px;box-shadow:0 1px 0 var(--line);padding:14px 16px}
+.ks .ac .t{display:flex;justify-content:space-between;align-items:baseline}.ks .ac .t b{font-size:20px;font-weight:800}
+.ks .ac .m{font-size:12px;color:var(--mute);font-weight:600;margin:4px 0 10px}
+.ks .ac .m.warn{color:var(--red)}
+.ks .btn.dark{background:var(--ink);color:#fff}.ks .btn.line{border:1px solid var(--line);background:#fff}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="currentColor"/></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="i-hist" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-wal" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 12.5h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-f" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</defs></svg>
+<template id="nav"></template>
+
+<h1>Bubasha: Boarding Pass vs Kalender Sobek</h1>
+<p class="intro">Same sample month (December 2026, today Thursday 10 Dec) on five screens each. The second screen of each row is Hari Ini after tapping back one day: yesterday was 10.000 over its limit.</p>
+
+<h2 class="dir">1 · Boarding Pass</h2>
+<p class="dir-note">Today's money is a ticket torn into segments. Warnings stay lit until you have dealt with them. Lists read like a departures board.</p>
+<div class="row">
+<figure><figcaption>Hari Ini</figcaption><div class="ph bp">
+<header><div class="brand">Bubasha</div><small>Desember 2026</small></header>
+<section class="pass"><div class="main"><div class="lab"><span>SISA HARI INI</span><span class="day"><span class="arr"><svg width="14" height="14"><use href="#i-l"/></svg></span>KAM 10/12<span class="arr dim"><svg width="14" height="14"><use href="#i-r"/></svg></span></span></div><b>Rp 84.545</b><p>Limit Rp 129.545 · terpakai Rp 45.000</p></div>
+<div class="tear"></div><div class="segs"><div class="seg"><small>MINGGU</small><b>558.600</b></div><div class="seg"><small>BULAN</small><b>2.805.000</b></div><div class="seg"><small>BESOK</small><b>133.571</b></div></div></section>
+<div class="alert"><div><p>Saldo BSI belum dicek</p><span>Terakhir dicocokkan 5 hari lalu</span></div><span class="btn dark" style="height:32px">Cek</span></div>
+<section class="board"><div class="bh"><span>JAM</span><span>TRANSAKSI</span><span>RP</span></div>
+<div class="r"><time>12.40</time><div><p>Kopi &amp; roti</p><span>Jajan · BSI</span></div><b>−25.000</b></div>
+<div class="r"><time>08.15</time><div><p>Galon air</p><span>Rumah · Tunai</span></div><b>−15.000</b></div>
+<div class="r"><time>07.30</time><div><p>Parkir</p><span>Transport · Tunai</span></div><b>−5.000</b></div></section>
+<div class="fab"><svg width="20" height="20"><use href="#i-plus"/></svg>Catat</div>
+<nav><a class="on"><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Hari Ini · one day back</figcaption><div class="ph bp">
+<header><div class="brand">Bubasha</div><small>Desember 2026</small></header>
+<section class="pass"><div class="main"><div class="lab"><span>KEMARIN</span><span class="day"><span class="arr"><svg width="14" height="14"><use href="#i-l"/></svg></span>RAB 9/12<span class="arr"><svg width="14" height="14"><use href="#i-r"/></svg></span></span></div><b>−Rp 10.000</b><p>Limit Rp 130.000 · terpakai Rp 140.000</p><span class="stamp">LEWAT</span></div>
+<div class="tear"></div><div class="segs"><div class="seg"><small>LIMIT</small><b>130.000</b></div><div class="seg"><small>TERPAKAI</small><b>140.000</b></div><div class="seg"><small>TRANSAKSI</small><b>3</b></div></div></section>
+<section class="board"><div class="bh"><span>JAM</span><span>TRANSAKSI</span><span>RP</span></div>
+<div class="r"><time>19.05</time><div><p>Belanja sayur</p><span>Dapur · Tunai</span></div><b>−70.000</b></div>
+<div class="r"><time>12.10</time><div><p>Makan siang</p><span>Makan · BSI</span></div><b>−55.000</b></div>
+<div class="r"><time>08.20</time><div><p>Ojek</p><span>Transport · HSBC</span></div><b>−15.000</b></div>
+<div class="more">Kembali ke hari ini</div></section>
+<div class="fab"><svg width="20" height="20"><use href="#i-plus"/></svg>Catat untuk 9 Des</div>
+<nav><a class="on"><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Rencana</figcaption><div class="ph bp">
+<header><div class="brand">Rencana</div><small>Desember 2026</small></header>
+<section class="pass"><div class="main"><div class="lab"><span>UANG HARIAN</span><span>DES 2026</span></div><b>Rp 4.000.000</b><p>Pemasukan Rp 10.000.000 − Budget Tetap Rp 6.000.000</p></div>
+<div class="tear"></div><div class="segs"><div class="seg"><small>LUNAS</small><b>4 / 7</b></div><div class="seg"><small>TERBAYAR</small><b>4.850.000</b></div><div class="seg"><small>SISA</small><b>1.150.000</b></div></div></section>
+<section class="board plan"><div class="bh"><span>STATUS</span><span>BUDGET TETAP</span><span>RP</span></div>
+<div class="r"><span class="st ok">LUNAS</span><div><p>Cicilan rumah</p></div><b>2.500.000</b></div>
+<div class="r"><span class="st ok">LUNAS</span><div><p>Tabungan</p></div><b>1.000.000</b></div>
+<div class="r"><span class="st part">60%</span><div><p>Bensin</p><span>600.000 dari 1.000.000</span><div class="bar"><i style="width:60%"></i></div></div><b>1.000.000</b></div>
+<div class="r"><span class="st ok">LUNAS</span><div><p>Listrik</p></div><b>600.000</b></div>
+<div class="r"><span class="st ok">LUNAS</span><div><p>Air</p></div><b>150.000</b></div>
+<div class="r"><span class="st no">BELUM</span><div><p>Internet</p></div><b>400.000</b></div>
+<div class="r"><span class="st no">BELUM</span><div><p>Pulsa</p></div><b>350.000</b></div>
+<div class="more">+ Tambah Budget Tetap</div></section>
+<nav><a><svg><use href="#i-home"/></svg>Hari Ini</a><a class="on"><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Riwayat</figcaption><div class="ph bp">
+<header><div class="brand">Riwayat</div><small>Desember 2026</small></header>
+<section class="pass"><div class="main"><div class="lab"><span>PENGELUARAN HARIAN</span><span>1–10 DES</span></div><b>Rp 1.195.000</b><p>dari Uang Harian Rp 4.000.000</p></div></section>
+<div class="chips" style="margin-top:12px"><span class="chip on">Semua</span><span class="chip">Pengeluaran</span><span class="chip">Pemasukan</span><span class="chip" style="display:flex;gap:4px;align-items:center"><svg width="14" height="14"><use href="#i-f"/></svg>Filter</span></div>
+<section class="board"><div class="dayh"><span>KAMIS 10 DES</span><span>−45.000</span></div>
+<div class="r"><time>12.40</time><div><p>Kopi &amp; roti</p><span>Jajan · BSI</span></div><b>−25.000</b></div>
+<div class="r"><time>08.15</time><div><p>Galon air</p><span>Rumah · Tunai</span></div><b>−15.000</b></div>
+<div class="r"><time>07.30</time><div><p>Parkir</p><span>Transport · Tunai</span></div><b>−5.000</b></div>
+<div class="dayh"><span>RABU 9 DES</span><span class="red">−140.000 · LEWAT</span></div>
+<div class="r"><time>19.05</time><div><p>Belanja sayur</p><span>Dapur · Tunai</span></div><b>−70.000</b></div>
+<div class="r"><time>12.10</time><div><p>Makan siang</p><span>Makan · BSI</span></div><b>−55.000</b></div>
+<div class="more">Muat lagi</div></section>
+<nav><a><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a class="on"><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Saldo</figcaption><div class="ph bp">
+<header><div class="brand">Saldo</div><small>3 rekening</small></header>
+<section class="pass"><div class="main"><div class="lab"><span>TOTAL SALDO</span><span>10/12</span></div><b>Rp 16.085.500</b><p>Dihitung dari transaksi</p></div></section>
+<div class="acct lit"><div class="top"><small>BSI</small><b>Rp 3.215.500</b></div><div class="bot"><span>Dicocokkan 5 hari lalu</span><span style="display:flex;gap:6px"><span class="btn line">Beda</span><span class="btn dark">Cocok</span></span></div></div>
+<div class="acct"><div class="top"><small>HSBC</small><b>Rp 12.450.000</b></div><div class="bot"><span>Dicocokkan 2 hari lalu</span><span style="display:flex;gap:6px"><span class="btn line">Beda</span><span class="btn line">Cocok</span></span></div></div>
+<div class="acct"><div class="top"><small>TUNAI</small><b>Rp 420.000</b></div><div class="bot"><span style="display:flex;gap:6px;align-items:center;color:#0F172A"><svg width="16" height="16"><use href="#i-ok"/></svg>Cocok hari ini</span></div></div>
+<div class="sec" style="margin-top:16px"><span class="btn line" style="width:100%">Pindah Buku</span></div>
+<nav><a><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a class="on"><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+</div>
+
+<h2 class="dir">2 · Kalender Sobek</h2>
+<p class="dir-note">Each day is a sheet. Going back one day flips to yesterday's torn sheet. Riwayat is the stack of torn sheets; Rencana is the month page.</p>
+<div class="row">
+<figure><figcaption>Hari Ini</figcaption><div class="ph ks">
+<header><div class="brand">Bubasha</div><small>Desember 2026</small></header>
+<div class="pad"><div class="under"><p>Besok: limit Rp 133.571</p></div><div class="sheet"><div class="bind"><i></i><i></i></div>
+<div class="top"><span class="arr"><svg width="16" height="16"><use href="#i-l"/></svg></span><span>DESEMBER · MINGGU 2</span><span class="arr dim"><svg width="16" height="16"><use href="#i-r"/></svg></span></div>
+<div class="dname">Kamis</div><div class="dnum">10</div>
+<div class="money"><small>Sisa hari ini</small><b>Rp 84.545</b><em>dari limit Rp 129.545</em></div><div class="kbar"><i style="width:35%"></i></div></div></div>
+<section class="stats"><div class="stat"><small>Sisa minggu ini</small><b>Rp 558.600</b></div><div class="stat"><small>Sisa bulan ini</small><b>Rp 2.805.000</b></div></section>
+<section class="sec"><h3>Hari ini <span>3 transaksi</span></h3>
+<div class="it"><div><p>Kopi &amp; roti</p><span>Jajan · BSI · 12.40</span></div><b>−Rp 25.000</b></div>
+<div class="it"><div><p>Galon air</p><span>Rumah · Tunai · 08.15</span></div><b>−Rp 15.000</b></div></section>
+<div class="fab"><svg width="20" height="20"><use href="#i-plus"/></svg>Catat</div>
+<nav><a class="on"><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Hari Ini · one day back</figcaption><div class="ph ks">
+<header><div class="brand">Bubasha</div><small>Desember 2026</small></header>
+<div class="pad"><div class="sheet" style="inset:0"><div class="bind"><i></i><i></i></div><div class="torn"></div>
+<div class="top"><span class="arr"><svg width="16" height="16"><use href="#i-l"/></svg></span><span>KEMARIN</span><span class="arr"><svg width="16" height="16"><use href="#i-r"/></svg></span></div>
+<div class="dname">Rabu</div><div class="dnum">9</div>
+<div class="money"><small>Lewat limit</small><b class="red">−Rp 10.000</b><em>terpakai Rp 140.000 dari limit Rp 130.000</em></div><div class="kbar"><i style="width:100%;background:var(--red)"></i></div>
+<span class="back">Kembali ke hari ini</span></div></div>
+<section class="sec" style="margin-top:22px"><h3>Rabu 9 Des <span>3 transaksi</span></h3>
+<div class="it"><div><p>Belanja sayur</p><span>Dapur · Tunai · 19.05</span></div><b>−Rp 70.000</b></div>
+<div class="it"><div><p>Makan siang</p><span>Makan · BSI · 12.10</span></div><b>−Rp 55.000</b></div>
+<div class="it"><div><p>Ojek</p><span>Transport · HSBC · 08.20</span></div><b>−Rp 15.000</b></div></section>
+<div class="fab"><svg width="20" height="20"><use href="#i-plus"/></svg>Catat untuk 9 Des</div>
+<nav><a class="on"><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Rencana</figcaption><div class="ph ks">
+<header><div class="brand">Rencana</div><small>Desember 2026</small></header>
+<section class="month"><div class="mh"><b>Desember</b><span>2026</span></div><div class="mb"><small>Uang Harian</small><b>Rp 4.000.000</b><em>Pemasukan Rp 10.000.000 − Budget Tetap Rp 6.000.000</em></div></section>
+<section class="sec"><h3>Budget Tetap <span>4 dari 7 lunas</span></h3>
+<div class="li"><span class="ck on"><svg width="13" height="13"><use href="#i-ok"/></svg></span><div><p>Cicilan rumah</p><span>Lunas</span></div><b>Rp 2.500.000</b></div>
+<div class="li"><span class="ck on"><svg width="13" height="13"><use href="#i-ok"/></svg></span><div><p>Tabungan</p><span>Lunas</span></div><b>Rp 1.000.000</b></div>
+<div class="li"><span class="ck half"></span><div><p>Bensin</p><span>Rp 600.000 dari Rp 1.000.000</span></div><b>Rp 1.000.000</b></div>
+<div class="li"><span class="ck on"><svg width="13" height="13"><use href="#i-ok"/></svg></span><div><p>Listrik</p><span>Lunas</span></div><b>Rp 600.000</b></div>
+<div class="li"><span class="ck on"><svg width="13" height="13"><use href="#i-ok"/></svg></span><div><p>Air</p><span>Lunas</span></div><b>Rp 150.000</b></div>
+<div class="li"><span class="ck"></span><div><p>Internet</p><span>Belum dibayar</span></div><b>Rp 400.000</b></div>
+<div class="li"><span class="ck"></span><div><p>Pulsa</p><span>Belum dibayar</span></div><b>Rp 350.000</b></div>
+<div class="li" style="border:0;color:var(--mute);font-weight:700">+ Tambah Budget Tetap</div></section>
+<nav><a><svg><use href="#i-home"/></svg>Hari Ini</a><a class="on"><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Riwayat</figcaption><div class="ph ks">
+<header><div class="brand">Riwayat</div><small>Desember 2026</small></header>
+<section class="stats" style="margin-top:4px"><div class="stat"><small>Pengeluaran harian</small><b>Rp 1.195.000</b></div><div class="stat"><small>Sisa Uang Harian</small><b>Rp 2.805.000</b></div></section>
+<div class="filt" style="margin-top:12px"><span class="chip on">Semua</span><span class="chip">Pengeluaran</span><span class="chip">Pemasukan</span><span class="chip" style="display:flex;gap:4px;align-items:center"><svg width="14" height="14"><use href="#i-f"/></svg>Filter</span></div>
+<div class="ds"><div class="dt"><small>KAM</small><b>10</b></div><div class="es"><div class="e"><span>Kopi &amp; roti</span><b>−25.000</b></div><div class="e"><span>Galon air</span><b>−15.000</b></div><div class="e"><span>Parkir</span><b>−5.000</b></div><div class="tot"><span>Sisa 84.545</span><span>−45.000</span></div></div></div>
+<div class="ds"><div class="dt"><small>RAB</small><b>9</b></div><div class="es"><div class="e"><span>Belanja sayur</span><b>−70.000</b></div><div class="e"><span>Makan siang</span><b>−55.000</b></div><div class="e"><span>Ojek</span><b>−15.000</b></div><div class="tot"><span class="red">Lewat 10.000</span><span>−140.000</span></div></div></div>
+<div class="ds"><div class="dt"><small>SEL</small><b>8</b></div><div class="es"><div class="e"><span>Makan malam</span><b>−85.000</b></div><div class="tot"><span>Sisa 43.125</span><span>−85.000</span></div></div></div>
+<nav><a><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a class="on"><svg><use href="#i-hist"/></svg>Riwayat</a><a><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+
+<figure><figcaption>Saldo</figcaption><div class="ph ks">
+<header><div class="brand">Saldo</div><small>3 rekening</small></header>
+<section class="month"><div class="mh"><b>Total saldo</b><span>Kamis 10 Des</span></div><div class="mb"><b>Rp 16.085.500</b><em>Dihitung dari transaksi</em></div></section>
+<div class="ac"><div class="t"><p style="font-weight:700">BSI</p><b>Rp 3.215.500</b></div><p class="m warn">Belum dicocokkan 5 hari</p><div style="display:flex;gap:8px"><span class="btn line" style="flex:1">Beda</span><span class="btn dark" style="flex:1">Cocok</span></div></div>
+<div class="ac"><div class="t"><p style="font-weight:700">HSBC</p><b>Rp 12.450.000</b></div><p class="m">Dicocokkan 2 hari lalu</p><div style="display:flex;gap:8px"><span class="btn line" style="flex:1">Beda</span><span class="btn line" style="flex:1">Cocok</span></div></div>
+<div class="ac"><div class="t"><p style="font-weight:700">Tunai</p><b>Rp 420.000</b></div><p class="m" style="margin-bottom:0;display:flex;gap:6px;align-items:center;color:var(--ink)"><svg width="16" height="16"><use href="#i-ok"/></svg>Cocok hari ini</p></div>
+<nav><a><svg><use href="#i-home"/></svg>Hari Ini</a><a><svg><use href="#i-plan"/></svg>Rencana</a><a><svg><use href="#i-hist"/></svg>Riwayat</a><a class="on"><svg><use href="#i-wal"/></svg>Saldo</a><a><svg><use href="#i-set"/></svg>Pengaturan</a></nav>
+</div></figure>
+</div>
+</body></html>

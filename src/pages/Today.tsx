@@ -117,7 +117,7 @@ export default function Today({ s, open, goTo }: { s: Store; open: (d: Draft, hi
 			</div>
 			{scan && <p role="status" className="text-sm text-muted-foreground">{scan}</p>}
 
-			{(daysSince === null || daysSince >= 7) && (
+			{(daysSince === null || daysSince >= 5) && (
 				<button className="flex w-full items-center gap-2 rounded-2xl bg-amber-100 px-4 py-3 text-left text-sm text-amber-800" onClick={() => goTo("balances")}>
 					<BellIcon size={20} weight="fill" />
 					<span>{daysSince === null ? "Belum pernah cek saldo." : `Sudah ${daysSince} hari tidak cek saldo.`} <b>Cek Saldo</b></span>

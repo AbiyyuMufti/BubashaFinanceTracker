@@ -47,6 +47,12 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Balance check | Cek Saldo | Comparing the app with the bank app |
 | Gap | Selisih | The difference found by a balance check |
 | Simulation | Simulasi | Trying an amount to see its effect, without saving |
+| Matches | Cocok | One tap: the bank app shows the same balance; saves a balance check |
+| Differs | Beda | The bank app shows another balance; asks for it |
+| Last checked | Terakhir dicocokkan | When the last balance check was |
+| Paid in full? | Sudah lunas bulan ini? | Asked after paying a fixed item; yes marks it Selesai |
+| Show all | Lihat semua | Opens the full list |
+| Load more | Muat lagi | Shows the next 20 entries in Riwayat |
 
 ## Screens
 

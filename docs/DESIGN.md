@@ -1,5 +1,7 @@
 # Design
 
+> **Being replaced (2026-12-01).** The client rejected both prototype looks. A new direction is being chosen in stage 1b (`docs/REQUIREMENTS.md`): no orange or green identity, font Plus Jakarta Sans, references and screen behaviour in `docs/REQUIREMENTS.md` section 2. Until then, the principles below still hold; the colour, type and component details do not.
+
 The prototype in `src/` is the reference. New screens should look like they were made by the same hand.
 
 ## Principles
