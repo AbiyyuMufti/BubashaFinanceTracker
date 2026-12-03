@@ -2,7 +2,7 @@
 // Dates are "YYYY-MM-DD", budget months "YYYY-MM"; both compare correctly as strings.
 
 export type Item = { id: string; type: "fixed" | "daily" | "income" };
-export type PlanLine = { month: string; item: string; planned: number; completed?: boolean };
+export type PlanLine = { month: string; item: string; planned: number; completed?: boolean; surplusTo?: "daily"; reserveIn?: string }; // surplusTo: a finished item's Hemat was moved into Uang Harian
 export type Entry = {
 	date: string;
 	month: string;
@@ -44,9 +44,19 @@ export function fixedLines(b: Book, month: string, today: string) {
 		const paid = total(payments);
 		const familyPaid = total(payments.filter((e) => !e.personal));
 		const completed = ended || !!line?.completed;
-		const reserved = completed ? familyPaid : Math.max(planned, familyPaid);
-		return { item: id, planned, paid, completed, reserved, remaining: reserved - familyPaid };
+		const toDaily = completed && line?.surplusTo === "daily";
+		// what is left of a finished item (Hemat) stays set aside until it is saved or moved into Uang Harian
+		const reserved = toDaily ? familyPaid : Math.max(planned, familyPaid);
+		return { item: id, planned, paid, completed, account: line?.reserveIn, reserved, remaining: reserved - familyPaid, hemat: completed && !toDaily ? Math.max(0, planned - familyPaid) : 0, over: Math.max(0, familyPaid - planned) };
 	});
+}
+
+// Hemat first covers items that went Lebih; only what is left is free to save or move into Uang Harian
+export function fixedTotals(lines: ReturnType<typeof fixedLines>) {
+	const hemat = lines.reduce((s, l) => s + l.hemat, 0);
+	const over = lines.reduce((s, l) => s + l.over, 0);
+	const covered = Math.min(hemat, over);
+	return { hemat, over, covered, free: hemat - covered };
 }
 
 function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
@@ -60,13 +70,16 @@ function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 			return s + (received.length ? total(received) : (b.plan.find((p) => p.month === month && p.item === id)?.planned ?? 0));
 		}, 0);
 	const extra = total(incomes.filter((e) => !isType(b, "income", e.item) && (e.addToDaily || e.personal)));
-	const reserved = fixedLines(b, month, today).reduce((s, l) => s + l.reserved, 0);
+	const lines = fixedLines(b, month, today);
+	const fixed = fixedTotals(lines);
+	const reserved = lines.reduce((s, l) => s + l.reserved, 0) - fixed.covered;
 	const spendingMoney = income + extra + carriedIn - reserved;
 	const spent = total(dailySpending(b, month));
 	return {
 		income,
 		extra,
 		reserved,
+		hemat: fixed.free, // Hemat of finished fixed items, not yet saved or moved into Uang Harian
 		carriedIn, // negative = borrowed by an earlier month
 		spendingMoney,
 		spent,
@@ -100,7 +113,7 @@ export function limits(b: Book, today: string) {
 	const weekDays = Math.min(days, monday + 6) - first + 1;
 	const weekLimit = Math.floor(((spendingMoney - total(spending) + spentWeek) * weekDays) / (days - first + 1));
 
-	return { todayLimit, leftToday: todayLimit - spentToday, weekLimit, leftWeek: weekLimit - spentWeek, leftMonth: left };
+	return { todayLimit, leftToday: todayLimit - spentToday, weekLimit, spentWeek, leftWeek: weekLimit - spentWeek, leftMonth: left };
 }
 
 // a day as Hari Ini showed it that evening: entries dated later do not change it
@@ -128,13 +141,49 @@ export function explainGap<T extends Entry>(entries: T[], added: T): T[] {
 	return [added, ...(rest > 0 ? entries.map((e) => (e === gap ? { ...e, amount: rest } : e)) : entries.filter((e) => e !== gap))];
 }
 
+// where the month ends if the days left are spent like the days so far; outDay = the day the money runs out
+export function projection(spent: number, money: number, dom: number, days: number) {
+	const perDay = spent / dom;
+	const end = Math.round(perDay * days);
+	return { end, outDay: end > money && perDay > 0 ? Math.max(1, Math.ceil(money / perDay)) : null };
+}
+
+export type PlanRow = { date: string; amount: number; note: string };
+
+// the rest of this month if every day costs `usual` and each planned row comes on top of it
+export function planAhead(money: number, spent: number, today: string, usual: number, rows: PlanRow[]) {
+	const month = today.slice(0, 7);
+	const days = daysIn(month);
+	const points: { day: number; limit: number; extra: number; total: number; base: number }[] = [];
+	let total = spent;
+	let base = spent;
+	let outDay: number | null = null;
+	for (let d = +today.slice(8) + 1; d <= days; d++) {
+		const limit = Math.floor((money - total) / (days - d + 1));
+		const extra = rows.filter((r) => r.date === day(month, d)).reduce((s, r) => s + r.amount, 0);
+		total += usual + extra;
+		base += usual;
+		if (total > money) outDay ??= d;
+		points.push({ day: d, limit, extra, total, base });
+	}
+	// the most a usual day can cost and still end the month with every row paid
+	const safe = points.length ? Math.max(0, Math.floor((money - spent - points.reduce((s, p) => s + p.extra, 0)) / points.length)) : 0;
+	return { points, end: total, outDay, safe };
+}
+
+// a saved plan is dropped one month after its last date
+export const planExpired = (rows: PlanRow[], today: string) => {
+	const last = rows.map((r) => r.date).sort().at(-1);
+	return !last || `${addMonths(last.slice(0, 7), 1)}${last.slice(7)}` < today;
+};
+
 // a month with no plan of its own starts as a copy of the month before it
 export function fillPlan(plan: PlanLine[], firstMonth: string, through: string) {
 	const all = [...plan];
 	for (let m = addMonths(firstMonth, 1); m <= through; m = addMonths(m, 1)) {
 		if (all.some((p) => p.month === m)) continue;
 		const prev = addMonths(m, -1);
-		all.push(...all.filter((p) => p.month === prev).map((p) => ({ month: m, item: p.item, planned: p.planned })));
+		all.push(...all.filter((p) => p.month === prev).map((p) => ({ month: m, item: p.item, planned: p.planned, reserveIn: p.reserveIn })));
 	}
 	return all;
 }

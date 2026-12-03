@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { addMonths, defaultMonth, fixedLines } from "../lib/budget";
+import { addMonths, defaultMonth, fixedLines, monthSummary } from "../lib/budget";
 import { idr } from "../lib/finance";
-import { PEOPLE, TODAY, type Category, type Draft, type Store } from "../lib/store";
+import { PEOPLE, TODAY, type Category, type Person, type Draft, type Store } from "../lib/store";
 import { button, card, field, label, Money, monthName, primary, Seg } from "./bits";
 
 const KINDS = [["expense", "Pengeluaran"], ["income", "Pemasukan"], ["transfer", "Pindah Buku"]] as const;
@@ -41,6 +41,8 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 	const line = d.kind !== "income" ? fixedLines(s.book, d.month, TODAY).find((l) => l.item === d.item) : undefined;
 	const paidBefore = (line?.paid ?? 0) - (!start.isNew && start.item === d.item ? start.amount : 0);
 	const over = line ? paidBefore + d.amount - line.planned : 0;
+	// Hemat from other items may cover part of it, so measure what Uang Harian really loses
+	const drop = over > 0 ? monthSummary(s.book, d.month, TODAY).spendingMoney - monthSummary({ ...s.book, entries: [...s.entries.filter((x) => x.id !== d.id), d] }, d.month, TODAY).spendingMoney : 0;
 	const months = [...new Set([d.month, ...[-1, 0, 1].map((n) => addMonths(d.date.slice(0, 7) || d.month, n))])].sort();
 
 	return (
@@ -64,7 +66,7 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 						<Money id="amount" className="py-3 text-2xl font-bold" value={d.amount} onChange={(amount) => put({ amount })} />
 					</div>
 					<div>
-						<label className={label} htmlFor="item">{d.kind === "income" ? "Sumber Pemasukan" : d.kind === "transfer" ? "Budget Tetap (opsional)" : "Kategori"}</label>
+						<label className={label} htmlFor="item">{d.kind === "income" ? "Sumber Pemasukan" : d.kind === "transfer" ? "Biaya Wajib (opsional)" : "Kategori"}</label>
 						<select id="item" className={field} value={d.item ?? ""} onChange={(e) => put({ item: e.target.value || undefined })}>
 							<option value="">{d.kind === "income" ? "Lainnya" : d.kind === "transfer" ? "Tidak ada" : "Pilih kategori…"}</option>
 							<CategoryOptions list={choices} />
@@ -76,7 +78,7 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 						)}
 						{line && over > 0 && (
 							<p role="alert" className="mt-2 rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber-ink">
-								{s.category(line.item)?.name} jadi lebih {idr(over)} dari rencana. Uang Harian berkurang {idr(over)}.
+								{s.category(line.item)?.name} jadi lebih {idr(over)} dari rencana. {drop > 0 ? `Uang Harian berkurang ${idr(drop)}.` : "Uang Harian tetap."}
 							</p>
 						)}
 					</div>
@@ -129,8 +131,8 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 					</div>
 					<div>
 						<label className={label} htmlFor="who">Dicatat oleh</label>
-						<select id="who" className={field} value={d.who} onChange={(e) => put({ who: e.target.value })}>
-							{PEOPLE.map((p) => <option key={p}>{p}</option>)}
+						<select id="who" className={field} value={d.who} onChange={(e) => put({ who: e.target.value as Person })}>
+							{PEOPLE.map((p) => <option key={p} value={p}>{s.name(p)}</option>)}
 						</select>
 					</div>
 				</div>

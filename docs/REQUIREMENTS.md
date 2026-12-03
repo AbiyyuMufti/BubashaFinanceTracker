@@ -1,31 +1,39 @@
 # Version 1 requirements and plan
 
-Status: **approved for building** (2026-11-30), including the visual style at the top of `docs/screens.html`.
+Status: approved for building 2026-11-30; **updated 2026-12-03** from the client's prototype reviews; the client **approved the design and the start of version 1.0.0** that day. The prototype in `src/` and `docs/DESIGN.md` show the current look; `docs/screens.html` is the older mock-up and is out of date.
 
 ## 0. What version 1 is
 
 A phone web app in Indonesian for one household (husband and wife, one login each) that answers every day: **how much can I still spend today?** It replaces the spreadsheet from January 2027. Data is shared; both see everything.
 
-In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries with screenshot scan, transfers, balance checks, history with a monthly summary, CSV download, a one-purchase simulation.
+In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries with screenshot scan, transfers, balance checks, history with a monthly summary, money set aside per account, CSV download, a one-purchase simulation.
 
-Out (see `docs/BACKLOG.md`): charts, planning several future expenses, period comparisons, offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
+Also designed in the prototype: Ringkasan (charts and comparisons); whether it is built inside version 1 or right after is **not decided**.
+
+Out (see `docs/BACKLOG.md`): offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
 
 ## 1. Money rules
 
 Words and their screen labels are defined in `GLOSSARY.md`.
 
 - A **budget month** is a calendar month. Every entry has a date and a budget month (the same by default). Income from an income source dated the 20th or later defaults to the next month.
-- Each **item** is fixed (money set aside), daily, or an **income source** (Gaji, side income). Personal money, savings and investments are fixed items.
+- Each **item** is fixed (Biaya Wajib: money set aside), daily, or an **income source** (Gaji, side income). Personal money, savings and investments are fixed items.
 - Each income source has its own planned amount per month. Its recorded income replaces its own plan only.
-- **Reserved** for a fixed item = what was paid if marked complete or the month has ended, otherwise the larger of planned and paid.
+- **Reserved** for a fixed item = the larger of planned and paid. Finishing an item (or the month ending) does **not** release what is left.
+- **Hemat** = planned - paid on a finished item. It first covers items that went **Lebih** (paid above plan); only the rest is free. Free Hemat stays set aside and does not change any limit until the client chooses, per item: **Tabung** (a transfer under that item, which counts as paid) or **Ke Uang Harian** (the item's reserved becomes what was paid; can be undone in the current month).
+- **Lebih** not covered by Hemat lowers Uang Harian at once.
 - **Uang Harian** of a month = income sources (each planned until recorded) + extra income ticked "add" + result carried from last month - total reserved.
 - **Carried to next month** = Uang Harian - daily spending. Negative shows as "borrowed from next month". Positive shows as "left from last month". Nothing is carried into the first real month (January 2027).
 - **Today's limit** = (Uang Harian - daily spending before today) / days left including today, rounded down. **Left today** = limit - spent today.
 - **Week limit** (Monday to Sunday, cut at the month's edges) = (Uang Harian - daily spending before the week) / days from week start to month end × days in the week.
 - **Transfers** move money between accounts and are not spending. A transfer to savings can pay a fixed item.
-- **Personal money rescue:** an expense can be "paid with personal money". It is recorded on its item but never counted against Uang Harian, and the month shows the help. Extra money found by a balance check can be recorded as "from personal money" in one tap, which raises Uang Harian.
+- **Personal money rescue:** an expense can be "paid with personal money". It is recorded on its item but never counted against Uang Harian, and is not shown on its own card; it reads as a normal expense. Extra money found by a balance check can be recorded as "from personal money" in one tap, which raises Uang Harian.
 - **Credit card** (owned, never used yet): no special handling. If used, add it as an account; a purchase is a normal expense and paying the bill is a transfer.
 - **Lending:** an ordinary daily expense. The repayment is income ticked "add".
+
+- **Set aside per account:** each fixed item names the account that holds its money, chosen while planning. **Free** in an account = balance - money still reserved there. Savings accounts are not counted. A new month copies these choices.
+- **Owner:** every account belongs to husband or wife (shown as Baba and Bubu, editable). Spending belongs to the owner of the account it came from. The daily limit is one number for both.
+- **Projection** (current month, from day 3) = spent so far / days passed x days in the month. **Target** = Uang Harian spread evenly over the month. **Solution** (shown when the projection is over) = (Uang Harian - spent) / days after today.
 
 (Extra income = income that has no income source.)
 
@@ -35,22 +43,25 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 | Tab | Big number | Contents |
 |---|---|---|
-| **Hari Ini** | Sisa hari ini | Week and month remaining; add, scan or simulate; the last 5 entries and "Lihat semua" (opens Riwayat); reminder if no balance check for 5 days; a back arrow steps to earlier days of the current month, showing that day's limit, spending, over or left, and entries, with "Kembali ke hari ini" and adding defaulting to that date ("Catat untuk 9 Des"). Older days are in Riwayat |
-| **Rencana** | Uang Harian | Month switcher (this, next); planned income per source; fixed items as one short row each (name, progress bar, paid of planned), tap a row for a sheet with planned amount, Pay and Complete; search above the list; "+ Tambah" opens a searchable category list. A new month copies the last plan. The planned amount can be changed at any time |
-| **Riwayat** | Spent this month | Month switcher; summary (income, fixed, daily, carried or borrowed, personal help); entries by day, 20 at a time with "Muat lagi"; filter by date range, category and account; edit and delete |
-| **Saldo** | Total balance | Per account: balance and "Terakhir dicocokkan …"; **Cocok** saves a check equal to the app's balance in one tap; **Beda** asks for the bank app balance and shows the gap and one-tap fix; transfer |
-| **Pengaturan** | none | "Masuk sebagai …" and sign out, accounts, Kategori, download all data (CSV) |
+| **Hari Ini** | Sisa hari ini | Under it: left this month, spent this week, left this week. A short Hemat/Lebih line with tomorrow's limit and how it moved. Free money per person (tap for accounts; zero is hidden). Open balance gap; reminder if no balance check for 5 days. The day's entries. Arrows step to earlier days of the month, with the same Hemat/Lebih line. One **+** button: Catat, Pindai struk, and Simulasi (today only) |
+| **Rencana** | Uang Harian | Month switcher; pass shows items paid, free Hemat and uncovered Lebih; short strips under it (same style as Hari Ini) show free Hemat and how many items have no account. Income sources. Biaya Wajib list with search; each row shows status, Hemat, Lebih or "Belum dialokasikan". Item sheet: planned amount, account that holds it, Pindah Buku to that account, Simpan, Bayar, Tandai selesai (only after a payment), Tabung / Ke Uang Harian. The planned amount is locked once paid, finished, or in a past month (income: once received). The account choice is hidden once paid in full or finished |
+| **Riwayat** | Sisa Uang Harian | Month switcher; spent, Biaya Wajib paid, money in; free money per person (current month); chips Semua, Biaya Wajib, Uang Harian, Pemasukan and a filter icon (date range, category, account) on one row; entries by day, 20 at a time with "Muat lagi" |
+| **Saldo** | Total balance | Per account: balance and last check; **Sesuai** saves a matching check in one tap; **Sesuaikan** takes the bank app balance and opens a gap; Pindah Buku |
+| **Ringkasan** | Aman / Hati-hati / Boros | Month switcher (past months are for evaluation only). Week bars, stepping back by arrows or swipe. Proyeksi Bulan Ini: spent, Target, projection, solution, one short message. Donut "Pemakaian ke mana": tapping a slice highlights it; the list below drills down group, category, entries. Per kategori: Uang Harian against last month, or Biaya Wajib against plan |
+| **Pengaturan** (gear icon) | none | Accounts (name, owner, starting balance), names for husband and wife, Kategori, download all data (CSV), reset sample data (prototype only), who is signed in, sign out |
+| **Kategori** (from Pengaturan or Rencana) | none | The permanent list in groups; add, rename, archive; mark each as fixed, daily or income source |
 
-The header shows no user name; who is signed in appears only in Pengaturan.
+**Editing an entry:** swipe the row left, then tap **Ubah**. A plain tap does nothing, so entries are not changed by accident.
 
-**Paying a fixed item.** Any expense on a fixed item counts toward that item's plan, whether entered from Pay or as a normal entry; the entry form shows the item's remaining planned amount once the item is picked. If a payment would take the item over its planned amount, the form warns before saving with the amount over and its effect on Uang Harian ("Air jadi lebih Rp 100.000 dari rencana. Uang Harian berkurang Rp 100.000"); saving is still allowed. After a payment is saved, the app asks "Sudah lunas bulan ini?" with Ya, selesai (marks Complete) and Belum. Paid and remaining are shown as a progress bar plus one line: amber close to the plan, red when over.
+**Balance gap:** after Sesuaikan the difference waits at the top of Hari Ini and Riwayat. Real entries on that account use it up; red after 3 days; "Lupa, catat sebagai lain-lain" closes it. An outgoing gap lowers Uang Harian at once (explained to the client, **not yet confirmed**).
 
-**Long lists.** Only Riwayat pages (it grows without end). Other screens stay short by using compact rows and sheets, not paging.
-| **Kategori** (inside Pengaturan, shortcut on Rencana) | none | The permanent list in groups; add, rename, archive; mark each as fixed, daily or income source |
+**Paying a fixed item.** Any expense on a fixed item counts toward its plan. The form shows the remaining amount and warns before saving if the payment goes over. After saving, the app asks "Sudah lunas bulan ini?" (Ya, selesai / Belum).
 
 **Simulation:** type one amount and see left today, this week and this month, tomorrow's limit, and whether it borrows from next month. Nothing is saved unless turned into an entry.
 
-Entering an expense: amount, item, account, save. Date, budget month and note are pre-filled or optional. Sign-in is a separate screen: email and password.
+**Rencana belanja** (button under Proyeksi): rows of date, amount and note for later days of this month, with a chart (spending so far, a "Hari ini" mark, then with and without the plan), the day money runs out or what is left, and the daily limit on each row's date. A day without a row counts as the average daily spending so far (today's limit before day 3); a row comes on top of it. That daily figure can be changed; "Pakai yang aman" fills the most per day that still pays every row. It is saved with the scenario and never changes the real limit. Rows can be saved as named scenarios and loaded again; results are recalculated from current data. A past date shows "Kedaluwarsa" and is not counted. A scenario is deleted one month after its last date, or by hand. Nothing enters the books.
+
+**Long lists.** Only Riwayat pages. Sign-in is a separate screen: email and password.
 
 ## 3. Database (Supabase)
 
@@ -59,11 +70,12 @@ Money is whole rupiah (`bigint`). Dates are `date`. Balances and limits are calc
 | Table | Holds |
 |---|---|
 | `households` | name, first real month |
-| `members` | login → household, display name |
-| `accounts` | name, starting balance, archived |
+| `members` | login → household, display name (Baba, Bubu), husband or wife |
+| `accounts` | name, owner (member), savings or not, starting balance, archived |
 | `items` | name, group, fixed, daily or income, order, archived |
-| `plan_lines` | month, fixed item or income source, planned amount, completed at |
+| `plan_lines` | month, fixed item or income source, planned amount, completed at, account holding the money, Hemat moved to Uang Harian |
 | `entries` | date, budget month, kind (expense, income, transfer), amount, account, to-account, item, add-to-Uang-Harian, personal money, note, who |
+| `scenarios` | name, rows of date, amount and note; shared by the household |
 | `balance_checks` | account, date, bank app balance, who |
 
 - Row level security on every table: only members of the household can read or write. Public sign-up is off.
@@ -83,10 +95,10 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 | 1b. Design | The whole design before more building: visual direction, `docs/DESIGN.md` (colours, type Plus Jakarta Sans, components, motion) and every screen, including the backlog features, so later features fit without rework. Then the prototype is rebuilt on it | Pick a direction; approve the screens |
 | 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy, daily keep-alive job | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
 | 3. Daily use | Rencana and Hari Ini, including scan | Enter December's plan; send 3 or 4 bank screenshots with account numbers blurred |
-| 4. The rest | Riwayat, Saldo, Pengaturan, Indonesian labels | Both use it on their phones |
+| 4. The rest | Riwayat, Saldo, Ringkasan (if decided), Pengaturan, Indonesian labels | Both use it on their phones |
 | 5. Trial | Fix what December shows | Compare with the spreadsheet; go live January 2027 |
 
-After version 1: charts, then comparisons, then offline and gold (`docs/BACKLOG.md`).
+After version 1: charts and comparisons (unless built in stage 4), then offline and gold (`docs/BACKLOG.md`).
 
 ## 5. Test scenarios
 
@@ -98,14 +110,14 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 | 2 | Spend 200.000 on 1 Dec | Left today -70.968; on 2 Dec the limit is 126.666 |
 | 3 | Bensin paid 600.000 | Uang Harian stays 4.000.000 |
 | 4 | Bensin paid 1.100.000 in total | 3.900.000 |
-| 5 | Bensin paid 900.000, then Complete | 4.100.000 |
+| 5 | Bensin paid 900.000, then Complete; then "Ke Uang Harian" | 4.000.000 with Hemat 100.000; then 4.100.000 |
 | 6 | Daily spending 4.500.000 by month end | December: borrowed 500.000; January starts 500.000 lower |
 | 7 | Daily spending 3.700.000 by month end | January starts 300.000 higher |
 | 8 | Salary recorded 28 Dec for January | December unchanged |
 | 9 | Transfer between two accounts | Both balances move; Uang Harian unchanged |
-| 10 | Expense 100.000 paid with personal money | Item shows it; Uang Harian unchanged; help shows 100.000 |
+| 10 | Expense 100.000 paid with personal money | Item shows it; Uang Harian unchanged |
 | 11 | Bonus not ticked, then ticked | Unchanged, then higher by the bonus |
-| 12 | Bank app shows 50.000 less than the app | Gap shown; one tap pre-fills the missing expense |
+| 12 | Bank app shows 50.000 less than the app | Sesuaikan opens a gap; one tap pre-fills the missing expense |
 | 13 | Wife adds an entry | Husband sees it with her name |
 | 14 | Not signed in, or a login outside the household | Sees and changes nothing |
 | 15 | Save fails (no internet) | Clear message; the typed entry is kept |
@@ -115,9 +127,14 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 | 19 | Air planned 100.000, paid 100.000, then Pay 100.000 again | Warning before saving: 100.000 over, Uang Harian down 100.000; saving allowed |
 | 20 | Pay saved | "Sudah lunas bulan ini?"; Ya marks Complete, Belum leaves it open |
 | 21 | Normal entry with category Air | Counts toward Air's plan; form shows Air's remaining |
-| 22 | Bank app matches, tap Cocok | Check saved with today's date, no typing; "Terakhir dicocokkan hari ini" |
+| 22 | Bank app matches, tap Sesuai | Check saved with today's date, no typing; "Terakhir dicocokkan hari ini" |
 | 23 | Last balance check 5 days ago | Reminder on Hari Ini |
 | 24 | 45 entries in a month | Riwayat shows 20, "Muat lagi" shows 20 more; filter by category shows only that category |
+| 25 | Bensin paid 900.000 and finished; another item 120.000 over | Hemat covers 100.000; Uang Harian 3.980.000 |
+| 26 | 600.000 set aside in an account holding 1.000.000 | Free 400.000; paying the item from that account leaves free unchanged |
+| 27 | Item has a payment | Its planned amount cannot be edited |
+| 28 | Tap an entry; then swipe it left | Nothing; then "Ubah" opens the form |
+| 29 | Spent 1.000.000 by day 5 of 31, Uang Harian 4.000.000 | Projection 6.200.000, runs out day 20, solution line shown |
 
 ## Known risks
 

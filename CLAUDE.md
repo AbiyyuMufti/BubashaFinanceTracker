@@ -30,7 +30,7 @@ The user is the **client** and has very little time. Claude is **developer, tech
 
 ## Current state (prototype)
 
-All version 1 screens are clickable with sample data kept in the browser. **Supabase is not wired in and sign-in is fake.** Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
+All version 1 screens, plus Ringkasan, are clickable with sample data (November and December 2026) kept in the browser. **Supabase is not wired in and sign-in is fake.** Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
 
 `src/types/database.d.ts` and `src/lib/supabase.ts` describe an older draft and are unused.
 
@@ -40,7 +40,7 @@ All version 1 screens are clickable with sample data kept in the browser. **Supa
 - `src/lib/store.ts` — prototype state and sample data; the only place that touches storage
 - `src/lib/finance.ts` — date and money text, receipt parser
 - `src/components/bits.tsx` — shared pieces and class strings; `EntryForm.tsx` — add and edit an entry
-- `src/pages/` — one file per screen
+- `src/pages/` — one file per screen (`Summary.tsx` is Ringkasan); `src/screens.test.tsx` renders them all
 - `src/App.tsx` — shell, look switcher, bottom tab bar, fake sign-in
 - `scripts/prototype-page.mjs` — builds the prototype into one publishable HTML file
 

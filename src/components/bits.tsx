@@ -1,8 +1,8 @@
 // Shared building blocks. Every page composes these; see docs/DESIGN.md before adding a new one.
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ArrowsLeftRightIcon, BasketIcon, CaretLeftIcon, CaretRightIcon, CarIcon, CheckIcon, CoffeeIcon, ExclamationMarkIcon, HouseLineIcon, LightningIcon, MoneyIcon, PiggyBankIcon, QuestionIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { idr } from "../lib/finance";
-import { TODAY, type Record_, type Store } from "../lib/store";
+import { PEOPLE, TODAY, type Person, type Record_, type Store } from "../lib/store";
 
 export const field = "w-full rounded-xl border border-input bg-card px-3 py-2.5 text-sm outline-none transition focus:border-ring focus:ring-3 focus:ring-ring/15";
 export const card = "rounded-[14px] bg-card px-4 shadow-[0_1px_2px_rgb(15_23_42/0.06)]";
@@ -64,12 +64,13 @@ export function Pass({ title, right, value, negative, valueClass = "", note, sta
 	);
 }
 
-export function Money({ value, onChange, className = "", id }: { value: number; onChange: (n: number) => void; className?: string; id: string }) {
+export function Money({ value, onChange, className = "", id, disabled }: { value: number; onChange: (n: number) => void; className?: string; id: string; disabled?: boolean }) {
 	return (
 		<input
 			id={id}
+			disabled={disabled}
 			inputMode="numeric"
-			className={`${field} tabular-nums ${className}`}
+			className={`${field} tabular-nums disabled:bg-muted disabled:text-muted-foreground ${className}`}
 			value={value ? value.toLocaleString("id-ID") : ""}
 			placeholder="0"
 			onChange={(e) => onChange(+e.target.value.replace(/\D/g, ""))}
@@ -77,11 +78,11 @@ export function Money({ value, onChange, className = "", id }: { value: number; 
 	);
 }
 
-export function Seg<T extends string>({ value, options, onChange }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ value, options, onChange, small }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; small?: boolean }) {
 	return (
 		<div className="flex gap-1 rounded-full border border-border bg-card p-1">
 			{options.map(([o, name]) => (
-				<button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)} className={`flex-1 rounded-full py-2 text-sm font-bold transition ${o === value ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+				<button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)} className={`flex-1 rounded-full ${small ? "px-2.5 py-1 text-xs" : "py-2 text-sm"} font-bold whitespace-nowrap transition ${o === value ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
 					{name}
 				</button>
 			))}
@@ -89,9 +90,9 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
 	);
 }
 
-export function Chip({ on, onClick, children }: { on?: boolean; onClick: () => void; children: ReactNode }) {
+export function Chip({ on, onClick, children, label }: { on?: boolean; onClick: () => void; children: ReactNode; label?: string }) {
 	return (
-		<button aria-pressed={on} onClick={onClick} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>
+		<button aria-pressed={on} aria-label={label} onClick={onClick} className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 whitespace-nowrap text-xs font-bold transition ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>
 			{children}
 		</button>
 	);
@@ -143,20 +144,77 @@ const ICONS: Record<string, typeof BasketIcon> = {
 export const entryTitle = (e: Record_, s: Store) => e.note || s.category(e.item)?.name || (e.kind === "transfer" ? "Pindah Buku" : "Pemasukan Lain");
 export const signed = (e: Record_) => (e.kind === "income" ? "+" : e.kind === "expense" ? "−" : "") + num(e.amount);
 
-/** One entry in a board list. */
+/** Swipe a row left to reveal "Ubah", so an entry is not edited by an accidental tap. Works with touch and mouse. */
+export function Swipe({ onEdit, children }: { onEdit: () => void; children: ReactNode }) {
+	const [x, setX] = useState(0);
+	const [dragging, setDragging] = useState(false);
+	const drag = useRef<{ from: number; base: number } | null>(null);
+	const OPEN = -76;
+	return (
+		<div className="relative overflow-hidden">
+			<button className="absolute inset-y-0 right-0 w-[76px] bg-primary text-xs font-bold text-white" tabIndex={x ? 0 : -1} onClick={() => { setX(0); onEdit(); }}>Ubah</button>
+			<div
+				className="relative touch-pan-y bg-card select-none"
+				style={{ transform: `translateX(${x}px)`, transition: dragging ? "none" : "transform .18s" }}
+				onPointerDown={(e) => { drag.current = { from: e.clientX, base: x }; setDragging(true); }}
+				onPointerMove={(e) => drag.current && setX(Math.max(OPEN, Math.min(0, drag.current.base + e.clientX - drag.current.from)))}
+				onPointerUp={() => { drag.current = null; setDragging(false); setX(x < OPEN / 2 ? OPEN : 0); }}
+				onPointerCancel={() => { drag.current = null; setDragging(false); setX(0); }}
+				onClick={() => x && setX(0)}
+			>
+				{children}
+			</div>
+		</div>
+	);
+}
+
+/** One entry in a board list. Edit by swiping left. */
 export function EntryRow({ e, s, onOpen }: { e: Record_; s: Store; onOpen: () => void }) {
 	const category = s.category(e.item);
 	const Icon = e.kind === "transfer" ? ArrowsLeftRightIcon : (ICONS[category?.group ?? ""] ?? HouseLineIcon);
 	const where = e.kind === "transfer" ? `${s.account(e.account)} → ${s.account(e.toAccount)}` : s.account(e.account);
 	return (
-		<button className="flex w-full items-center gap-3 border-b border-border py-2.5 text-left last:border-0" onClick={onOpen}>
-			<span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted"><Icon size={18} /></span>
-			<span className="min-w-0 flex-1">
-				<span className="block truncate font-semibold">{entryTitle(e, s)}</span>
-				<span className="block truncate text-xs text-muted-foreground">{[category?.name, where, e.who].filter(Boolean).join(" · ")}</span>
-			</span>
-			<b className={e.kind === "income" ? "text-good" : ""}>{signed(e)}</b>
-		</button>
+		<div className="border-b border-border last:border-0">
+			<Swipe onEdit={onOpen}>
+				<div className="flex w-full items-center gap-3 py-2.5">
+					<span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted"><Icon size={18} /></span>
+					<span className="min-w-0 flex-1">
+						<span className="block truncate font-semibold">{entryTitle(e, s)}</span>
+						<span className="block truncate text-xs text-muted-foreground">{[category?.name, where, s.name(s.owner(e))].filter(Boolean).join(" · ")}</span>
+					</span>
+					<b className={e.kind === "income" ? "text-good" : ""}>{signed(e)}</b>
+				</div>
+			</Swipe>
+		</div>
+	);
+}
+
+/** Free money per person (tap to see each account): balance minus what is set aside there for fixed items. Zero is not shown. */
+export function AccountsCard({ s }: { s: Store }) {
+	const [openP, setOpenP] = useState<Person | null>(null);
+	const people = PEOPLE.map((p) => {
+		const accounts = s.accounts.filter((a) => !a.savings && a.owner === p).map((a) => ({ a, bal: s.balanceOf(a), res: s.reservedIn(a) })).filter((r) => r.bal - r.res !== 0);
+		return { p, accounts, free: accounts.reduce((t, r) => t + r.bal - r.res, 0) };
+	}).filter((r) => r.accounts.length);
+	if (!people.length) return null;
+	return (
+		<section className={`${card} py-3.5`}>
+			<div className={`flex justify-between text-muted-foreground ${caps}`}><span>Uang Harian per rekening</span><span>Bebas dipakai</span></div>
+			{people.map(({ p, accounts, free }) => (
+				<div key={p} className="border-b border-border last:border-0">
+					<button className="flex w-full items-center justify-between gap-3 py-2.5 text-left" aria-expanded={openP === p} onClick={() => setOpenP(openP === p ? null : p)}>
+						<b className="flex items-center gap-1 text-sm"><CaretRightIcon size={12} weight="bold" className={`transition ${openP === p ? "rotate-90" : ""}`} />{s.name(p)}</b>
+						<b className={free < 0 ? "text-destructive" : ""}>{idr(free)}</b>
+					</button>
+					{openP === p && accounts.map(({ a, bal, res }) => (
+						<div key={a.id} className="flex items-center justify-between gap-3 pb-2 pl-5">
+							<span className="min-w-0"><span className="block text-sm font-semibold">{a.name}</span><span className="block text-xs text-muted-foreground">saldo {num(bal)} · dialokasikan {num(res)}</span></span>
+							<span className={`text-sm font-bold ${bal - res < 0 ? "text-destructive" : ""}`}>{idr(bal - res)}</span>
+						</div>
+					))}
+				</div>
+			))}
+		</section>
 	);
 }
 

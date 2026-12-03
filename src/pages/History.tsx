@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { FunnelIcon } from "@phosphor-icons/react";
-import { button, card, Chip, entryTitle, field, GapCard, label, num, Pass, primary, Sheet, shortMonth, signed, Stepper } from "../components/bits";
+import { AccountsCard, button, card, Chip, entryTitle, field, GapCard, label, num, Pass, primary, Sheet, shortMonth, signed, Stepper, Swipe } from "../components/bits";
 import { CategoryOptions } from "../components/EntryForm";
 import { dayResult, fixedLines, monthSummary } from "../lib/budget";
 import { idr } from "../lib/finance";
 import { TODAY, type Draft, type Record_, type Store } from "../lib/store";
 
 const PAGE = 20;
-const KINDS = [["all", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"]] as const;
+const KINDS = [["all", "Semua"], ["fixed", "Biaya Wajib"], ["daily", "Uang Harian"], ["income", "Pemasukan"]] as const;
 type Filter = { from: string; to: string; item: string; account: string };
 const NONE: Filter = { from: "", to: "", item: "", account: "" };
 
@@ -21,9 +21,12 @@ export default function History({ s, open }: { s: Store; open: (d: Draft, hint?:
 	const sum = monthSummary(s.book, month, TODAY);
 	const fixedPaid = fixedLines(s.book, month, TODAY).reduce((t, l) => t + l.paid, 0);
 	const active = Object.values(filter).filter(Boolean).length;
+const received = s.entries.filter((e) => e.month === month && e.kind === "income" && !e.unexplained).reduce((t, e) => t + e.amount, 0);
+const isFixed = (e: Record_) => s.category(e.item)?.type === "fixed";
+const inKind = (e: Record_) => kind === "all" || (kind === "income" ? e.kind === "income" : kind === "fixed" ? e.kind !== "income" && isFixed(e) : e.kind === "expense" && !isFixed(e));
 
 	const entries = s.entries
-		.filter((e) => e.month === month && !e.unexplained && (kind === "all" || e.kind === kind))
+		.filter((e) => e.month === month && !e.unexplained && inKind(e))
 		.filter((e) => (!filter.from || e.date >= filter.from) && (!filter.to || e.date <= filter.to) && (!filter.item || e.item === filter.item) && (!filter.account || e.account === filter.account || e.toAccount === filter.account))
 		.sort((a, b) => b.date.localeCompare(a.date));
 	// whole days only: a page never cuts a day in half
@@ -42,26 +45,29 @@ export default function History({ s, open }: { s: Store; open: (d: Draft, hint?:
 	return (
 		<>
 			<Pass
-				title="Pengeluaran harian"
+				title={sum.left < 0 ? "Pinjam dari bulan depan" : "Sisa Uang Harian"}
 				right={<Stepper what="Bulan" text={shortMonth(month).toUpperCase()} prev={i > 0 ? () => { setMonth(s.months[i - 1]); reset(); } : undefined} next={i < s.months.length - 1 ? () => { setMonth(s.months[i + 1]); reset(); } : undefined} />}
-				value={idr(sum.spent)}
-				note={`dari Uang Harian ${idr(sum.spendingMoney)}`}
-				segs={[[sum.left < 0 ? "Pinjam" : "Sisa", num(Math.abs(sum.left)), sum.left < 0], ["Budget Tetap", num(fixedPaid)], ["Uang Pribadi", num(sum.personalHelp)]]}
+				value={idr(sum.left)}
+				negative={sum.left < 0}
+				note={`Uang Harian ${idr(sum.spendingMoney)} · terpakai ${idr(sum.spent)}`}
+				segs={[["Terpakai", num(sum.spent)], ["Biaya Wajib", num(fixedPaid)], ["Masuk", num(received)]]}
 			/>
+
+			{month === TODAY.slice(0, 7) && <AccountsCard s={s} />}
 
 			{month === TODAY.slice(0, 7) && s.gaps.map((g) => (
 				<GapCard key={g.id} e={g} s={s} explain={() => open(s.draft({ kind: g.kind, amount: g.amount, account: g.account }), `Selisih ${s.account(g.account)} ${idr(g.amount)}. Pilih kategorinya. Kalau ternyata beberapa transaksi, ubah jumlahnya; sisanya tetap menunggu.`)} />
 			))}
 
-			<div className="flex flex-wrap gap-2">
+			<div className="flex items-center gap-1.5 overflow-x-auto">
 				{KINDS.map(([k, name]) => <Chip key={k} on={kind === k} onClick={() => { setKind(k); reset(); }}>{name}</Chip>)}
-				<Chip on={active > 0} onClick={() => setFiltering(true)}><FunnelIcon size={14} weight="bold" />Filter{active > 0 && ` (${active})`}</Chip>
+				<Chip label="Filter" on={active > 0} onClick={() => setFiltering(true)}><FunnelIcon size={14} weight="bold" />{active > 0 && active}</Chip>
 			</div>
 
 			{!days.length && <p className={`${card} py-4 text-sm text-muted-foreground`}>Tidak ada transaksi{active || kind !== "all" ? " yang cocok dengan filter" : " bulan ini"}.</p>}
 			{days.map(([date, list]) => {
 				const d = new Date(date + "T00:00");
-				const result = date.startsWith(month) && date <= TODAY && kind !== "income" && !active ? dayResult(s.book, date) : null;
+				const result = date.startsWith(month) && date <= TODAY && (kind === "all" || kind === "daily") && !active ? dayResult(s.book, date) : null;
 				// the day's own spending money only, so it agrees with Sisa/Lebih (fixed items and personal money are left out)
 				const out = list.filter((e) => e.kind === "expense" && !e.personal && s.category(e.item)?.type !== "fixed").reduce((t, e) => t + e.amount, 0);
 				return (
@@ -73,10 +79,12 @@ export default function History({ s, open }: { s: Store; open: (d: Draft, hint?:
 						</div>
 						<div className="min-w-0 flex-1">
 							{list.map((e) => (
-								<button key={e.id} className="flex w-full justify-between gap-2 py-1 text-left text-[13px]" onClick={() => open(e)}>
-									<span className="min-w-0 truncate">{entryTitle(e, s)}<span className="text-muted-foreground"> · {s.category(e.item)?.name ?? s.account(e.account)}</span></span>
-									<b className={e.kind === "income" ? "text-good" : ""}>{signed(e)}</b>
-								</button>
+								<Swipe key={e.id} onEdit={() => open(e)}>
+									<div className="flex w-full justify-between gap-2 py-1 text-[13px]">
+										<span className="min-w-0 truncate">{entryTitle(e, s)}<span className="text-muted-foreground"> · {s.category(e.item)?.name ?? s.account(e.account)}</span></span>
+										<b className={e.kind === "income" ? "text-good" : ""}>{signed(e)}</b>
+									</div>
+								</Swipe>
 							))}
 							{(result || out > 0) && (
 								<div className="mt-1 flex justify-between border-t border-dashed border-border pt-1.5 text-xs font-bold text-muted-foreground">

@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { balance, checkGap, dayResult, defaultMonth, explainGap, fillPlan, fixedLines, limits, monthSummary, simulate, type Book, type Entry } from "./budget";
+import { balance, checkGap, dayResult, defaultMonth, explainGap, fillPlan, fixedLines, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -34,7 +34,7 @@ const bills = spend(5_000_000, { item: "bills" });
 
 describe("limits", () => {
 	it("1: nothing spent", () => {
-		expect(limits(book(), "2026-12-01")).toEqual({ todayLimit: 129_032, leftToday: 129_032, weekLimit: 774_193, leftWeek: 774_193, leftMonth: 4_000_000 });
+		expect(limits(book(), "2026-12-01")).toEqual({ todayLimit: 129_032, leftToday: 129_032, weekLimit: 774_193, spentWeek: 0, leftWeek: 774_193, leftMonth: 4_000_000 });
 	});
 	it("2: overspending today lowers tomorrow", () => {
 		const b = book([spend(200_000)]);
@@ -58,14 +58,27 @@ describe("fixed items", () => {
 	const bensin = (amount: number) => spend(amount, { item: "bensin" });
 	it("3: paying inside the plan changes nothing", () => expect(money(book([bensin(600_000)]))).toBe(4_000_000));
 	it("4: overpaying comes out at once", () => expect(money(book([bensin(600_000), bensin(500_000)]))).toBe(3_900_000));
-	it("5: complete releases the rest", () => expect(money(book([bensin(900_000)], true))).toBe(4_100_000));
+	const toDaily = (b: Book): Book => ({ ...b, plan: b.plan.map((p) => (p.item === "bensin" ? { ...p, surplusTo: "daily" as const } : p)) });
+	it("5: finishing keeps the Hemat aside until it is moved into Uang Harian", () => {
+		expect(money(book([bensin(900_000)], true))).toBe(4_000_000);
+		expect(monthSummary(book([bensin(900_000)], true), DEC, "2026-12-01").hemat).toBe(100_000);
+		expect(money(toDaily(book([bensin(900_000)], true)))).toBe(4_100_000);
+	});
+	it("Hemat first covers an item that went Lebih", () => {
+		const b = book([bensin(900_000), spend(120_000, { item: "bills" }), bills], true);
+		expect(monthSummary(b, DEC, "2026-12-01")).toMatchObject({ hemat: 0 }); // 100.000 Hemat covers 120.000 over, 20.000 comes out of Uang Harian
+		expect(money(b)).toBe(3_980_000);
+	});
 	it("shows what is still reserved", () => expect(fixedLines(book([bensin(600_000)]), DEC, "2026-12-05")[0].remaining).toBe(400_000));
 	it("a transfer to savings pays the item", () => {
 		const b = book([spend(1_000_000, { kind: "transfer", toAccount: "savings", item: "bensin" })]);
 		expect(fixedLines(b, DEC, "2026-12-05")[0].paid).toBe(1_000_000);
 		expect(money(b)).toBe(4_000_000);
 	});
-	it("the month ending completes every item", () => expect(money(book([bensin(900_000), bills]), "2027-01-01")).toBe(4_100_000));
+	it("the month ending completes every item, Hemat still waits", () => {
+		expect(money(book([bensin(900_000), bills]), "2027-01-01")).toBe(4_000_000);
+		expect(monthSummary(book([bensin(900_000), bills]), DEC, "2027-01-01").hemat).toBe(100_000);
+	});
 });
 
 describe("between months", () => {
@@ -125,6 +138,28 @@ describe("accounts and other money", () => {
 	it("16: 00:30 in Jakarta is that day", () => {
 		vi.stubEnv("TZ", "Asia/Jakarta");
 		expect(iso(new Date("2026-12-01T00:30:00+07:00"))).toBe("2026-12-01");
+	});
+});
+
+describe("projection", () => {
+	it("runs out when the pace is above the money", () => expect(projection(1_000_000, 4_000_000, 5, 31)).toEqual({ end: 6_200_000, outDay: 20 }));
+	it("is safe under it", () => expect(projection(300_000, 4_000_000, 10, 31)).toEqual({ end: 930_000, outDay: null }));
+});
+
+describe("rencana belanja", () => {
+	const row = (date: string, amount: number) => ({ date, amount, note: "" });
+	it("adds rows on top of a usual day and ignores past ones", () => {
+		const r = planAhead(1_000_000, 100_000, "2026-12-29", 100_000, [row("2026-12-29", 999_000), row("2026-12-31", 750_000)]);
+		expect(r.points).toEqual([
+			{ day: 30, limit: 450_000, extra: 0, total: 200_000, base: 200_000 },
+			{ day: 31, limit: 800_000, extra: 750_000, total: 1_050_000, base: 300_000 },
+		]);
+		expect([r.end, r.outDay]).toEqual([1_050_000, 31]);
+		expect(r.safe).toBe(75_000); // (1.000.000 - 100.000 - 750.000) over 2 days
+	});
+	it("drops a saved plan one month after its last date", () => {
+		expect(planExpired([row("2026-12-14", 1)], "2027-01-14")).toBe(false);
+		expect(planExpired([row("2026-12-14", 1)], "2027-01-15")).toBe(true);
 	});
 });
 

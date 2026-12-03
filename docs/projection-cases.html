@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proyeksi Bulan Ini: kasus</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f5f7;margin:0;padding:16px;color:#0f172a}
+h1{font-size:18px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.c{background:#fff;border-radius:14px;padding:14px}
+.c h2{font-size:14px;margin:0 0 2px}.c small{color:#64748b;display:block;margin-bottom:6px}
+.msg{border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;margin-top:4px}
+.ok{background:#dcfce7;color:#15803d}.bad{background:#fdecec;color:#c62828}.mute{background:#f4f5f7}
+</style>
+<h1>Proyeksi Bulan Ini: tampilan per kasus (Uang Harian Rp 4 jt, bulan 31 hari)</h1>
+<div class="grid" id="g"></div>
+<script>
+const MONEY=4e6,DAYS=31,W=320,H=130;
+const short=n=>n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':Math.round(n/1e3)+' rb';
+const cases=[
+ ['Hari 2','Terlalu sedikit data: garis proyeksi disembunyikan',2,150e3],
+ ['Hari 10, hemat','Terpakai di bawah Target: proyeksi hijau',10,1.0e6],
+ ['Hari 10, agak boros','Terpakai sedikit di atas Target: proyeksi merah, ada tanggal habisnya',10,1.5e6],
+ ['Hari 15, boros','Uang Harian akan habis sebelum akhir bulan',15,3.0e6],
+ ['Hari 20, sudah habis','Terpakai melewati Uang Harian: pinjam dari bulan depan',20,4.3e6],
+ ['Bulan selesai','Tidak ada proyeksi, hanya hasil akhir',31,3.7e6],
+];
+document.getElementById('g').innerHTML=cases.map(([t,d,dom,spent])=>{
+ const perDay=spent/dom,end=Math.round(perDay*DAYS),can=dom>=3&&dom<DAYS,out=end>MONEY?Math.max(1,Math.ceil(MONEY/perDay)):null,over=can&&out!==null;
+ const top=Math.max(MONEY,can?end:0,spent)*1.04,x=v=>v/DAYS*W,y=v=>H-v/top*H;
+ const pts=Array.from({length:dom},(_,i)=>`${x(i+1)},${y(spent*(i+1)/dom*(0.8+0.4*((i*7)%5)/4))}`);
+ pts[dom-1]=`${x(dom)},${y(spent)}`;
+ const col=over?'#c62828':'#15803d';
+ const msg=!can?(dom<3?'Belum cukup data untuk memperkirakan.':`Terpakai ${short(spent)} dari ${short(MONEY)}.`)
+  :over?(out<=dom&&spent>MONEY?`Sudah habis · pinjam ${short(spent-MONEY)} dari bulan depan`:`Habis tgl ${out} · lebih ${short(end-MONEY)}`):`Aman · sisa sekitar ${short(MONEY-end)}`;
+ return `<div class="c"><h2>${t}</h2><small>${d}</small>
+ <svg viewBox="-2 -6 ${W+4} ${H+24}" width="100%">
+ <line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#e2e8f0"/><line x1="0" y1="${y(MONEY)}" x2="${W}" y2="${y(MONEY)}" stroke="#e2e8f0"/>
+ <line x1="0" y1="${H}" x2="${W}" y2="${y(MONEY)}" stroke="#64748b" stroke-dasharray="4 4" stroke-width="1.5"/>
+ <polyline points="0,${H} ${pts.join(' ')}" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+ ${can?`<line x1="${x(dom)}" y1="${y(spent)}" x2="${W}" y2="${y(end)}" stroke="${col}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><text x="${W}" y="${y(end)-6}" font-size="10" font-weight="700" fill="${col}" text-anchor="end">${short(end)}</text>`:''}
+ <circle cx="${x(dom)}" cy="${y(spent)}" r="4.5" fill="#0f172a"/>
+ <text x="0" y="${y(MONEY)-4}" font-size="10" fill="#64748b">Uang Harian ${short(MONEY)}</text>
+ <text x="0" y="${H+16}" font-size="10" fill="#64748b">1</text><text x="${W}" y="${H+16}" font-size="10" fill="#64748b" text-anchor="end">${DAYS}</text></svg>
+ <div class="msg ${!can?'mute':over?'bad':'ok'}">${msg}</div></div>`}).join('');
+</script>

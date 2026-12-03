@@ -2,7 +2,7 @@ import { useState } from "react";
 import { button, card, field, label, primary } from "../components/bits";
 import type { Category, Store } from "../lib/store";
 
-const TYPES = [["daily", "Biasa (Uang Harian)"], ["fixed", "Budget Tetap"], ["income", "Sumber Pemasukan"]] as const;
+const TYPES = [["daily", "Biasa (Uang Harian)"], ["fixed", "Biaya Wajib"], ["income", "Sumber Pemasukan"]] as const;
 
 export default function Categories({ s, back }: { s: Store; back: () => void }) {
 	const [name, setName] = useState("");

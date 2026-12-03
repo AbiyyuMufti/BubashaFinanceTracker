@@ -72,7 +72,7 @@ export default function App() {
 						{tab === "plan" && <Plan s={s} open={open} openCategories={() => setTab("categories")} />}
 						{tab === "history" && <History s={s} open={open} />}
 						{tab === "balances" && <Balances s={s} open={open} />}
-						{tab === "summary" && <Summary s={s} />}
+						{tab === "summary" && <Summary s={s} open={open} />}
 						{tab === "settings" && <Settings s={s} openCategories={() => setTab("categories")} signOut={() => setSignedIn(false)} />}
 						{tab === "categories" && <Categories s={s} back={() => setTab("settings")} />}
 					</>
@@ -98,7 +98,7 @@ export default function App() {
 			{form && <EntryForm s={s} start={form.start} hint={form.hint} onClose={() => setForm(null)} onSaved={onSaved} />}
 			{askPaid && (
 				<Sheet title="Sudah lunas bulan ini?" onClose={() => setAskPaid(null)}>
-					<p className="text-sm text-muted-foreground">{s.category(askPaid.item)?.name}: kalau sudah lunas, sisa anggarannya kembali ke Uang Harian.</p>
+					<p className="text-sm text-muted-foreground">{s.category(askPaid.item)?.name}: kalau sudah lunas, sisa anggarannya jadi Hemat. Kamu pilih nanti: ditabung atau masuk Uang Harian.</p>
 					<div className="grid grid-cols-2 gap-2">
 						<button className={button} onClick={() => setAskPaid(null)}>Belum</button>
 						<button className={primary} onClick={() => { s.setLine(askPaid.month, askPaid.item, { completed: true }); setAskPaid(null); }}>Ya, selesai</button>

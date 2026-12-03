@@ -1,13 +1,18 @@
 # Backlog
 
-Wanted, not built in version 1. **Every item is designed now** (stage 1b in `docs/REQUIREMENTS.md`): its screens, components and place in the navigation are in the design, so building it later adds no redesign.
+Wanted, not built in version 1. (On 2026-12-03 the client started the version 1 build without designing the rest of these first.) **Every item is designed now** (stage 1b in `docs/REQUIREMENTS.md`): its screens, components and place in the navigation are in the design, so building it later adds no redesign.
 
 - **Gold savings**: grams bought, purchase price, today's buy and sell price, gain or loss, grouped by savings goal.
-- **Charts**: spending money trend, this week, and balance (right after version 1).
-- **Comparisons**: this week against last week and this month against last month, by category; a monthly overview (after the charts).
-- **Simulation, part two**: plan several future expenses (a one-purchase simulation is in version 1).
+- **Charts** (Ringkasan, designed in the prototype): week, month projection, spending donut. Version 1 or right after: not decided. The balance trend chart was dropped.
+- **Comparisons**: month against last month by category and fixed items against plan are in Ringkasan. Week against week and a monthly overview are not designed.
+- **Warning when spending set-aside money** (offered, not decided).
 - **Category budgets**: an optional monthly target for daily categories that shows progress and never changes limits.
 - **Credit card**: bill due dates, instalments and fees.
 - **Offline entry**: save without signal and sync later.
 
 Animation moved into version 1 on 2026-12-01: small CSS-only effects, off when the phone asks for reduced motion.
+
+## Parked ideas (not designed; exception to the rule above)
+
+- **Looser days (weekend limit)** (parked 2026-12-03, "not needed now"): the client spends more at weekends. Proposed: pick the days and an extra rupiah amount per day (suggested Saturday and Sunday, +20.000); the same Uang Harian is redistributed, so ordinary days get a little less. Set in Pengaturan with a live preview; Hari Ini, week limit, Simulasi, Rencana belanja and Target would follow. A fixed multiplier was rejected as too rigid and too large a gap.
+- **Self-set real daily limit** (option B, 2026-12-03): a stricter limit chosen by hand on Hari Ini, with the difference set aside. Only the simulation version (editable daily spending in Rencana belanja) was built.

@@ -1,70 +1,61 @@
 # Design
 
-> **Being replaced (2026-12-01).** The client rejected both prototype looks. A new direction is being chosen in stage 1b (`docs/REQUIREMENTS.md`): no orange or green identity, font Plus Jakarta Sans, references and screen behaviour in `docs/REQUIREMENTS.md` section 2. Until then, the principles below still hold; the colour, type and component details do not.
-
-The prototype in `src/` is the reference. New screens should look like they were made by the same hand.
+The look is **Boarding Pass** (chosen 2026-12-01). The prototype in `src/` is the reference; new screens should look made by the same hand.
 
 ## Principles
 
-1. **One number per page.** Each page opens with a single navy hero card holding its most important figure (Today: left to spend today). Everything else supports that number.
-2. **Entering is the product.** Adding an entry must take seconds, one-handed, on a phone. Scan first, type second. Never add a required field without a strong reason.
-3. **Pre-fill, never auto-save.** Scans and suggestions fill a form the user confirms. The app does not write money data on a guess.
-4. **Phone first.** Design at 360–430 px wide in a single column (`max-w-md`). Desktop simply centres that column.
-5. **Calm, not alarming.** Missing entries and overspending are stated plainly with the amount. Amber for "needs attention", red only for being over budget.
-6. **Say what to do next.** Every warning carries its fix as a button ("Add the missing Rp 50.000"). Every empty state says how to fill it.
-7. **Plain words.** Screen text is Indonesian, using the labels in `GLOSSARY.md`. No accounting jargon.
-8. **Numbers are easy to read.** Rupiah with dot separators and no decimals (`Rp 1.250.000`), always `tabular-nums`, expenses with `-`, income with `+` in green.
-9. **Private by default.** Screenshots stay on the device. No third-party services receive financial data.
-10. **Works without signal.** Not in version 1: a failed save must show a message and keep what was typed.
+1. **One number per page.** Each page opens with one pass holding its most important figure.
+2. **Entering is the product.** Seconds, one hand, on a phone.
+3. **Pre-fill, never auto-save.** Money data is never written on a guess.
+4. **Phone first.** 360-430 px, single column (`max-w-md`).
+5. **Calm, not alarming.** State the amount and the fix. Amber needs attention, red is over budget, green is saved or safe.
+6. **Short messages.** Prefer a figure with an arrow or colour over a sentence.
+7. **Plain words.** Indonesian labels from `GLOSSARY.md`; no accounting jargon on screen.
+8. **Readable numbers.** `Rp 1.250.000`, tabular figures, `−` for money out, `+` in green for money in.
+9. **Hard to change by accident.** Editing needs a swipe; paid amounts are locked.
+10. **Private by default.** Screenshots stay on the phone.
 
-## Colour
+## Colour (tokens in `src/index.css`)
 
-**Two looks are under review** (A navy, B light green), set by CSS variables in `src/index.css`. The table below describes look A.
-
-Use the theme tokens from `src/index.css`; do not hard-code hex values.
-
-| Role | Token / class | Use |
+| Role | Token | Value |
 |---|---|---|
-| Hero surface | `bg-foreground` (navy `#0d162b`) with `text-background` | The hero card only. One per page. |
-| Accent | `primary` (orange `#f67125`) | Primary buttons, scan target, progress fill, active tab, the soft glow in the hero corner |
-| Page | `bg-muted` | Page background |
-| Card | `bg-card` | All other surfaces |
-| Secondary text | `text-muted-foreground` | Labels, hints, dates |
-| Good | `emerald-100` / `emerald-800`, `emerald-700` text | "All entered", income amounts |
-| Attention | `amber-100` / `amber-800` | Missing entries, scan could not find a field |
-| Over budget / delete | `destructive` | Negative "left today", over-budget bar, delete hover |
+| Page | `background` | `#f4f5f7` |
+| Card | `card` | white |
+| Ink, pass, primary button | `primary` | navy `#0f172a` |
+| Secondary text | `muted-foreground` | `#64748b` |
+| Safe, Hemat | `good`, `good-soft` | green |
+| Attention | `amber`, `amber-soft`, `amber-ink` | amber |
+| Over, delete | `destructive`, `destructive-soft` | red |
 
-Navy and orange are the identity: navy carries the important number, orange marks the one thing to tap. Do not introduce further brand colours.
+Navy is the identity. Amber and green are status colours only. The donut has its own list (`COLORS` in `Summary.tsx`).
 
-## Type
+## Type and shape
 
-- Inter Variable for everything (set on the app shell).
-- Hero figure: `text-[2.6rem] font-semibold tracking-tight`.
-- Card title: `font-semibold` at base size. Body: `text-sm`. Labels and hints: `text-xs`.
-- Sentence case everywhere. No all-caps.
+- Plus Jakarta Sans. Pass figure 40 px extrabold; small headings uppercase extrabold (`caps`); body `text-sm`; hints `text-xs`.
+- Cards `rounded-[14px]` with a soft shadow; buttons and chips fully round; 14 px between cards.
+- Small CSS-only motion, off with reduced motion.
 
-## Shape and spacing
+## Components (`src/components/bits.tsx`)
 
-- Cards: `rounded-3xl`, `p-5`, soft shadow (the `card` class string). Inner panels and inputs: `rounded-xl` / `rounded-2xl`.
-- `space-y-4` between cards. 16 px page gutter.
-- Status is shown as a pill: `rounded-full px-2.5 py-1 text-xs font-medium` with an icon.
+| Component | Use |
+|---|---|
+| `Pass` | The one big number of a page, with up to three figures on the stub |
+| `Stepper` | Previous and next day or month inside the pass |
+| `Money` | Every rupiah input |
+| `Seg` (`small`), `Chip` | Choices and filters |
+| `Sheet` | Anything that slides up from the bottom |
+| `Bar`, `StatusDot` | Progress and fixed-item status |
+| `EntryRow`, `Swipe` | An entry; swipe left reveals Ubah |
+| `AccountsCard` | Free money per person, tap for accounts |
+| `GapCard` | An open balance gap |
+| `card`, `field`, `label`, `button`, `primary`, `caps` | Shared class strings |
 
-## Components (in `src/components/bits.tsx`)
+Icons: Phosphor, `fill` for active or status. Icon-only buttons have an `aria-label`; every input has a label.
 
-- `Hero` — the one big-number card of a page.
-- `Money` — rupiah input that formats while typing. Use it for every amount.
-- `Seg` — segmented choice for 2–4 options (expense/income, account, filters). Prefer it over a dropdown.
-- `EntryRow` — one entry in any list.
-- `card`, `field`, `label` — class strings for surfaces, inputs and input labels.
-- Buttons come from `src/components/ui/button.tsx`. One filled (primary) button per view; others `outline` or `ghost`.
-- Icons: Phosphor (`@phosphor-icons/react`), `fill` weight for active or status, regular otherwise.
+## Charts
 
-Reuse these before creating anything new. Every input has a visible label. Icon-only buttons have an `aria-label`.
+Hand-drawn SVG, no chart library. One donut (spending by group); tapping selects, the list drills down.
 
 ## Navigation
 
-Bottom tab bar, at most five tabs. Things done daily get a tab; everything else sits under Settings or is reached from a card.
-
-## Pages
-
-See section 2 of `docs/REQUIREMENTS.md`. Tabs: Hari Ini, Rencana, Riwayat, Saldo, Pengaturan, plus a sign-in screen.
+Five tabs: Hari Ini, Rencana, Riwayat, Saldo, Ringkasan. Pengaturan is the gear icon. Screen contents: `docs/REQUIREMENTS.md` section 2.
