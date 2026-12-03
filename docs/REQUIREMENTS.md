@@ -10,7 +10,9 @@ In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries w
 
 Ringkasan (charts and comparisons) is **in version 1** (decided 2026-12-03).
 
-Out (see `docs/BACKLOG.md`): offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
+Out (see `docs/BACKLOG.md`): offline entry, gold, credit card features, tracking what personal money is spent on, a language switch.
+
+Added 2026-12-03: importing spreadsheet history, done once by Claude (not an app feature), possibly from August 2026. The first real month is decided after checking the imported totals (see `docs/DATABASE.md` part 4).
 
 ## 1. Money rules
 
@@ -65,6 +67,8 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 ## 3. Database (Supabase)
 
+The detailed design and the client's decisions are in `docs/DATABASE.md`; it wins over the table below.
+
 Money is whole rupiah (`bigint`). Dates are `date`. Balances and limits are calculated, never stored.
 
 | Table | Holds |
@@ -94,6 +98,7 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 | 1. Money rules | Calculations in `src/lib/budget.ts` with Vitest tests (done) | nothing |
 | 1b. Design | The whole design before more building: visual direction, `docs/DESIGN.md` (colours, type Plus Jakarta Sans, components, motion) and every screen, including the backlog features, so later features fit without rework. Then the prototype is rebuilt on it | Pick a direction; approve the screens |
 | 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy, daily keep-alive job | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
+| 2b. Past data | Import the spreadsheet history and check totals | Provide the files and the starting balances; pick the first real month |
 | 3. Daily use | Rencana and Hari Ini, including scan | Enter December's plan; send 3 or 4 bank screenshots with account numbers blurred |
 | 4. The rest | Riwayat, Saldo, Ringkasan, Pengaturan, Indonesian labels | Both use it on their phones |
 | 5. Trial | Fix what December shows | Compare with the spreadsheet; go live January 2027 |
