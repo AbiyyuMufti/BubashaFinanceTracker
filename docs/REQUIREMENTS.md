@@ -63,7 +63,7 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 **Rencana belanja** (button under Proyeksi): rows of date, amount and note for later days of this month, with a chart (spending so far, a "Hari ini" mark, then with and without the plan), the day money runs out or what is left, and the daily limit on each row's date. A day without a row counts as the average daily spending so far (today's limit before day 3); a row comes on top of it. That daily figure can be changed; "Pakai yang aman" fills the most per day that still pays every row. It is saved with the scenario and never changes the real limit. Rows can be saved as named scenarios and loaded again; results are recalculated from current data. A past date shows "Kedaluwarsa" and is not counted. A scenario is deleted one month after its last date, or by hand. Nothing enters the books.
 
-**Long lists.** Only Riwayat pages. Sign-in is a separate screen: email and password.
+**Long lists.** Only Riwayat pages. Sign-in is a separate screen: tap Baba or Bubu, then the password (client's choice 2026-12-03; revisit if the app is ever made public).
 
 ## 3. Database (Supabase)
 

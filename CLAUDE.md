@@ -32,7 +32,7 @@ The user is the **client** and has very little time. Claude is **developer, tech
 
 ## Current state (prototype)
 
-All version 1 screens, plus Ringkasan, are clickable with sample data (November and December 2026) kept in the browser. **Supabase is not wired in and sign-in is fake.** Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
+All version 1 screens, plus Ringkasan, are clickable with sample data (November and December 2026) kept in the browser. **Sign-in is real (Supabase, buttons Baba/Bubu); data is not wired in yet.** The two login emails are `VITE_LOGIN_HUSBAND` and `VITE_LOGIN_WIFE` in `.env`. Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
 
 The database exists on Supabase (`supabase/migrations/`, design in `docs/DATABASE.md`); the app does not use it yet. Check schema changes on a throwaway local Postgres: `supabase/tests/stub.sql`, then the migrations, then `check.sql`.
 

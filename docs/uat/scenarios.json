@@ -1,5 +1,13 @@
 [
 	{
+		"group": "Masuk",
+		"items": [
+			{ "id": "M01", "title": "Masuk", "steps": "Ketuk namamu, ketik kata sandi, Masuk. Tutup browser lalu buka lagi.", "expect": "Masuk ke Hari Ini, dan tetap masuk setelah dibuka lagi." },
+			{ "id": "M02", "title": "Kata sandi salah", "steps": "Keluar (Pengaturan), coba kata sandi yang salah.", "expect": "Muncul 'Kata sandi salah.' dan tetap di halaman masuk." },
+			{ "id": "M03", "title": "Keluar satu HP", "steps": "Masuk di dua HP, Keluar di salah satunya.", "expect": "HP yang lain tetap masuk." }
+		]
+	},
+	{
 		"group": "Hari Ini",
 		"items": [
 			{ "id": "H01", "title": "Angka utama", "steps": "Pengaturan, ketuk 'Ulang data contoh' dua kali. Buka Hari Ini.", "expect": "Sisa hari ini Rp 82.272. Di bawahnya: sisa bulan, terpakai pekan, sisa pekan." },
