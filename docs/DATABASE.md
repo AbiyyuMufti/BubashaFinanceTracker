@@ -1,6 +1,6 @@
 # Database design (draft for review)
 
-Status: **reviewed, decisions in part 4; nothing built.** 2026-12-03. Preview in VS Code with `Ctrl+Shift+V`.
+Status: **reviewed, decisions in part 4; applied to Supabase on 2026-12-03; the app does not use it yet.** 2026-12-03. Preview in VS Code with `Ctrl+Shift+V`.
 
 How to review (about 15 minutes): read part 3 and ask "is anything I do missing?", answer part 4, skim part 1.
 

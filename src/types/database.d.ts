@@ -1,431 +1,534 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
-	// Allows to automatically instantiate createClient with right options
-	// instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-	__InternalSupabase: {
-		PostgrestVersion: "14.5";
-	};
-	public: {
-		Tables: {
-			account_balance_checks: {
-				Row: {
-					account_id: number;
-					actual_balance: number;
-					check_date: string;
-					created_at: string;
-					id: number;
-					notes: string | null;
-				};
-				Insert: {
-					account_id: number;
-					actual_balance: number;
-					check_date: string;
-					created_at?: string;
-					id?: never;
-					notes?: string | null;
-				};
-				Update: {
-					account_id?: number;
-					actual_balance?: number;
-					check_date?: string;
-					created_at?: string;
-					id?: never;
-					notes?: string | null;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "account_balance_checks_account_id_fkey";
-						columns: ["account_id"];
-						isOneToOne: false;
-						referencedRelation: "accounts";
-						referencedColumns: ["id"];
-					}
-				];
-			};
-			accounts: {
-				Row: {
-					account_number: string | null;
-					created_at: string;
-					id: number;
-					is_active: boolean;
-					name: string;
-					owner: string | null;
-				};
-				Insert: {
-					account_number?: string | null;
-					created_at?: string;
-					id?: never;
-					is_active?: boolean;
-					name: string;
-					owner?: string | null;
-				};
-				Update: {
-					account_number?: string | null;
-					created_at?: string;
-					id?: never;
-					is_active?: boolean;
-					name?: string;
-					owner?: string | null;
-				};
-				Relationships: [];
-			};
-			budget_periods: {
-				Row: {
-					budget_month: string;
-					finalized_at: string | null;
-				};
-				Insert: {
-					budget_month: string;
-					finalized_at?: string | null;
-				};
-				Update: {
-					budget_month?: string;
-					finalized_at?: string | null;
-				};
-				Relationships: [];
-			};
-			budget_target_revisions: {
-				Row: {
-					budget_target_id: number;
-					id: number;
-					new_amount: number;
-					previous_amount: number;
-					reason: string | null;
-					recorded_at: string;
-				};
-				Insert: {
-					budget_target_id: number;
-					id?: never;
-					new_amount: number;
-					previous_amount: number;
-					reason?: string | null;
-					recorded_at?: string;
-				};
-				Update: {
-					budget_target_id?: number;
-					id?: never;
-					new_amount?: number;
-					previous_amount?: number;
-					reason?: string | null;
-					recorded_at?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "budget_target_revisions_budget_target_id_fkey";
-						columns: ["budget_target_id"];
-						isOneToOne: false;
-						referencedRelation: "budget_targets";
-						referencedColumns: ["id"];
-					}
-				];
-			};
-			budget_targets: {
-				Row: {
-					budget_month: string;
-					category_id: number;
-					concluded_at: string | null;
-					created_at: string;
-					id: number;
-					notes: string | null;
-					original_planned_amount: number | null;
-					planned_amount: number;
-					status: string;
-				};
-				Insert: {
-					budget_month: string;
-					category_id: number;
-					concluded_at?: string | null;
-					created_at?: string;
-					id?: never;
-					notes?: string | null;
-					original_planned_amount?: number | null;
-					planned_amount: number;
-					status?: string;
-				};
-				Update: {
-					budget_month?: string;
-					category_id?: number;
-					concluded_at?: string | null;
-					created_at?: string;
-					id?: never;
-					notes?: string | null;
-					original_planned_amount?: number | null;
-					planned_amount?: number;
-					status?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "budget_targets_category_id_fkey";
-						columns: ["category_id"];
-						isOneToOne: false;
-						referencedRelation: "categories";
-						referencedColumns: ["id"];
-					}
-				];
-			};
-			categories: {
-				Row: {
-					budgeting_type: string | null;
-					created_at: string;
-					id: number;
-					is_active: boolean;
-					name: string;
-					order_: number | null;
-					parent_id: number | null;
-				};
-				Insert: {
-					budgeting_type?: string | null;
-					created_at?: string;
-					id?: never;
-					is_active?: boolean;
-					name: string;
-					order_?: number | null;
-					parent_id?: number | null;
-				};
-				Update: {
-					budgeting_type?: string | null;
-					created_at?: string;
-					id?: never;
-					is_active?: boolean;
-					name?: string;
-					order_?: number | null;
-					parent_id?: number | null;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "categories_parent_id_fkey";
-						columns: ["parent_id"];
-						isOneToOne: false;
-						referencedRelation: "categories";
-						referencedColumns: ["id"];
-					}
-				];
-			};
-			events: {
-				Row: {
-					created_at: string;
-					end_date: string | null;
-					id: number;
-					name: string;
-					planned_amount: number | null;
-					start_date: string | null;
-					status: string;
-				};
-				Insert: {
-					created_at?: string;
-					end_date?: string | null;
-					id?: never;
-					name: string;
-					planned_amount?: number | null;
-					start_date?: string | null;
-					status?: string;
-				};
-				Update: {
-					created_at?: string;
-					end_date?: string | null;
-					id?: never;
-					name?: string;
-					planned_amount?: number | null;
-					start_date?: string | null;
-					status?: string;
-				};
-				Relationships: [];
-			};
-			transactions: {
-				Row: {
-					account_id: number;
-					amount: number;
-					budget_month: string;
-					cashflow_type: string;
-					category_id: number;
-					created_at: string;
-					event_id: number | null;
-					id: number;
-					notes: string | null;
-					transaction_date: string;
-					transfer_group_id: number | null;
-					updated_at: string;
-				};
-				Insert: {
-					account_id: number;
-					amount: number;
-					budget_month: string;
-					cashflow_type: string;
-					category_id: number;
-					created_at?: string;
-					event_id?: number | null;
-					id?: never;
-					notes?: string | null;
-					transaction_date: string;
-					transfer_group_id?: number | null;
-					updated_at?: string;
-				};
-				Update: {
-					account_id?: number;
-					amount?: number;
-					budget_month?: string;
-					cashflow_type?: string;
-					category_id?: number;
-					created_at?: string;
-					event_id?: number | null;
-					id?: never;
-					notes?: string | null;
-					transaction_date?: string;
-					transfer_group_id?: number | null;
-					updated_at?: string;
-				};
-				Relationships: [
-					{
-						foreignKeyName: "transactions_account_id_fkey";
-						columns: ["account_id"];
-						isOneToOne: false;
-						referencedRelation: "accounts";
-						referencedColumns: ["id"];
-					},
-					{
-						foreignKeyName: "transactions_category_id_fkey";
-						columns: ["category_id"];
-						isOneToOne: false;
-						referencedRelation: "categories";
-						referencedColumns: ["id"];
-					},
-					{
-						foreignKeyName: "transactions_event_id_fkey";
-						columns: ["event_id"];
-						isOneToOne: false;
-						referencedRelation: "events";
-						referencedColumns: ["id"];
-					}
-				];
-			};
-		};
-		Views: {
-			[_ in never]: never;
-		};
-		Functions: {
-			[_ in never]: never;
-		};
-		Enums: {
-			[_ in never]: never;
-		};
-		CompositeTypes: {
-			[_ in never]: never;
-		};
-	};
-};
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.17"
+  }
+  public: {
+    Tables: {
+      accounts: {
+        Row: {
+          archived: boolean
+          household_id: string
+          id: string
+          is_savings: boolean
+          name: string
+          owner_id: string
+          starting_balance: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          household_id?: string
+          id?: string
+          is_savings?: boolean
+          name: string
+          owner_id: string
+          starting_balance?: number
+        }
+        Update: {
+          archived?: boolean
+          household_id?: string
+          id?: string
+          is_savings?: boolean
+          name?: string
+          owner_id?: string
+          starting_balance?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accounts_household_id_owner_id_fkey"
+            columns: ["household_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["household_id", "id"]
+          },
+        ]
+      }
+      balance_checks: {
+        Row: {
+          account_id: string
+          actual_balance: number
+          created_at: string
+          date: string
+          household_id: string
+          id: string
+          member_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          actual_balance: number
+          created_at?: string
+          date: string
+          household_id?: string
+          id?: string
+          member_id?: string
+        }
+        Update: {
+          account_id?: string
+          actual_balance?: number
+          created_at?: string
+          date?: string
+          household_id?: string
+          id?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "balance_checks_household_id_account_id_fkey"
+            columns: ["household_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "balance_checks_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "balance_checks_household_id_member_id_fkey"
+            columns: ["household_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["household_id", "id"]
+          },
+        ]
+      }
+      entries: {
+        Row: {
+          account_id: string | null
+          add_to_daily: boolean
+          amount: number
+          budget_month: string
+          created_at: string
+          date: string
+          household_id: string
+          id: string
+          item_id: string | null
+          kind: string
+          member_id: string
+          note: string
+          personal: boolean
+          to_account_id: string | null
+          unexplained: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          add_to_daily?: boolean
+          amount: number
+          budget_month: string
+          created_at?: string
+          date: string
+          household_id?: string
+          id?: string
+          item_id?: string | null
+          kind: string
+          member_id?: string
+          note?: string
+          personal?: boolean
+          to_account_id?: string | null
+          unexplained?: boolean
+        }
+        Update: {
+          account_id?: string | null
+          add_to_daily?: boolean
+          amount?: number
+          budget_month?: string
+          created_at?: string
+          date?: string
+          household_id?: string
+          id?: string
+          item_id?: string | null
+          kind?: string
+          member_id?: string
+          note?: string
+          personal?: boolean
+          to_account_id?: string | null
+          unexplained?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entries_household_id_account_id_fkey"
+            columns: ["household_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "entries_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entries_household_id_item_id_fkey"
+            columns: ["household_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "entries_household_id_member_id_fkey"
+            columns: ["household_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "entries_household_id_to_account_id_fkey"
+            columns: ["household_id", "to_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
+          },
+        ]
+      }
+      households: {
+        Row: {
+          first_month: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_month: string
+          id?: string
+          name: string
+        }
+        Update: {
+          first_month?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      items: {
+        Row: {
+          archived: boolean
+          group_name: string
+          household_id: string
+          id: string
+          is_fallback: boolean
+          name: string
+          sort_order: number
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          group_name: string
+          household_id?: string
+          id?: string
+          is_fallback?: boolean
+          name: string
+          sort_order?: number
+          type: string
+        }
+        Update: {
+          archived?: boolean
+          group_name?: string
+          household_id?: string
+          id?: string
+          is_fallback?: boolean
+          name?: string
+          sort_order?: number
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      members: {
+        Row: {
+          display_name: string
+          household_id: string
+          id: string
+          role: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          display_name: string
+          household_id: string
+          id?: string
+          role: string
+          user_id?: string | null
+        }
+        Update: {
+          display_name?: string
+          household_id?: string
+          id?: string
+          role?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_lines: {
+        Row: {
+          completed_at: string | null
+          household_id: string
+          item_id: string
+          month: string
+          planned: number
+          released: boolean
+          reserve_account_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          household_id?: string
+          item_id: string
+          month: string
+          planned?: number
+          released?: boolean
+          reserve_account_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          household_id?: string
+          item_id?: string
+          month?: string
+          planned?: number
+          released?: boolean
+          reserve_account_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_lines_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_lines_household_id_item_id_fkey"
+            columns: ["household_id", "item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "plan_lines_household_id_reserve_account_id_fkey"
+            columns: ["household_id", "reserve_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
+          },
+        ]
+      }
+      scenarios: {
+        Row: {
+          daily: number | null
+          household_id: string
+          id: string
+          name: string
+          rows: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          daily?: number | null
+          household_id?: string
+          id?: string
+          name: string
+          rows: NonNullable<Json>
+        }
+        Update: {
+          daily?: number | null
+          household_id?: string
+          id?: string
+          name?: string
+          rows?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scenarios_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      adjust_balance: {
+        Args: {
+          p_account: string
+          p_actual: number
+          p_date: string
+          p_gap: number
+        }
+        Returns: undefined
+      }
+      my_household: { Args: Record<PropertyKey, never>; Returns: string }
+      my_member: { Args: Record<PropertyKey, never>; Returns: string }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
-	DefaultSchemaTableNameOrOptions extends
-		| keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-		| { schema: keyof DatabaseWithoutInternals },
-	TableName extends DefaultSchemaTableNameOrOptions extends {
-		schema: keyof DatabaseWithoutInternals;
-	}
-		? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-				DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-		: never = never
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-	schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
-	? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-			DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-			Row: infer R;
-		}
-		? R
-		: never
-	: DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-		? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-				Row: infer R;
-			}
-			? R
-			: never
-		: never;
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
 
 export type TablesInsert<
-	DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-	TableName extends DefaultSchemaTableNameOrOptions extends {
-		schema: keyof DatabaseWithoutInternals;
-	}
-		? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-		: never = never
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-	schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
-	? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-			Insert: infer I;
-		}
-		? I
-		: never
-	: DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-		? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-				Insert: infer I;
-			}
-			? I
-			: never
-		: never;
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
 
 export type TablesUpdate<
-	DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-	TableName extends DefaultSchemaTableNameOrOptions extends {
-		schema: keyof DatabaseWithoutInternals;
-	}
-		? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-		: never = never
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-	schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
-	? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-			Update: infer U;
-		}
-		? U
-		: never
-	: DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-		? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-				Update: infer U;
-			}
-			? U
-			: never
-		: never;
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
 
 export type Enums<
-	DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-	EnumName extends DefaultSchemaEnumNameOrOptions extends {
-		schema: keyof DatabaseWithoutInternals;
-	}
-		? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-		: never = never
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-	schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
-	? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-	: DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-		? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-		: never;
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
 
 export type CompositeTypes<
-	PublicCompositeTypeNameOrOptions extends
-		| keyof DefaultSchema["CompositeTypes"]
-		| { schema: keyof DatabaseWithoutInternals },
-	CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-		schema: keyof DatabaseWithoutInternals;
-	}
-		? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-		: never = never
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
-	schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
-	? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-	: PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-		? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-		: never;
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
 
 export const Constants = {
-	public: {
-		Enums: {}
-	}
-} as const;
+  public: {
+    Enums: {},
+  },
+} as const

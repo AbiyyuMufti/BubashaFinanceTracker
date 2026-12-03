@@ -34,7 +34,7 @@ The user is the **client** and has very little time. Claude is **developer, tech
 
 All version 1 screens, plus Ringkasan, are clickable with sample data (November and December 2026) kept in the browser. **Supabase is not wired in and sign-in is fake.** Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
 
-`src/types/database.d.ts` and `src/lib/supabase.ts` describe an older draft and are unused.
+The database exists on Supabase (`supabase/migrations/`, design in `docs/DATABASE.md`); the app does not use it yet. Check schema changes on a throwaway local Postgres: `supabase/tests/stub.sql`, then the migrations, then `check.sql`.
 
 ## Layout
 
