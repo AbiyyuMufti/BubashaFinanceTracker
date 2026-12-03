@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubasha · UAT</title>
+<style>
+	* { box-sizing: border-box; }
+	body { margin: 0; background: #f4f5f7; color: #0f172a; font: 15px/1.4 system-ui, sans-serif; }
+	main { max-width: 480px; margin: 0 auto; padding: 12px 14px 90px; }
+	header { position: sticky; top: 0; z-index: 1; background: #f4f5f7; padding: 8px 0; }
+	h1 { font-size: 19px; margin: 0 0 6px; }
+	h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; margin: 18px 0 8px; }
+	button, .file { font: inherit; font-weight: 700; font-size: 13px; border: 1px solid #cbd5e1; background: #fff; color: inherit; border-radius: 999px; min-height: 40px; padding: 8px 14px; cursor: pointer; }
+	.on { background: #0f172a; border-color: #0f172a; color: #fff; }
+	.on.pass { background: #15803d; border-color: #15803d; }
+	.on.fail { background: #c62828; border-color: #c62828; }
+	.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+	.card { background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+	.card p { margin: 4px 0 8px; }
+	.muted { color: #64748b; font-size: 13px; }
+	textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 10px; margin: 8px 0; min-height: 44px; }
+	img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; }
+	#error { background: #fdecec; color: #c62828; border-radius: 12px; padding: 8px 12px; font-weight: 600; }
+	footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e2e8f0; padding: 10px; display: flex; gap: 8px; justify-content: center; }
+	input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+</style>
+<main>
+	<header>
+		<h1 id="title">UAT</h1>
+		<div class="muted" id="count"></div>
+		<div class="row" id="filters" style="margin-top:6px"></div>
+		<div id="error" role="alert" hidden></div>
+	</header>
+	<p class="muted">Aplikasinya ada di <a href="/" target="_blank">halaman utama</a>. Jangan unggah screenshot berisi data bank asli kalau Wi-Fi dipakai orang lain.</p>
+	<div id="list"></div>
+	<textarea id="manual" rows="10" hidden aria-label="Hasil untuk disalin"></textarea>
+</main>
+<footer>
+	<button id="copy" class="on">Salin hasil</button>
+	<button id="round">Ronde baru</button>
+</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+let scenarios = [], state, filter = "all", armed = false;
+
+function fail(message) { $("error").hidden = !message; $("error").textContent = message || ""; }
+
+async function post(path, body, type = "application/json") {
+	try {
+		const res = await fetch("/uat/" + path, { method: "POST", headers: { "X-UAT": "1", "Content-Type": type }, body });
+		const data = await res.json();
+		if (!res.ok) throw new Error(data.error);
+		state = data;
+		fail("");
+		return true;
+	} catch (e) {
+		fail("Belum tersimpan: " + e.message + ". Pastikan server di laptop masih jalan.");
+		return false;
+	}
+}
+
+const item = (id) => state.rounds[state.round]?.[id] ?? { status: "", note: "", images: [] };
+
+function render() {
+	const all = scenarios.flatMap((g) => g.items);
+	const n = (s) => all.filter((x) => item(x.id).status === s).length;
+	$("title").textContent = "UAT · Ronde " + state.round;
+	$("count").textContent = `Pass ${n("pass")} · Fail ${n("fail")} · Skip ${n("skip")} · Belum ${n("")}`;
+	$("filters").replaceChildren(...[["all", "Semua"], ["", "Belum"], ["fail", "Fail"]].map(([key, name]) => el("button", { textContent: name, className: filter === key ? "on" : "", onclick: () => { filter = key; render(); } })));
+	$("list").replaceChildren(...scenarios.flatMap((g) => {
+		const shown = g.items.filter((x) => filter === "all" || item(x.id).status === filter);
+		return shown.length ? [el("h2", { textContent: g.group }), ...shown.map(card)] : [];
+	}));
+}
+
+function card(x) {
+	const r = item(x.id);
+	const buttons = [["pass", "Pass"], ["fail", "Fail"], ["skip", "Skip"]].map(([status, name]) => el("button", {
+		textContent: name,
+		className: r.status === status ? "on " + status : "",
+		ariaPressed: String(r.status === status),
+		onclick: async () => { if (await post("item", JSON.stringify({ id: x.id, status: r.status === status ? "" : status }))) render(); },
+	}));
+	const note = el("textarea", { value: r.note, placeholder: "Catatan", ariaLabel: "Catatan " + x.id });
+	// saved without re-rendering, so typing is never interrupted
+	note.onchange = () => post("item", JSON.stringify({ id: x.id, note: note.value }));
+	const file = el("input", { type: "file", accept: "image/*" });
+	file.onchange = async () => {
+		const f = file.files[0];
+		if (f && await post("image?id=" + x.id, f, f.type)) render();
+	};
+	return el("section", { className: "card" },
+		el("b", { textContent: x.id + " · " + x.title }),
+		el("p", { textContent: x.steps }),
+		el("p", { className: "muted", textContent: "Harapan: " + x.expect }),
+		el("div", { className: "row" }, ...buttons),
+		note,
+		el("div", { className: "row" },
+			el("label", { className: "file" }, "Lampirkan gambar", file),
+			...r.images.map((name) => el("a", { href: "/uat/images/" + name, target: "_blank" }, el("img", { src: "/uat/images/" + name, alt: name })))),
+	);
+}
+
+$("copy").onclick = async () => {
+	const text = await (await fetch("/uat/report")).text();
+	const box = $("manual");
+	box.hidden = false;
+	box.value = text;
+	box.select();
+	// a phone on plain http has no clipboard API
+	const ok = navigator.clipboard ? await navigator.clipboard.writeText(text).then(() => true, () => false) : document.execCommand("copy");
+	$("copy").textContent = ok ? "Tersalin ✓" : "Salin dari kotak di atas";
+	setTimeout(() => ($("copy").textContent = "Salin hasil"), 2500);
+};
+
+$("round").onclick = async () => {
+	if (!armed) {
+		armed = true;
+		$("round").textContent = "Ketuk lagi: mulai ronde baru";
+		setTimeout(() => { armed = false; $("round").textContent = "Ronde baru"; }, 3000);
+		return;
+	}
+	armed = false;
+	$("round").textContent = "Ronde baru";
+	if (await post("round")) { render(); scrollTo(0, 0); }
+};
+
+fetch("/uat/data").then((r) => r.json()).then((d) => {
+	if (d.error) throw new Error(d.error);
+	({ scenarios, state } = d);
+	render();
+}).catch((e) => fail("Tidak bisa memuat: " + e.message));
+</script>
+</html>

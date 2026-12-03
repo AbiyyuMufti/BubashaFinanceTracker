@@ -3,10 +3,17 @@ import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+// @ts-expect-error plain JS dev plugin
+import uat from "./scripts/uat-plugin.mjs";
 
 // https://vite.dev/config/
 export default defineConfig({
-	plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+	plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), uat()],
+	server: {
+		// the dev server is open to the Wi-Fi: never hand out private files from the project folder
+		fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/downloads/**", "**/uat/results*"] },
+		watch: { ignored: ["**/uat/results*", "**/uat/images/**"] },
+	},
 	resolve: {
 		alias: {
 			"@": path.resolve(__dirname, "./src")

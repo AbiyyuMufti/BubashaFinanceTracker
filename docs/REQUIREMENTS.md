@@ -8,7 +8,7 @@ A phone web app in Indonesian for one household (husband and wife, one login eac
 
 In: sign-in, monthly plan of fixed items, daily/weekly/monthly limits, entries with screenshot scan, transfers, balance checks, history with a monthly summary, money set aside per account, CSV download, a one-purchase simulation.
 
-Also designed in the prototype: Ringkasan (charts and comparisons); whether it is built inside version 1 or right after is **not decided**.
+Ringkasan (charts and comparisons) is **in version 1** (decided 2026-12-03).
 
 Out (see `docs/BACKLOG.md`): offline entry, gold, credit card features, tracking what personal money is spent on, importing spreadsheet history, a language switch.
 
@@ -53,7 +53,7 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 **Editing an entry:** swipe the row left, then tap **Ubah**. A plain tap does nothing, so entries are not changed by accident.
 
-**Balance gap:** after Sesuaikan the difference waits at the top of Hari Ini and Riwayat. Real entries on that account use it up; red after 3 days; "Lupa, catat sebagai lain-lain" closes it. An outgoing gap lowers Uang Harian at once (explained to the client, **not yet confirmed**).
+**Balance gap:** after Sesuaikan the difference waits at the top of Hari Ini and Riwayat. Real entries on that account use it up; red after 3 days; "Lupa, catat sebagai lain-lain" closes it. An outgoing gap lowers Uang Harian at once (confirmed by the client 2026-12-03).
 
 **Paying a fixed item.** Any expense on a fixed item counts toward its plan. The form shows the remaining amount and warns before saving if the payment goes over. After saving, the app asks "Sudah lunas bulan ini?" (Ya, selesai / Belum).
 
@@ -95,10 +95,10 @@ Each stage ends with Claude testing in a browser, then a short check by the clie
 | 1b. Design | The whole design before more building: visual direction, `docs/DESIGN.md` (colours, type Plus Jakarta Sans, components, motion) and every screen, including the backlog features, so later features fit without rework. Then the prototype is rebuilt on it | Pick a direction; approve the screens |
 | 2. Online skeleton | Database, security, sign-in, Cloudflare Pages deploy, daily keep-alive job | Log in to Supabase CLI, connect Cloudflare to GitHub, create the two logins |
 | 3. Daily use | Rencana and Hari Ini, including scan | Enter December's plan; send 3 or 4 bank screenshots with account numbers blurred |
-| 4. The rest | Riwayat, Saldo, Ringkasan (if decided), Pengaturan, Indonesian labels | Both use it on their phones |
+| 4. The rest | Riwayat, Saldo, Ringkasan, Pengaturan, Indonesian labels | Both use it on their phones |
 | 5. Trial | Fix what December shows | Compare with the spreadsheet; go live January 2027 |
 
-After version 1: charts and comparisons (unless built in stage 4), then offline and gold (`docs/BACKLOG.md`).
+After version 1: offline and gold (`docs/BACKLOG.md`).
 
 ## 5. Test scenarios
 

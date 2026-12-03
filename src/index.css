@@ -45,6 +45,26 @@
 }
 
 @layer base {
+	/* while a sheet or full-screen form is open, the page behind must not scroll */
+	html:has([role="dialog"]) {
+		overflow: hidden;
+	}
+	[role="dialog"],
+	.overflow-y-auto {
+		overscroll-behavior: contain;
+	}
+	/* iPhone gives date inputs their own width and spills over the neighbouring field */
+	input[type="date"] {
+		display: block;
+		min-width: 0;
+		min-height: 2.625rem;
+		-webkit-appearance: none;
+		appearance: none;
+	}
+	input[type="date"]::-webkit-date-and-time-value {
+		min-height: 1.25rem;
+		text-align: left;
+	}
 	* {
 		@apply border-border outline-ring/50;
 	}

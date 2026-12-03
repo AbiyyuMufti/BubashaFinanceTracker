@@ -30,7 +30,7 @@ Built for exactly one family and its own money rules: a calendar-month plan of f
 - Phone-first web app (React, Vite, Tailwind, shadcn), hosted on Cloudflare Pages with Supabase for data and sign-in.
 - Screens are in Indonesian, using the labels in `GLOSSARY.md`; code and documents are in English.
 - Money is whole rupiah (`Rp 1.250.000`, dot separators, no decimals). Dates are local, UTC+7.
-- Version 1 has no offline entry (charts and comparisons: not decided); these and gold savings, category budgets, credit card and multi-expense simulation are in the backlog and must be designed now so they fit later without rework.
+- Version 1 has no offline entry (charts and comparisons are in, as Ringkasan); these and gold savings, category budgets, credit card and multi-expense simulation are in the backlog and must be designed now so they fit later without rework.
 - Small CSS-only animation is in scope; it switches off when the phone asks for reduced motion.
 - Free tiers only.
 

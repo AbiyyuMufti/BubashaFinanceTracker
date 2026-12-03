@@ -2,8 +2,10 @@
 
 Wanted, not built in version 1. (On 2026-12-03 the client started the version 1 build without designing the rest of these first.) **Every item is designed now** (stage 1b in `docs/REQUIREMENTS.md`): its screens, components and place in the navigation are in the design, so building it later adds no redesign.
 
+- **Navigation for savings** (agreed 2026-12-03): no sixth tab. "Saldo" becomes one tab with a switch Rekening | Tabungan; sinking funds (Kontrakan) and gold live under Tabungan.
+- **Sinking funds**: money gathered monthly for a later bill (Kontrakan), with target, due date and progress.
 - **Gold savings**: grams bought, purchase price, today's buy and sell price, gain or loss, grouped by savings goal.
-- **Charts** (Ringkasan, designed in the prototype): week, month projection, spending donut. Version 1 or right after: not decided. The balance trend chart was dropped.
+- **Charts** (Ringkasan, designed in the prototype): week, month projection, spending donut. **In version 1** (2026-12-03). The balance trend chart was dropped.
 - **Comparisons**: month against last month by category and fixed items against plan are in Ringkasan. Week against week and a monthly overview are not designed.
 - **Warning when spending set-aside money** (offered, not decided).
 - **Category budgets**: an optional monthly target for daily categories that shows progress and never changes limits.

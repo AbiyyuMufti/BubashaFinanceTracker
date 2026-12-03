@@ -29,4 +29,6 @@ dist-ssr
 downloads/*
 # Private financial files and local Supabase CLI state
 downloads/
+# UAT results and screenshots (docs/uat holds the checklist itself)
+/uat/
 supabase/.temp/

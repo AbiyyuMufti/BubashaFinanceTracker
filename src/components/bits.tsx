@@ -239,7 +239,7 @@ export function GapCard({ e, s, explain }: { e: Record_; s: Store; explain: () =
 	);
 }
 
-/** Draft mark A, "Bertiga": Bubu and Baba side by side, Ayesha below. Not final until the client picks. */
+/** The logo, "Bertiga": Bubu and Baba side by side, Ayesha below. Same drawing as public/favicon.svg. */
 export function Logo({ size = 28 }: { size?: number }) {
 	return (
 		<svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">

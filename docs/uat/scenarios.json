@@ -1,0 +1,72 @@
+[
+	{
+		"group": "Hari Ini",
+		"items": [
+			{ "id": "H01", "title": "Angka utama", "steps": "Pengaturan, ketuk 'Ulang data contoh' dua kali. Buka Hari Ini.", "expect": "Sisa hari ini Rp 82.272. Di bawahnya: sisa bulan, terpakai pekan, sisa pekan." },
+			{ "id": "H02", "title": "Baris Hemat / Lebih", "steps": "Lihat baris di bawah kartu utama.", "expect": "Hijau: 'Hemat 82.272' dan 'Limit besok 131.190' dengan panah naik." },
+			{ "id": "H03", "title": "Overspend terasa", "steps": "Ketuk +, Catat, pengeluaran 200.000, pilih kategori, Simpan.", "expect": "Sisa merah, baris merah 'Lebih …', limit besok turun dengan panah ke bawah." },
+			{ "id": "H04", "title": "Hari lampau", "steps": "Ketuk panah kiri di kartu utama.", "expect": "Tampil angka hari itu dan baris Hemat atau Lebih untuk hari itu." },
+			{ "id": "H05", "title": "Tombol +", "steps": "Ketuk + di hari ini, tutup, lalu ketuk + di hari lampau.", "expect": "Hari ini: Catat, Pindai struk, Simulasi. Hari lampau: tanpa Simulasi, tanggal catat mengikuti hari itu." },
+			{ "id": "H06", "title": "Pindai struk", "steps": "+, Pindai struk, pilih screenshot bank (samarkan nomor rekening).", "expect": "Form terisi hasil pindai, tidak tersimpan sebelum kamu ketuk Simpan." },
+			{ "id": "H07", "title": "Simulasi hari ini", "steps": "+, Simulasi, ketik 400.000.", "expect": "Kartu 'Limit hari ini' dengan bar merah dan 'Lebih …', daftar angka sebelum dan sesudah. Tidak ada yang tersimpan." },
+			{ "id": "H08", "title": "Edit harus swipe", "steps": "Ketuk satu transaksi. Lalu geser ke kiri.", "expect": "Ketukan tidak membuka apa pun. Setelah digeser muncul 'Ubah' yang membuka form." },
+			{ "id": "H09", "title": "Uang per orang", "steps": "Lihat 'Uang Harian per rekening', ketuk Baba.", "expect": "Awalnya Baba dan Bubu saja. Dibuka: daftar rekening. Rekening bebas Rp 0 tidak tampil." },
+			{ "id": "H10", "title": "Selisih saldo", "steps": "Di kartu selisih BSI ketuk Catat, pilih kategori, Simpan.", "expect": "Kartu selisih hilang dan sisa tidak terpotong dua kali." }
+		]
+	},
+	{
+		"group": "Rencana",
+		"items": [
+			{ "id": "P01", "title": "Ringkasan atas", "steps": "Ulang data contoh. Buka Rencana.", "expect": "Uang Harian Rp 4.000.000. Strip hijau 'Hemat 30.000' di bawah kartu." },
+			{ "id": "P02", "title": "Status per item", "steps": "Gulir daftar Biaya Wajib.", "expect": "Air: merah, lebih 20.000. Paket Data: Hemat 50.000. Kotak cari punya jarak atas." },
+			{ "id": "P03", "title": "Ubah anggaran", "steps": "Ketuk Zakat, ubah anggaran, ketuk Simpan.", "expect": "Angka berubah. Item tidak menjadi selesai atau Hemat." },
+			{ "id": "P04", "title": "Anggaran terkunci", "steps": "Ketuk Bensin (sudah ada pembayaran).", "expect": "Anggaran tidak bisa diubah, ada penjelasannya." },
+			{ "id": "P05", "title": "Alokasi rekening", "steps": "Ketuk Zakat, ganti rekening tempat uang disimpan, ketuk 'Pindah Buku ke …'.", "expect": "Form Pindah Buku terisi. Setelah disimpan Zakat belum dianggap terbayar." },
+			{ "id": "P06", "title": "Item lunas", "steps": "Ketuk Air.", "expect": "Tidak ada pilihan 'Uangnya disimpan di rekening'." },
+			{ "id": "P07", "title": "Hemat ke Uang Harian", "steps": "Ketuk Paket Data, 'Ke Uang Harian'.", "expect": "Uang Harian naik sebesar Hemat yang bebas. Bisa dibatalkan." },
+			{ "id": "P08", "title": "Tabung Hemat", "steps": "Batalkan P07 dulu. Ketuk Paket Data, Tabung, pilih rekening tujuan, Simpan.", "expect": "Tercatat sebagai pindah buku, Hemat item itu habis." },
+			{ "id": "P09", "title": "Peringatan lebih bayar", "steps": "Catat pengeluaran kategori Listrik 50.000.", "expect": "Sebelum simpan muncul peringatan; kalimatnya cocok dengan perubahan Uang Harian setelah disimpan." }
+		]
+	},
+	{
+		"group": "Riwayat",
+		"items": [
+			{ "id": "R01", "title": "Angka utama", "steps": "Buka Riwayat.", "expect": "Angka besar adalah sisa Uang Harian. Di bawah: terpakai, Biaya Wajib, masuk." },
+			{ "id": "R02", "title": "Filter cepat", "steps": "Coba Semua, Biaya Wajib, Uang Harian, Pemasukan.", "expect": "Semua chip dan ikon filter muat satu baris, daftar sesuai pilihan." },
+			{ "id": "R03", "title": "Filter lengkap", "steps": "Ketuk ikon filter, pilih kategori, Tampilkan, lalu Hapus filter.", "expect": "Hanya kategori itu yang tampil, lalu kembali semua." },
+			{ "id": "R04", "title": "Bulan lalu", "steps": "Ketuk panah ke November.", "expect": "Transaksi November tampil." }
+		]
+	},
+	{
+		"group": "Saldo",
+		"items": [
+			{ "id": "S01", "title": "Sesuai", "steps": "Buka Saldo, ketuk Sesuai di satu rekening.", "expect": "Tanda 'Catatan sesuai hari ini'." },
+			{ "id": "S02", "title": "Sesuaikan", "steps": "Sesuaikan, ketik angka 50.000 lebih kecil, Simpan.", "expect": "Selisih muncul di Hari Ini dan Riwayat, sisa hari ini ikut berkurang." },
+			{ "id": "S03", "title": "Pindah buku", "steps": "Pindah Buku 100.000 antar dua rekening.", "expect": "Kedua saldo berubah, Uang Harian tetap." }
+		]
+	},
+	{
+		"group": "Ringkasan",
+		"items": [
+			{ "id": "G01", "title": "Pekan", "steps": "Buka Ringkasan, geser grafik pekan atau pakai panah.", "expect": "Pindah ke pekan sebelumnya dan kembali." },
+			{ "id": "G02", "title": "Bulan lalu", "steps": "Ganti bulan di kartu utama ke November.", "expect": "Angka November tampil, tanpa proyeksi dan tanpa tombol Rencana belanja." },
+			{ "id": "G03", "title": "Proyeksi", "steps": "Kembali ke Desember, lihat Proyeksi Bulan Ini.", "expect": "Garis Terpakai, Target, Proyeksi dan satu pesan pendek." },
+			{ "id": "G04", "title": "Garis solusi", "steps": "Catat pengeluaran 2.000.000, lihat Proyeksi.", "expect": "Pesan merah, garis Solusi, dan saran maksimal per hari." },
+			{ "id": "G05", "title": "Donat", "steps": "Ketuk satu irisan. Lalu ketuk baris di daftar bawahnya sampai transaksi.", "expect": "Irisan: info di tengah. Daftar: turun ke kategori lalu transaksi." },
+			{ "id": "G06", "title": "Per kategori", "steps": "Ganti antara Uang Harian dan Biaya Wajib.", "expect": "Tombol muat satu baris; vs bulan lalu, dan vs rencana." },
+			{ "id": "G07", "title": "Rencana belanja", "steps": "Tombol Rencana belanja, isi dua tanggal dan jumlah.", "expect": "Strip Aman atau Habis, grafik dengan hari lewat dan 'Hari ini', limit di tiap baris." },
+			{ "id": "G08", "title": "Pakai yang aman", "steps": "Di Rencana belanja ubah belanja harian, lalu 'Pakai yang aman'.", "expect": "Terisi angka maksimal yang membuat status Aman." },
+			{ "id": "G09", "title": "Simpan dan buka lagi", "steps": "Beri nama, Simpan, tutup, catat satu pengeluaran, buka lagi rencananya.", "expect": "Baris tetap ada, hasil dihitung dengan data terbaru." }
+		]
+	},
+	{
+		"group": "Pengaturan",
+		"items": [
+			{ "id": "A01", "title": "Nama", "steps": "Ganti nama Baba, lalu lihat Hari Ini.", "expect": "Nama baru tampil." },
+			{ "id": "A02", "title": "Pemilik rekening", "steps": "Ganti pemilik satu rekening, lihat uang per orang.", "expect": "Rekening pindah ke orang itu." },
+			{ "id": "A04", "title": "Kolom tanggal di HP", "steps": "Buka form Catat, filter Riwayat, dan Rencana belanja.", "expect": "Kolom tanggal tidak menimpa kolom di sebelahnya dan tingginya sama dengan kolom lain." },
+			{ "id": "A05", "title": "Halaman di belakang diam", "steps": "Di Riwayat, gulir ke bawah, buka satu transaksi (Ubah) atau filter, lalu geser-geser layarnya sampai mentok. Tutup.", "expect": "Halaman di belakang tidak ikut bergulir dan posisinya sama seperti sebelum dibuka." },
+			{ "id": "A03", "title": "Nyaman di HP", "steps": "Pakai semua layar dengan satu tangan.", "expect": "Tidak ada teks terpotong, geser samping, atau tombol terlalu kecil." }
+		]
+	}
+]
