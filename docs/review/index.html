@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Data</title>
+<style>
+	body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 480px; padding: 0 12px 60px; background: #f4f4f2; color: #161616; }
+	header { position: sticky; top: 0; background: #f4f4f2; padding: 8px 0; z-index: 1; }
+	.line { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+	button, select, input { font: inherit; min-height: 40px; border: 1px solid #ccc; border-radius: 10px; background: #fff; color: inherit; padding: 0 10px; }
+	button.on { background: #161616; color: #fff; }
+	.card { background: #fff; border-radius: 14px; padding: 12px; margin: 8px 0; }
+	.card b.amt { white-space: nowrap; }
+	small { color: #666; display: block; }
+	.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+	.acts select, .acts input { flex: 1; min-width: 130px; }
+	summary { font-weight: 700; padding: 10px 0; cursor: pointer; }
+	.row { font-weight: 400; border-top: 1px solid #eee; list-style: none; }
+	#msg { color: #b00020; font-weight: 700; }
+</style>
+<header>
+	<div class="line"><button id="prev" aria-label="Bulan sebelumnya">‹</button><b id="title"></b><button id="next" aria-label="Bulan berikutnya">›</button></div>
+	<div class="line"><div id="who"></div><span id="progress"></span></div>
+	<div class="line" id="views"></div>
+	<div id="msg" role="alert"></div>
+</header>
+<main id="main">Memuat…</main>
+<script>
+const SMALL = 50000, QUICK = ["Makan Harian", "Jajan", "Keperluan Rumah"];
+const NAMES = { "2026-09": "September 2026", "2026-10": "Oktober 2026", "2026-11": "November 2026", "2026-12": "Desember 2026" };
+const months = Object.keys(NAMES), open = {};
+let data, month = "2026-11", who = "Semua", view = location.hash === "#bank" ? "bank" : "cek", account = "HSBC";
+
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const rp = (n) => Math.abs(n).toLocaleString("id-ID");
+const catOf = (r) => data.answers[r.id]?.cat || r.cat;
+const day = (d) => new Date(d + "T00:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+
+// one account in bank order, to compare line by line with the bank app
+function bank() {
+	const inMonth = data.rows.filter((r) => r.date.startsWith(month) && (who === "Semua" || r.owner === who));
+	const accounts = [...new Set(inMonth.map((r) => r.account))].sort();
+	if (!accounts.includes(account)) account = accounts[0];
+	const chips = el("div", { className: "acts" }, ...accounts.map((a) => el("button", { className: a === account ? "on" : "", onclick: () => { account = a; render(); } }, a)));
+	const days = {};
+	for (const r of inMonth.filter((r) => r.account === account)) (days[r.date] ??= []).push(r);
+	main.replaceChildren(chips, ...Object.keys(days).sort().map((d) => el("div", { className: "card" }, el("b", {}, day(d)), ...days[d].map((r) => {
+		const line = el("details", { open: open[r.id] ?? false }, el("summary", { className: "row" },
+			el("div", { className: "line" }, el("span", {}, (r.time ? r.time + " " : "") + r.what), el("b", { className: "amt" }, (r.amount > 0 ? "+" : "−") + rp(r.amount))),
+			el("small", {}, catOf(r) + (data.answers[r.id]?.cat ? " ✓" : r.sure === "kira" ? " (tebakan)" : "") + (r.bought ? " · belanja " + day(r.bought.slice(0, 10)) : "") + (r.bal == null ? "" : " · saldo " + rp(r.bal)))));
+		line.ontoggle = () => { open[r.id] = line.open; if (line.open && line.childElementCount === 1) line.append(card(r)); };
+		if (line.open) line.append(card(r));
+		return line;
+	}))));
+}
+
+async function save(body) {
+	try {
+		const res = await fetch("/review/answer", { method: "POST", headers: { "x-review": "1", "content-type": "application/json" }, body: JSON.stringify(body) });
+		if (!res.ok) throw new Error((await res.json()).error);
+		data.answers = await res.json();
+		msg.textContent = "";
+		render();
+	} catch (e) {
+		msg.textContent = "Belum tersimpan: " + e.message;
+	}
+}
+
+// one answer also covers the same payee that is still unanswered
+function answer(r, cat) {
+	const same = r.key ? data.rows.filter((x) => x.key === r.key && x.kind === r.kind && x.id !== r.id && !data.answers[x.id]?.cat) : [];
+	save({ ids: [r.id, ...same.map((x) => x.id)], cat });
+}
+
+function card(r) {
+	const done = data.answers[r.id]?.cat;
+	const pick = el("select", { ariaLabel: "Kategori", onchange: () => pick.value && answer(r, pick.value) }, el("option", { value: "" }, "Ganti kategori…"));
+	for (const [g, cats] of data.groups) pick.append(el("optgroup", { label: g }, ...cats.map((c) => el("option", { value: c }, c))));
+	const acts = el("div", { className: "acts" });
+	if (!done && r.sure === "kira") acts.append(el("button", { className: "on", onclick: () => answer(r, r.cat) }, "Benar"));
+	if (!done && r.sure === "tidak tahu") acts.append(...QUICK.map((c) => el("button", { onclick: () => answer(r, c) }, c)));
+	if (done) acts.append(el("button", { onclick: () => save({ ids: [r.id], cat: "" }) }, "Batal"));
+	acts.append(pick, el("input", { placeholder: "Catatan", ariaLabel: "Catatan", value: data.answers[r.id]?.note ?? "", onchange: (e) => save({ ids: [r.id], note: e.target.value }) }));
+	const date = day(r.date);
+	const dir = r.amount > 0 ? "+ " : "";
+	const bought = r.bought ? "Belanja " + day(r.bought.slice(0, 10)) + " " + r.bought.slice(11) : "";
+	return el("div", { className: "card" },
+		el("small", {}, [date, r.time, r.account + " (" + r.owner + ")"].filter(Boolean).join(" · ")),
+		el("div", { className: "line" }, el("span", {}, r.what), el("b", { className: "amt" }, dir + rp(r.amount))),
+		el("small", {}, "Kategori: " + catOf(r) + (r.note ? " · " + r.note : "") + (r.why ? " · " + r.why : "")),
+		...(bought ? [el("small", {}, bought + " (tanggal di atas: dicatat bank)")] : []),
+		acts);
+}
+
+function section(name, title, rows, startOpen, extra) {
+	const d = el("details", { open: open[name] ?? startOpen }, el("summary", {}, `${title} (${rows.length})`));
+	d.ontoggle = () => { open[name] = d.open; if (d.open && d.childElementCount === 1) d.append(...(extra ? [extra] : []), ...rows.map(card)); };
+	if (d.open) d.append(...(extra ? [extra] : []), ...rows.map(card));
+	return d;
+}
+
+function render() {
+	title.textContent = NAMES[month];
+	prev.disabled = month === months[0];
+	next.disabled = month === months.at(-1);
+	who_.replaceChildren(...["Semua", "Baba", "Bubu"].map((w) => el("button", { className: w === who ? "on" : "", onclick: () => { who = w; render(); } }, w)));
+	views.replaceChildren(...[["cek", "Per kategori"], ["bank", "Per rekening"]].map(([v, t]) => el("button", { className: v === view ? "on" : "", onclick: () => { view = v; render(); } }, t)));
+	if (view === "bank") { progress.textContent = ""; return bank(); }
+	const rows = data.rows.filter((r) => r.month === month && (who === "Semua" || r.owner === who)).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+	const done = rows.filter((r) => data.answers[r.id]?.cat);
+	const left = rows.filter((r) => !data.answers[r.id]?.cat);
+	const ask = left.filter((r) => r.sure === "tidak tahu" && Math.abs(r.amount) >= SMALL);
+	const small = left.filter((r) => r.sure === "tidak tahu" && Math.abs(r.amount) < SMALL);
+	const guess = left.filter((r) => r.sure === "kira" && r.kind !== "transfer");
+	const sure = left.filter((r) => r.sure === "pasti" && r.kind !== "transfer");
+	const moves = left.filter((r) => r.kind === "transfer" && r.sure !== "tidak tahu");
+	const answered = done.filter((r) => r.sure !== "pasti").length;
+	progress.textContent = `${answered} dari ${answered + ask.length + guess.length} beres`;
+
+	const totals = {};
+	for (const r of rows) if (catOf(r) !== "Pindah Buku" && r.amount < 0) totals[catOf(r)] = (totals[catOf(r)] ?? 0) - r.amount;
+	const sum = el("details", { open: open.sum ?? false, className: "card" },
+		el("summary", {}, "Keluar per kategori: Rp " + rp(Object.values(totals).reduce((a, b) => a + b, 0))),
+		...Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([c, n]) => el("div", { className: "line" }, el("span", {}, c), el("b", {}, rp(n)))));
+	sum.ontoggle = () => (open.sum = sum.open);
+
+	const rest = [...ask, ...small];
+	const skip = el("button", { onclick: () => confirm(`Tandai ${rest.length} sisanya "Tidak diketahui"?`) && save({ ids: rest.map((r) => r.id), cat: "Tidak diketahui" }) }, "Sisanya: Tidak diketahui");
+	main.replaceChildren(sum,
+		section("ask", "Perlu kamu jawab", ask, true),
+		section("guess", "Tebakan saya, cek", guess, true),
+		section("small", "Kecil, di bawah 50 rb (boleh dilewati)", small, false),
+		section("done", "Sudah kamu jawab", done, false),
+		section("sure", "Sudah pasti", sure, false),
+		section("moves", "Pindah Buku (bukan pengeluaran)", moves, false),
+		...(rest.length ? [skip] : []));
+}
+
+const who_ = document.getElementById("who");
+prev.onclick = () => { month = months[months.indexOf(month) - 1]; render(); };
+next.onclick = () => { month = months[months.indexOf(month) + 1]; render(); };
+fetch("/review/data").then(async (r) => { if (!r.ok) throw new Error((await r.json()).error); data = await r.json(); render(); })
+	.catch((e) => (main.textContent = "Gagal memuat data: " + e.message));
+</script>
+</html>

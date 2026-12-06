@@ -32,3 +32,6 @@ downloads/
 # UAT results and screenshots (docs/uat holds the checklist itself)
 /uat/
 supabase/.temp/
+
+# real financial data and the scripts that read it
+private/
