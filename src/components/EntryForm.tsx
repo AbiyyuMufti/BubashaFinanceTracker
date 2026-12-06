@@ -22,6 +22,8 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 	const [d, setD] = useState(start);
 	const [monthTouched, setMonthTouched] = useState(!start.isNew || start.month !== start.date.slice(0, 7));
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [busy, setBusy] = useState(false); // a save is on its way; the form stays open (and keeps what was typed) if it fails
+	const fromSavings = d.kind === "expense" && !!s.accounts.find((a) => a.id === d.account)?.savings;
 
 	// income from a source paid late belongs to next month unless the month was chosen by hand
 	const put = (change: Partial<Draft>) => {
@@ -49,10 +51,13 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 		<div className="fade-in fixed inset-0 z-20 overflow-y-auto bg-background" role="dialog" aria-modal="true" aria-label="Transaksi">
 			<form
 				className="mx-auto max-w-md space-y-4 px-4 py-6"
-				onSubmit={(e) => {
+				onSubmit={async (e) => {
 					e.preventDefault();
-					if (!ready) return;
-					s.saveEntry(d);
+					if (!ready || busy) return;
+					setBusy(true);
+					const ok = await s.saveEntry(d);
+					setBusy(false);
+					if (!ok) return;
 					onClose();
 					onSaved?.(d);
 				}}
@@ -94,6 +99,12 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 							{d.kind === "expense" && <option value={PERSONAL}>Uang Pribadi</option>}
 						</select>
 					</div>
+					{fromSavings && (
+						// shortcut: stored as the personal-money mark (same effect: Uang Harian unchanged); sinking funds in 1.1 give it its own meaning
+						<label className="flex items-center gap-2 text-sm">
+							<input type="checkbox" className="size-5" checked={!!d.personal} onChange={(e) => put({ personal: e.target.checked })} /> Dari tabungan (tidak mengurangi Uang Harian)
+						</label>
+					)}
 					{d.kind === "transfer" && (
 						<div>
 							<label className={label} htmlFor="to">Ke rekening</label>
@@ -136,12 +147,13 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 						</select>
 					</div>
 				</div>
+				{s.error && <p role="alert" className="rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber-ink">{s.error}</p>}
 				<div className="grid grid-cols-2 gap-2">
 					<button type="button" className={button} onClick={onClose}>Batal</button>
-					<button type="submit" className={primary} disabled={!ready}>Simpan</button>
+					<button type="submit" className={primary} disabled={!ready || busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
 				</div>
 				{!d.isNew && (
-					<button type="button" className={`${button} w-full text-destructive`} onClick={() => { if (!confirmDelete) return setConfirmDelete(true); s.removeEntry(d.id); onClose(); }}>
+					<button type="button" className={`${button} w-full text-destructive`} onClick={async () => { if (!confirmDelete) return setConfirmDelete(true); if (await s.removeEntry(d.id)) onClose(); }}>
 						{confirmDelete ? "Ketuk lagi untuk menghapus" : "Hapus transaksi"}
 					</button>
 				)}

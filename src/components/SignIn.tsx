@@ -19,7 +19,7 @@ export default function SignIn({ s }: { s: Store }) {
 		const { error } = await supabase.auth.signInWithPassword({ email: EMAILS[who], password });
 		setBusy(false);
 		// success is picked up by App's auth listener
-		if (!error) return s.set({ who });
+		if (!error) return s.rememberWho(who);
 		setError(error.code === "invalid_credentials" ? "Kata sandi salah." : "Tidak bisa masuk. Periksa internet lalu coba lagi.");
 	};
 

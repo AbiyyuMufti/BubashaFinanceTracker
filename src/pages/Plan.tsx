@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { Bar, button, caps, card, field, label, Money, num, Pass, primary, Sheet, shortMonth, StatusDot, Stepper } from "../components/bits";
+import { Bar, button, caps, card, field, label, num, Pass, primary, SavedMoney, Sheet, shortMonth, StatusDot, Stepper } from "../components/bits";
 import { fixedLines, fixedTotals, monthSummary } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Category, type Draft, type Store } from "../lib/store";
@@ -24,7 +24,7 @@ export default function Plan({ s, open, openCategories }: { s: Store; open: (d: 
 	const sources = s.categories.filter((c) => c.type === "income" && (inPlan(c.id) || received(c.id).length));
 	const done = all.filter((l) => l.completed || (l.planned > 0 && l.paid >= l.planned)).length;
 	const hemat = fixedTotals(all);
-const loose = all.filter((l) => !l.account && !l.completed && l.planned > 0).length; // fixed items with no account holding their money
+const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).length; // fixed items with no account holding their money
 	const locked = (paid: number, completed: boolean) => paid > 0 || completed || month < TODAY.slice(0, 7);
 	const open1 = sheet ? all.find((l) => l.item === sheet) : undefined;
 	const openSource = sheet ? sources.find((c) => c.id === sheet) : undefined;
@@ -86,22 +86,24 @@ const loose = all.filter((l) => !l.account && !l.completed && l.planned > 0).len
 				<div className={head}><span className="w-9">Status</span><span className="flex-1">Biaya Wajib</span><span>Rp</span></div>
 				{!lines.length && <p className="py-3 text-sm text-muted-foreground">Tidak ada yang cocok.</p>}
 				{lines.map((l) => {
-					const over = l.paid - l.planned;
-					const partial = l.paid > 0 && !l.completed && l.paid < l.planned;
+					// money paid from savings or personal money is not counted against the plan
+					const paid = l.reserved - l.remaining;
+					const over = paid - l.planned;
+					const partial = paid > 0 && !l.completed && paid < l.planned;
 					return (
 						<button key={l.item} className={row} onClick={() => setSheet(l.item)}>
-							<StatusDot paid={l.paid} planned={l.planned} completed={l.completed} />
+							<StatusDot paid={paid} planned={l.planned} completed={l.completed} />
 							<span className="min-w-0 flex-1">
 								<span className="block font-semibold">{s.category(l.item)?.name}</span>
 								{(partial || over > 0) && (
 									<>
 										<span className={`block text-xs ${over > 0 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
-											{num(l.paid)} dari {num(l.planned)}{over > 0 && ` · lebih ${num(over)}`}
+											{num(paid)} dari {num(l.planned)}{over > 0 && ` · lebih ${num(over)}`}
 										</span>
-										<span className="mt-1.5 block max-w-48"><Bar part={l.paid / (l.planned || 1)} tone={over > 0 ? "red" : "amber"} /></span>
+										<span className="mt-1.5 block max-w-48"><Bar part={paid / (l.planned || 1)} tone={over > 0 ? "red" : "amber"} /></span>
 									</>
 								)}
-								{!l.account && !l.completed && l.planned > 0 && <span className="block text-xs font-semibold text-amber-ink">Belum dialokasikan</span>}
+								{!l.account && !l.completed && l.remaining > 0 && <span className="block text-xs font-semibold text-amber-ink">Belum dialokasikan</span>}
 								{l.hemat > 0 && <span className="block text-xs font-semibold text-good">Hemat {num(l.hemat)} · belum dipakai</span>}
 							{l.completed && l.hemat === 0 && l.paid < l.planned && <span className="block text-xs text-muted-foreground">Hemat {num(l.planned - l.paid)} sudah masuk Uang Harian</span>}
 							</span>
@@ -117,7 +119,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.planned > 0).len
 					<div className={`${card} space-y-3 py-4`}>
 						<div>
 								<label className={label} htmlFor="fx">Anggaran {shortMonth(month)}</label>
-								<Money id="fx" value={open1.planned} disabled={locked(open1.paid, open1.completed)} onChange={(n) => s.setLine(month, open1.item, { planned: n })} />
+								<SavedMoney id="fx" value={open1.planned} disabled={locked(open1.paid, open1.completed)} onSave={(n) => s.setLine(month, open1.item, { planned: n })} />
 								{locked(open1.paid, open1.completed) && <p className="mt-1 text-xs text-muted-foreground">Terkunci karena sudah ada pembayaran. Hapus pembayarannya dulu kalau mau mengubah.</p>}
 							</div>
 							{!open1.completed && open1.paid < open1.planned && <div>
@@ -160,7 +162,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.planned > 0).len
 
 			{openSource && (
 				<Sheet title={openSource.name} onClose={() => setSheet(null)}>
-					<div className={`${card} py-4`}><label className={label} htmlFor="src">Rencana {shortMonth(month)}</label><Money id="src" value={planned(openSource.id)} disabled={received(openSource.id).length > 0 || month < TODAY.slice(0, 7)} onChange={(n) => s.setLine(month, openSource.id, { planned: n })} /></div>
+					<div className={`${card} py-4`}><label className={label} htmlFor="src">Rencana {shortMonth(month)}</label><SavedMoney id="src" value={planned(openSource.id)} disabled={received(openSource.id).length > 0 || month < TODAY.slice(0, 7)} onSave={(n) => s.setLine(month, openSource.id, { planned: n })} /></div>
 					{received(openSource.id).length ? (
 						<p className="text-sm text-good">Diterima {idr(received(openSource.id).reduce((t, e) => t + e.amount, 0))}, {niceDate(received(openSource.id)[0].date)}</p>
 					) : (

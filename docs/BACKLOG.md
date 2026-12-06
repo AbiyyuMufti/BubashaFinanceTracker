@@ -3,7 +3,7 @@
 Wanted, not built in version 1. (On 2026-12-03 the client started the version 1 build without designing the rest of these first.) **Every item is designed now** (stage 1b in `docs/REQUIREMENTS.md`): its screens, components and place in the navigation are in the design, so building it later adds no redesign.
 
 - **Navigation for savings** (agreed 2026-12-03): no sixth tab. "Saldo" becomes one tab with a switch Rekening | Tabungan; sinking funds (Kontrakan) and gold live under Tabungan.
-- **Sinking funds**: money gathered monthly for a later bill (Kontrakan), with target, due date and progress.
+- **Sinking funds**: see "Version 1.1" below.
 - **Gold savings**: grams bought, purchase price, today's buy and sell price, gain or loss, grouped by savings goal.
 - **Charts** (Ringkasan, designed in the prototype): week, month projection, spending donut. **In version 1** (2026-12-03). The balance trend chart was dropped.
 - **Comparisons**: month against last month by category and fixed items against plan are in Ringkasan. Week against week and a monthly overview are not designed.
@@ -13,6 +13,10 @@ Wanted, not built in version 1. (On 2026-12-03 the client started the version 1 
 - **Offline entry**: save without signal and sync later.
 
 Animation moved into version 1 on 2026-12-01: small CSS-only effects, off when the phone asks for reduced motion.
+
+## Version 1.1 (client, 2026-12-06; design first, after version 1 is done)
+
+- **Sinking funds**: money gathered for a later bill (house rent, yearly vehicle tax, later Ayesha's school fees), with target, due date and progress. The bill is paid from the savings account and does not lower Uang Harian. The client says this still needs a design, so design it before building (this overrides the "designed" note at the top for this item).
 
 ## Parked ideas (not designed; exception to the rule above)
 

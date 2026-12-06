@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { button, card, field, label, Money, primary, Seg } from "../components/bits";
+import { button, card, field, label, primary, SavedMoney } from "../components/bits";
 import { PEOPLE, TODAY, type Person, type Store } from "../lib/store";
 
 const cell = (v: unknown) => {
@@ -18,8 +18,6 @@ function download(s: Store) {
 
 export default function Settings({ s, openCategories, signOut }: { s: Store; openCategories: () => void; signOut: () => void }) {
 	const [name, setName] = useState("");
-	const [confirmReset, setConfirmReset] = useState(false);
-	const edit = (id: string, change: { name?: string; starting?: number; owner?: Person }) => s.set({ accounts: s.accounts.map((a) => (a.id === id ? { ...a, ...change } : a)) });
 	return (
 		<>
 			<section className={`${card} space-y-3 py-4`}>
@@ -27,11 +25,12 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 				<p className="text-xs text-muted-foreground">Nama, pemilik, dan saldo awal</p>
 				{s.accounts.map((a) => (
 					<div key={a.id} className="flex gap-2">
-						<input aria-label="Nama rekening" className={field} value={a.name} onChange={(e) => edit(a.id, { name: e.target.value })} />
-						<select aria-label={`Pemilik ${a.name}`} className={`${field} max-w-24`} value={a.owner} onChange={(e) => edit(a.id, { owner: e.target.value as Person })}>
+						{/* keyed by the saved name, so a reload shows what the database holds */}
+						<input key={a.name} aria-label="Nama rekening" className={field} defaultValue={a.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== a.name) s.saveAccount({ id: a.id, name }); }} />
+						<select aria-label={`Pemilik ${a.name}`} className={`${field} max-w-24`} value={a.owner} onChange={(e) => s.saveAccount({ id: a.id, owner: e.target.value as Person })}>
 							{PEOPLE.map((p) => <option key={p} value={p}>{s.name(p)}</option>)}
 						</select>
-						<Money id={"open-" + a.id} className="max-w-32 text-right" value={a.starting} onChange={(starting) => edit(a.id, { starting })} />
+						<SavedMoney id={"open-" + a.id} className="max-w-32 text-right" value={a.starting} onSave={(starting) => s.saveAccount({ id: a.id, starting })} />
 					</div>
 				))}
 				<form
@@ -39,8 +38,7 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 					onSubmit={(e) => {
 						e.preventDefault();
 						if (!name.trim()) return;
-						s.set({ accounts: [...s.accounts, { id: "acc-" + Date.now(), name: name.trim(), starting: 0, owner: s.who }] });
-						setName("");
+						void s.saveAccount({ name: name.trim() }).then((ok) => ok && setName(""));
 					}}
 				>
 					<input aria-label="Rekening baru" placeholder="Rekening baru" className={field} value={name} onChange={(e) => setName(e.target.value)} />
@@ -53,7 +51,7 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 					{PEOPLE.map((p) => (
 						<div key={p}>
 							<label className={label} htmlFor={"name-" + p}>{p}</label>
-							<input id={"name-" + p} className={field} value={s.names[p]} onChange={(e) => s.set({ names: { ...s.names, [p]: e.target.value } })} />
+							<input key={s.names[p]} id={"name-" + p} className={field} defaultValue={s.names[p]} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== s.names[p]) s.saveName(p, name); }} />
 						</div>
 					))}
 				</div>
@@ -69,13 +67,10 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 				) : (
 					<button className={`${button} w-full`} onClick={() => download(s)}>Unduh semua data (CSV)</button>
 				)}
-				<button className={`${button} w-full text-destructive`} onClick={() => { if (!confirmReset) return setConfirmReset(true); s.reset(); setConfirmReset(false); }}>
-					{confirmReset ? "Ketuk lagi: kembalikan data contoh" : "Ulang data contoh"}
-				</button>
 			</section>
 			<section className={`${card} space-y-3 py-4`}>
 				<h2 className="font-bold">Masuk sebagai</h2>
-				<Seg value={s.who} options={PEOPLE.map((p) => [p, s.name(p)] as const)} onChange={(who) => s.set({ who })} />
+				<p className="text-sm">{s.name(s.who)}</p>
 				<button className={`${button} w-full`} onClick={signOut}>Keluar</button>
 			</section>
 		</>

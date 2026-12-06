@@ -1,4 +1,4 @@
-// PROTOTYPE shell: header, current page, bottom tab bar, sign-in gate. Design rules live in docs/DESIGN.md.
+// App shell: header, current page, bottom tab bar, sign-in gate, loading and save errors. Design rules live in docs/DESIGN.md.
 import "@fontsource-variable/plus-jakarta-sans";
 import { useEffect, useState } from "react";
 import { ChartLineUpIcon, ClockCounterClockwiseIcon, GearSixIcon, HouseIcon, ListChecksIcon, WalletIcon } from "@phosphor-icons/react";
@@ -7,7 +7,7 @@ import EntryForm from "./components/EntryForm";
 import SignIn from "./components/SignIn";
 import { supabase } from "./lib/supabase";
 import { fixedLines } from "./lib/budget";
-import { niceDate } from "./lib/finance";
+import { iso, niceDate } from "./lib/finance";
 import { TODAY, useStore, type Draft } from "./lib/store";
 import Balances from "./pages/Balances";
 import Categories from "./pages/Categories";
@@ -46,10 +46,33 @@ export default function App() {
 		// fires once with the saved session, then on every sign-in and sign-out
 		const { data } = supabase.auth.onAuthStateChange((_event, session) => {
 			setSignedIn(!!session);
-			if (!session) setTab("today");
+			if (!session) {
+				setTab("today");
+				s.clear();
+			}
 		});
 		return () => data.subscription.unsubscribe();
+		// s.clear only resets state, so subscribing once is enough
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	// read the data after signing in (not inside the auth callback: supabase-js must not be called from it)
+	const { load } = s;
+	useEffect(() => {
+		if (signedIn) void load();
+	}, [signedIn, load]);
+
+	// back to the app: a new day starts fresh (TODAY is fixed per session), otherwise pick up the other phone's changes
+	useEffect(() => {
+		if (PAGE_BUILD || !signedIn) return;
+		const back = () => {
+			if (document.visibilityState !== "visible") return;
+			if (iso(new Date()) !== TODAY) location.reload();
+			else void load();
+		};
+		document.addEventListener("visibilitychange", back);
+		return () => document.removeEventListener("visibilitychange", back);
+	}, [signedIn, load]);
 
 	const open = (start: Draft, hint?: string) => setForm({ start, hint });
 	const title = TABS.find((t) => t[0] === tab)?.[1] ?? (tab === "settings" ? "Pengaturan" : "Kategori");
@@ -61,10 +84,18 @@ export default function App() {
 	return (
 		<div className="min-h-screen">
 			<main className="mx-auto max-w-md space-y-3.5 px-4 pt-3 pb-32">
-				<p className="text-center text-[11px] font-semibold text-muted-foreground">Prototipe · data contoh · hari ini {niceDate(TODAY)}</p>
+				{PAGE_BUILD && <p className="text-center text-[11px] font-semibold text-muted-foreground">Pratinjau · data contoh · hari ini {niceDate(TODAY)}</p>}
+				{s.error && (
+					<p role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber-ink">
+						{s.error}
+						<button className="text-xs underline" onClick={() => (s.ready ? s.clearError() : void load())}>{s.ready ? "Tutup" : "Coba lagi"}</button>
+					</p>
+				)}
 
 				{signedIn === null ? null : !signedIn ? (
 					<SignIn s={s} />
+				) : !s.ready ? (
+					!s.error && <p className="py-10 text-center text-sm text-muted-foreground">Memuat data…</p>
 				) : (
 					<>
 						<header className="flex items-center justify-between gap-2 px-1">
@@ -88,7 +119,7 @@ export default function App() {
 				)}
 			</main>
 
-			{signedIn && (
+			{signedIn && s.ready && (
 				<nav className="fixed inset-x-0 bottom-0 z-10 bg-card pb-[env(safe-area-inset-bottom)]">
 					<div className="mx-auto flex max-w-md border-t border-border">
 						{TABS.map(([id, name, Icon]) => {
@@ -104,8 +135,8 @@ export default function App() {
 				</nav>
 			)}
 
-			{signedIn && form && <EntryForm s={s} start={form.start} hint={form.hint} onClose={() => setForm(null)} onSaved={onSaved} />}
-			{signedIn && askPaid && (
+			{signedIn && s.ready && form && <EntryForm s={s} start={form.start} hint={form.hint} onClose={() => setForm(null)} onSaved={onSaved} />}
+			{signedIn && s.ready && askPaid && (
 				<Sheet title="Sudah lunas bulan ini?" onClose={() => setAskPaid(null)}>
 					<p className="text-sm text-muted-foreground">{s.category(askPaid.item)?.name}: kalau sudah lunas, sisa anggarannya jadi Hemat. Kamu pilih nanti: ditabung atau masuk Uang Harian.</p>
 					<div className="grid grid-cols-2 gap-2">

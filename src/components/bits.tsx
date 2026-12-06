@@ -64,11 +64,12 @@ export function Pass({ title, right, value, negative, valueClass = "", note, sta
 	);
 }
 
-export function Money({ value, onChange, className = "", id, disabled }: { value: number; onChange: (n: number) => void; className?: string; id: string; disabled?: boolean }) {
+export function Money({ value, onChange, onBlur, className = "", id, disabled }: { value: number; onChange: (n: number) => void; onBlur?: () => void; className?: string; id: string; disabled?: boolean }) {
 	return (
 		<input
 			id={id}
 			disabled={disabled}
+			onBlur={onBlur}
 			inputMode="numeric"
 			className={`${field} tabular-nums disabled:bg-muted disabled:text-muted-foreground ${className}`}
 			value={value ? value.toLocaleString("id-ID") : ""}
@@ -76,6 +77,12 @@ export function Money({ value, onChange, className = "", id, disabled }: { value
 			onChange={(e) => onChange(+e.target.value.replace(/\D/g, ""))}
 		/>
 	);
+}
+
+// edited on the phone, saved once when the field is left: each save is a trip to the database
+export function SavedMoney({ value, onSave, ...rest }: { value: number; onSave: (n: number) => void; className?: string; id: string; disabled?: boolean }) {
+	const [draft, setDraft] = useState<number | null>(null);
+	return <Money {...rest} value={draft ?? value} onChange={setDraft} onBlur={() => { if (draft !== null && draft !== value) onSave(draft); setDraft(null); }} />;
 }
 
 export function Seg<T extends string>({ value, options, onChange, small }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; small?: boolean }) {

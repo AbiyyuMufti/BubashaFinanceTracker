@@ -42,10 +42,9 @@ export default function PlanAhead({ s, onClose }: { s: Store; onClose: () => voi
 		setRows(scenario?.rows ?? [EMPTY]);
 		setDaily(scenario?.daily);
 	};
-	const save = () => {
-		const next = { id: id ?? "plan-" + Date.now(), name: name.trim(), rows: rows.filter((row) => row.amount > 0), daily };
-		s.set({ scenarios: [...s.scenarios.filter((x) => x.id !== next.id), next] });
-		setId(next.id);
+	const save = async () => {
+		const saved = await s.saveScenario({ id, name: name.trim(), rows: rows.filter((row) => row.amount > 0), daily });
+		if (saved) setId(saved);
 	};
 
 	return (
@@ -129,7 +128,7 @@ export default function PlanAhead({ s, onClose }: { s: Store; onClose: () => voi
 						<input id="plan-name" className={field} placeholder="Liburan akhir tahun" value={name} onChange={(e) => setName(e.target.value)} />
 						<button className={primary} disabled={!name.trim() || !rows.some((row) => row.amount > 0)} onClick={save}>Simpan</button>
 					</div>
-					{id && <button className="w-full py-1 text-xs font-bold text-destructive" onClick={() => { s.set({ scenarios: s.scenarios.filter((x) => x.id !== id) }); load(); }}>Hapus rencana ini</button>}
+					{id && <button className="w-full py-1 text-xs font-bold text-destructive" onClick={() => void s.removeScenario(id).then((ok) => ok && load())}>Hapus rencana ini</button>}
 					<p className="text-xs text-muted-foreground">Tidak masuk catatan dan tidak mengubah limit.</p>
 				</section>
 			</div>

@@ -30,16 +30,16 @@ The user is the **client** and has very little time. Claude is **developer, tech
 - `npm test` — Vitest (run from PowerShell; from Git Bash on this machine the suite fails to load)
 - `npm run update-types` — regenerate `src/types/database.d.ts` from Supabase
 
-## Current state (prototype)
+## Current state
 
-All version 1 screens, plus Ringkasan, are clickable with sample data (November and December 2026) kept in the browser. **Sign-in is real (Supabase, buttons Baba/Bubu); data is not wired in yet.** The two login emails are `VITE_LOGIN_HUSBAND` and `VITE_LOGIN_WIFE` in `.env`. Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
+**Live data from December 2026.** The app signs in with Supabase (buttons Baba/Bubu) and reads and writes the household's real data there; the two login emails are `VITE_LOGIN_HUSBAND` and `VITE_LOGIN_WIFE` in `.env`. The sample data in `src/lib/sample.ts` is for tests and the published preview page only. Claude may not type the real passwords: the client signs in, then Claude can test in the same browser tab. Real amounts never go in the repo (`private/` and `downloads/` are git-ignored). Where code and `docs/REQUIREMENTS.md` differ, the requirements win.
 
-The database exists on Supabase (`supabase/migrations/`, design in `docs/DATABASE.md`); the app does not use it yet. Check schema changes on a throwaway local Postgres: `supabase/tests/stub.sql`, then the migrations, then `check.sql`.
+The database design is in `docs/DATABASE.md`, the schema in `supabase/migrations/`. Check schema changes on a throwaway local Postgres: `supabase/tests/stub.sql`, then the migrations, then `check.sql`. Hosted changes: `supabase db push --remote --yes`, scripts: `supabase db query --remote --yes -f file.sql` (ask the client before data changes).
 
 ## Layout
 
 - `src/lib/budget.ts` — the money rules as pure functions, tested in `budget.test.ts`
-- `src/lib/store.ts` — prototype state and sample data; the only place that touches storage
+- `src/lib/store.ts` — loads and saves the household's data in Supabase; the only place that touches storage. `sample.ts` holds fictional data for tests
 - `src/lib/finance.ts` — date and money text, receipt parser
 - `src/components/bits.tsx` — shared pieces and class strings; `EntryForm.tsx` — add and edit an entry
 - `src/pages/` — one file per screen (`Summary.tsx` is Ringkasan); `src/screens.test.tsx` renders them all

@@ -1,17 +1,29 @@
-// Prototype data: sample records kept in this browser only. This is the one place that touches storage.
-// shortcut: replaced by Supabase queries in stage 2; the shapes mirror the tables in docs/REQUIREMENTS.md.
-import { useEffect, useState } from "react";
-import { addMonths, balance, checkGap, explainGap, fillPlan, fixedLines, planExpired, type Book, type Entry, type Item, type PlanLine, type PlanRow } from "./budget";
+// The household's data. Read from Supabase once on opening (and on return to the app); every screen then
+// calculates from that copy with src/lib/budget.ts. Every change is written to Supabase, then everything is read again.
+// This is the one place that touches storage. Design and limits: docs/DATABASE.md part 3.
+import { useCallback, useState } from "react";
+import { addMonths, balance, checkGap, fillPlan, fixedLines, planExpired, type Book, type Entry, type Item, type PlanLine, type PlanRow } from "./budget";
+import { iso } from "./finance";
+import { sample } from "./sample";
+import { supabase } from "./supabase";
+import type { Tables, TablesUpdate } from "../types/database";
 
-export const TODAY = "2026-12-10"; // fixed so the sample numbers stay meaningful
-export const PEOPLE = ["Suami", "Istri"] as const; // roles; the names shown are set in Pengaturan (default Baba and Bubu)
+// the published preview page and the tests cannot reach Supabase: they show sample data and save nothing
+const SAMPLE = !!import.meta.env.VITE_PROTOTYPE_PAGE || import.meta.env.MODE === "test";
+// fixed for the session; App reloads the page when the phone comes back on a new day
+export const TODAY = SAMPLE ? "2026-12-10" : iso(new Date());
+export const PEOPLE = ["Suami", "Istri"] as const; // roles; the names shown come from the database (Baba and Bubu)
 export type Person = (typeof PEOPLE)[number];
+const ROLE: Record<string, Person> = { husband: "Suami", wife: "Istri" };
+const WHO = "bubasha-who"; // the person picked last on the sign-in screen
 
 export type Category = Item & { name: string; group: string; archived?: boolean };
 export type Account = { id: string; name: string; starting: number; owner: Person; savings?: boolean };
 export type Record_ = Entry & { id: string; note: string; who: Person };
 export type Draft = Record_ & { isNew?: boolean };
-type State = {
+export type Scenario = { id: string; name: string; rows: PlanRow[]; daily?: number };
+export type State = {
+	firstMonth: string;
 	categories: Category[];
 	accounts: Account[];
 	plan: PlanLine[];
@@ -19,163 +31,208 @@ type State = {
 	checks: Record<string, { actual: number; date: string }>;
 	who: Person;
 	names: Record<Person, string>;
-	scenarios: { id: string; name: string; rows: PlanRow[]; daily?: number }[];
+	scenarios: Scenario[];
+	members?: Record<Person, string>; // member ids, to say who recorded an entry
 };
 
-const DEC = "2026-12";
-const cat = (id: string, name: string, group: string, type: Item["type"] = "daily"): Category => ({ id, name, group, type });
-
-function sample(): State {
-	const categories = [
-		cat("gaji", "Gaji", "Pemasukan", "income"),
-		cat("sampingan", "Sampingan", "Pemasukan", "income"),
-		cat("bensin", "Bensin", "Pembayaran", "fixed"),
-		cat("listrik", "Listrik", "Tagihan", "fixed"),
-		cat("air", "Air", "Tagihan", "fixed"),
-		cat("internet", "Paket Data", "Tagihan", "fixed"),
-		cat("zakat", "Zakat", "Tagihan", "fixed"),
-		cat("kontrakan", "Tabungan Kontrakan", "Tabungan", "fixed"),
-		cat("pribadi-s", "Uang Pribadi Suami", "Personal", "fixed"),
-		cat("pribadi-i", "Uang Pribadi Istri", "Personal", "fixed"),
-		cat("makan", "Makan Harian", "Kebutuhan Harian"),
-		cat("belanja", "Belanja", "Kebutuhan Harian"),
-		cat("rumah", "Keperluan Rumah", "Kebutuhan Harian"),
-		cat("jajan", "Jajan", "Pleasure"),
-		cat("diluar", "Makan Diluar", "Pleasure"),
-		cat("jalan", "Jalan-jalan", "Pleasure"),
-		cat("lain", "Lain-lain", "Kebutuhan Harian"),
-	];
-	const planned: [string, number, boolean?][] = [
-		["gaji", 9_000_000], ["sampingan", 1_000_000], ["bensin", 1_000_000], ["listrik", 300_000, true], ["air", 100_000, true], ["internet", 300_000, true],
-		["zakat", 300_000], ["kontrakan", 3_000_000, true], ["pribadi-s", 500_000, true], ["pribadi-i", 500_000, true],
-	];
-	// where each fixed item's money is set aside
-	const RESERVED: Record<string, string> = { bensin: "hsbc", listrik: "bsi", air: "bsi", internet: "bsi", zakat: "hsbc", kontrakan: "hsbc", "pribadi-s": "hsbc", "pribadi-i": "hsbc" };
-	let n = 0;
-	const e = (day: number, item: string | undefined, amount: number, account: string | null, note = "", more: Partial<Record_> = {}): Record_ => {
-		const date = `${DEC}-${String(day).padStart(2, "0")}`;
-		return { id: "s" + ++n, date, month: DEC, kind: "expense", amount, account, item, note, who: n % 2 ? "Istri" : "Suami", ...more };
-	};
-	const entries = [
-		e(1, "gaji", 9_000_000, "hsbc", "Gaji Desember", { kind: "income", date: "2026-11-28" }),
-		e(1, "kontrakan", 3_000_000, "hsbc", "Setor tabungan", { kind: "transfer", toAccount: "tabungan" }),
-		e(1, "pribadi-s", 500_000, "hsbc"),
-		e(1, "pribadi-i", 500_000, "hsbc"),
-		e(2, "listrik", 300_000, "bsi", "Token listrik"),
-		e(2, "bensin", 300_000, "hsbc", "Pertamax"),
-		e(7, "bensin", 300_000, "hsbc", "Pertamax"),
-		e(4, "internet", 250_000, "bsi", "Paket bulanan"),
-		e(4, "air", 120_000, "bsi", "PDAM"),
-		e(1, undefined, 1_000_000, "hsbc", "Tarik tunai", { kind: "transfer", toAccount: "tunai" }),
-		e(1, "belanja", 350_000, "hsbc", "Belanja mingguan"),
-		e(3, "makan", 85_000, "tunai", "Makan siang"),
-		e(5, "jalan", 380_000, "hsbc", "Akhir pekan"),
-		e(7, "diluar", 160_000, "bsi", "Makan malam"),
-		e(8, "belanja", 110_000, "tunai", "Pasar"),
-		e(9, "jajan", 65_000, "tunai", "Kue"),
-		e(9, "rumah", 100_000, null, "Obat", { personal: true }),
-		e(10, "makan", 30_000, "tunai", "Makan siang"),
-		e(10, "jajan", 15_000, "hsbc", "Es kopi"),
-		e(7, undefined, 50_000, "bsi", "Selisih saldo", { unexplained: true }),
-	];
-	// last month, so Ringkasan can look back; its money effect is taken out of the starting balances below
-	const NOV = "2026-11";
-	const prev = (day: number, item: string | undefined, amount: number, account: string | null, note = "", more: Partial<Record_> = {}): Record_ =>
-		({ ...e(day, item, amount, account, note, more), date: `${NOV}-${String(day).padStart(2, "0")}`, month: NOV });
-	const novEntries = [
-		prev(1, "gaji", 9_000_000, "hsbc", "Gaji November", { kind: "income" }),
-		prev(1, "sampingan", 1_000_000, "bsi", "Proyek", { kind: "income" }),
-		prev(2, "kontrakan", 3_000_000, "hsbc", "Setor tabungan", { kind: "transfer", toAccount: "tabungan" }),
-		prev(2, "pribadi-s", 500_000, "hsbc"), prev(2, "pribadi-i", 500_000, "hsbc"),
-		prev(5, "bensin", 500_000, "hsbc"), prev(19, "bensin", 500_000, "hsbc"),
-		prev(8, "listrik", 280_000, "bsi", "Token listrik"), prev(9, "air", 120_000, "bsi"),
-		prev(9, "internet", 300_000, "bsi"), prev(10, "zakat", 300_000, "bsi"),
-		prev(3, undefined, 1_000_000, "hsbc", "Tarik tunai", { kind: "transfer", toAccount: "tunai" }),
-		prev(4, "belanja", 330_000, "hsbc", "Belanja mingguan"), prev(18, "belanja", 280_000, "hsbc", "Belanja mingguan"),
-		prev(6, "makan", 260_000, "tunai"), prev(22, "makan", 260_000, "tunai"),
-		prev(12, "rumah", 150_000, "tunai"), prev(14, "jajan", 140_000, "tunai"), prev(25, "jajan", 100_000, "tunai"),
-		prev(15, "diluar", 310_000, "bsi"), prev(21, "jalan", 200_000, "hsbc"),
-	];
-	const accounts = ([
-		{ id: "hsbc", name: "HSBC", starting: 1_000_000, owner: "Suami" },
-		{ id: "bsi", name: "BSI", starting: 1_170_000, owner: "Istri" },
-		{ id: "tabungan", name: "BSI Tabungan", starting: 2_300_000, owner: "Istri", savings: true },
-		{ id: "tunai", name: "Tunai", starting: 0, owner: "Suami" },
-	] as Account[]).map((a) => ({ ...a, starting: a.starting - balance(novEntries, a.id, 0) }));
-	return {
-		categories,
-		accounts,
-		plan: [...planned.map(([item, amount, completed]) => ({ month: DEC, item, planned: amount, completed, reserveIn: RESERVED[item] })), ...planned.map(([item, amount]) => ({ month: NOV, item, planned: amount }))],
-		entries: [...entries, ...novEntries],
-		checks: { tabungan: { actual: 5_300_000, date: "2026-12-02" }, bsi: { actual: 290_000, date: "2026-12-07" }, hsbc: { actual: 3_670_000, date: "2026-12-08" } },
-		who: PEOPLE[0],
-		names: { Suami: "Baba", Istri: "Bubu" },
-		scenarios: [],
-	};
-}
-
-const KEY = "bubasha-prototype-3";
-function load(): State {
+function lastWho(): Person {
 	try {
-		const saved = JSON.parse(localStorage.getItem(KEY) ?? "") as State;
-		if (saved.categories && saved.entries) return { ...saved, scenarios: (saved.scenarios ?? []).filter((x) => !planExpired(x.rows, TODAY)) };
+		return localStorage.getItem(WHO) === "Istri" ? "Istri" : "Suami";
 	} catch {
-		// nothing saved yet, or storage is blocked
+		return "Suami"; // storage blocked
 	}
-	return sample();
 }
+
+const EMPTY: State = { firstMonth: TODAY.slice(0, 7), categories: [], accounts: [], plan: [], entries: [], checks: {}, who: lastWho(), names: { Suami: "Baba", Istri: "Bubu" }, scenarios: [] };
+
+// PostgREST returns at most 1.000 rows per request
+async function allEntries() {
+	const rows: Tables<"entries">[] = [];
+	for (let from = 0; ; from += 1000) {
+		const { data, error } = await supabase.from("entries").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, from + 999);
+		if (error) throw error;
+		rows.push(...data);
+		if (data.length < 1000) return rows;
+	}
+}
+
+async function fetchAll(): Promise<State> {
+	const ok = <T,>(r: { data: T | null; error: unknown }) => {
+		if (r.error) throw r.error;
+		return r.data as T;
+	};
+	const [user, household, members, accounts, items, plan, checks, scenarios, entries] = await Promise.all([
+		supabase.auth.getSession().then((r) => r.data.session?.user.id),
+		supabase.from("households").select("first_month").single().then(ok),
+		supabase.from("members").select("id, role, display_name, user_id").then(ok),
+		supabase.from("accounts").select("*").eq("archived", false).order("name").then(ok),
+		supabase.from("items").select("*").order("sort_order").then(ok),
+		supabase.from("plan_lines").select("*").then(ok),
+		supabase.from("balance_checks").select("account_id, date, actual_balance").order("date").order("created_at").then(ok),
+		supabase.from("scenarios").select("*").then(ok),
+		allEntries(),
+	]);
+	const role = (memberId: string) => ROLE[members.find((m) => m.id === memberId)?.role ?? ""] ?? "Suami";
+	const me = members.find((m) => m.user_id === user);
+	return {
+		firstMonth: household.first_month,
+		who: me ? ROLE[me.role] : lastWho(),
+		names: Object.fromEntries(members.map((m) => [ROLE[m.role], m.display_name])) as Record<Person, string>,
+		members: Object.fromEntries(members.map((m) => [ROLE[m.role], m.id])) as Record<Person, string>,
+		categories: items.map((i) => ({ id: i.id, name: i.name, group: i.group_name, type: i.type as Item["type"], archived: i.archived || undefined })),
+		accounts: accounts.map((a) => ({ id: a.id, name: a.name, starting: a.starting_balance, owner: role(a.owner_id), savings: a.is_savings || undefined })),
+		plan: plan.map((p) => ({ month: p.month, item: p.item_id, planned: p.planned, completed: !!p.completed_at || undefined, surplusTo: p.released ? "daily" : undefined, reserveIn: p.reserve_account_id ?? undefined })),
+		// sorted oldest first, so the newest check per account wins
+		checks: Object.fromEntries(checks.map((c) => [c.account_id, { actual: c.actual_balance, date: c.date }])),
+		scenarios: scenarios.map((x) => ({ id: x.id, name: x.name, rows: x.rows as PlanRow[], daily: x.daily ?? undefined })),
+		entries: entries.map((e) => ({
+			id: e.id, date: e.date, month: e.budget_month, kind: e.kind as Entry["kind"], amount: e.amount, account: e.account_id, toAccount: e.to_account_id ?? undefined,
+			item: e.item_id ?? undefined, addToDaily: e.add_to_daily || undefined, personal: e.personal || undefined, unexplained: e.unexplained || undefined, note: e.note, who: role(e.member_id),
+		})),
+	};
+}
+
+// only the fields being changed, in database names
+const planColumns = (c: Partial<PlanLine>): TablesUpdate<"plan_lines"> => ({
+	...("planned" in c && { planned: c.planned }),
+	...("completed" in c && { completed_at: c.completed ? new Date().toISOString() : null }),
+	...("surplusTo" in c && { released: c.surplusTo === "daily" }),
+	...("reserveIn" in c && { reserve_account_id: c.reserveIn ?? null }),
+});
+const fullLine = (p: PlanLine) => ({ month: p.month, item_id: p.item, planned: p.planned, ...planColumns({ completed: p.completed, surplusTo: p.surplusTo, reserveIn: p.reserveIn }) });
 
 export function useStore() {
-	const [state, setState] = useState(load);
-	useEffect(() => {
-		try {
-			localStorage.setItem(KEY, JSON.stringify(state));
-		} catch {
-			// the prototype still works without saving
-		}
-	}, [state]);
+	const [state, setState] = useState<State>(SAMPLE ? sample : EMPTY);
+	const [ready, setReady] = useState(SAMPLE);
+	const [error, setError] = useState("");
 
-	const set = (change: Partial<State>) => setState((s) => ({ ...s, ...change }));
+	const load = useCallback(async () => {
+		if (SAMPLE) return true;
+		try {
+			let next = await fetchAll();
+			const month = TODAY.slice(0, 7);
+			// a new month gets its own copy of last month's plan the first time it is opened (another phone may race: duplicates are ignored)
+			const copy = month > next.firstMonth && !next.plan.some((p) => p.month === month) ? fillPlan(next.plan, next.firstMonth, month).filter((p) => p.month === month) : [];
+			const expired = next.scenarios.filter((x) => planExpired(x.rows, TODAY)).map((x) => x.id);
+			if (copy.length) await supabase.from("plan_lines").upsert(copy.map(fullLine), { ignoreDuplicates: true });
+			if (expired.length) await supabase.from("scenarios").delete().in("id", expired);
+			if (copy.length || expired.length) next = await fetchAll();
+			setState(next);
+			setReady(true);
+			return true;
+		} catch {
+			setError("Data tidak bisa dimuat. Periksa internet lalu coba lagi.");
+			return false;
+		}
+	}, []);
+
+	// every change: write, then read everything again so all screens agree with the database
+	const write = async (op: () => PromiseLike<{ error: unknown }>) => {
+		if (SAMPLE) {
+			setError("Ini halaman pratinjau: perubahan tidak disimpan.");
+			return false;
+		}
+		setError("");
+		const { error } = await op();
+		if (error) {
+			setError("Gagal menyimpan. Periksa internet lalu coba lagi.");
+			return false;
+		}
+		return load();
+	};
+
 	const nextMonth = addMonths(TODAY.slice(0, 7), 1);
-	const book: Book = { firstMonth: DEC, items: state.categories, plan: fillPlan(state.plan, DEC, nextMonth), entries: state.entries };
+	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries: state.entries };
+	const firstShown = [state.firstMonth, ...state.entries.map((e) => e.month)].sort()[0];
+	const months: string[] = [];
+	for (let m = firstShown; m <= nextMonth; m = addMonths(m, 1)) months.push(m);
+	const memberOf = (p: Person) => state.members?.[p];
+	const entryRow = (e: Record_) => ({
+		date: e.date, budget_month: e.month, kind: e.kind, amount: e.amount, account_id: e.account, to_account_id: e.kind === "transfer" ? (e.toAccount ?? null) : null,
+		item_id: e.item ?? null, add_to_daily: !!e.addToDaily, personal: !!e.personal, unexplained: !!e.unexplained, note: e.note, member_id: memberOf(e.who),
+	});
+	const fallback = state.categories.find((c) => c.name === "Lain-lain")?.id;
 
 	return {
 		...state,
+		ready,
+		error,
+		clearError: () => setError(""),
+		load,
+		// on sign-out nothing of the household stays in memory
+		clear: () => {
+			setState({ ...EMPTY, who: lastWho() });
+			setReady(SAMPLE);
+		},
+		rememberWho: (p: Person) => {
+			try {
+				localStorage.setItem(WHO, p);
+			} catch {
+				// storage blocked: the sign-in screen just starts at Baba
+			}
+		},
 		book,
-		months: ["2026-11", DEC, nextMonth],
-		set,
+		months,
 		name: (p: Person) => state.names[p],
-	// spending belongs to whoever owns the account it came out of
-	owner: (e: Record_): Person => state.accounts.find((a) => a.id === e.account)?.owner ?? e.who,
-	// money still set aside for fixed items in this account; the rest of the balance is free to spend
-	reservedIn: (a: Account) => fixedLines(book, TODAY.slice(0, 7), TODAY).filter((l) => l.account === a.id).reduce((s, l) => s + l.remaining, 0),
-	category: (id?: string) => state.categories.find((c) => c.id === id),
+		// spending belongs to whoever owns the account it came out of
+		owner: (e: Record_): Person => state.accounts.find((a) => a.id === e.account)?.owner ?? e.who,
+		// money still set aside for fixed items in this account; the rest of the balance is free to spend
+		reservedIn: (a: Account) => fixedLines(book, TODAY.slice(0, 7), TODAY).filter((l) => l.account === a.id).reduce((s, l) => s + l.remaining, 0),
+		category: (id?: string) => state.categories.find((c) => c.id === id),
 		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? "Uang Pribadi",
-		saveEntry: ({ isNew, ...entry }: Draft) => set({ entries: isNew ? explainGap(state.entries, entry) : state.entries.map((x) => (x.id === entry.id ? entry : x)) }),
 		gaps: state.entries.filter((e) => e.unexplained),
 		balanceOf: (a: Account) => balance(state.entries, a.id, a.starting),
+
+		// a new entry first uses up an open balance gap of its account; the database does that (trigger consume_gap)
+		saveEntry: ({ isNew, ...e }: Draft) => write(() => (isNew ? supabase.from("entries").insert(entryRow(e)) : supabase.from("entries").update(entryRow(e)).eq("id", e.id))),
+		removeEntry: (id: string) => write(() => supabase.from("entries").delete().eq("id", id)),
 		// Sesuai: the bank shows what the app shows
-		match: (a: Account) => set({ checks: { ...state.checks, [a.id]: { actual: balance(state.entries, a.id, a.starting), date: TODAY } } }),
-		// Sesuaikan: the bank's balance wins; the difference waits as one open gap until entries explain it
-		adjust: (a: Account, actual: number) => {
-			const gap = checkGap(state.entries, a.id, a.starting, actual);
-			const kept = state.entries.filter((e) => !(e.unexplained && e.account === a.id));
-			const open: Record_[] = gap ? [{ id: "gap-" + Date.now(), date: TODAY, month: TODAY.slice(0, 7), kind: gap < 0 ? "expense" : "income", amount: Math.abs(gap), account: a.id, note: "Selisih saldo", who: state.who, unexplained: true }] : [];
-			set({ entries: [...open, ...kept], checks: { ...state.checks, [a.id]: { actual, date: TODAY } } });
-		},
+		match: (a: Account) => write(() => supabase.from("balance_checks").insert({ account_id: a.id, date: TODAY, actual_balance: balance(state.entries, a.id, a.starting) })),
+		// Sesuaikan: the bank's balance wins; the difference waits as one open gap until entries explain it (all or nothing, in the database)
+		adjust: (a: Account, actual: number) =>
+			write(() => supabase.rpc("adjust_balance", { p_account: a.id, p_date: TODAY, p_actual: actual, p_gap: checkGap(state.entries, a.id, a.starting, actual) })),
 		// nobody remembers what it was: keep it as Lain-lain (a found surplus stays outside Uang Harian)
-		settleGap: (id: string) => set({ entries: state.entries.map((e) => (e.id === id ? { ...e, unexplained: false, item: e.kind === "expense" ? "lain" : undefined, note: "Selisih saldo (lain-lain)" } : e)) }),
-		removeEntry: (id: string) => set({ entries: state.entries.filter((x) => x.id !== id) }),
-		// editing a month gives it its own copy of the plan
-		setLine: (month: string, item: string, change: Partial<PlanLine> | null) => {
-			const others = book.plan.filter((p) => !(p.month === month && p.item === item));
-			const line = book.plan.find((p) => p.month === month && p.item === item) ?? { month, item, planned: 0 };
-			set({ plan: change ? [...others, { ...line, ...change }] : others });
+		settleGap: (id: string) => {
+			const gap = state.entries.find((e) => e.id === id);
+			return write(() => supabase.from("entries").update({ unexplained: false, item_id: gap?.kind === "expense" ? (fallback ?? null) : null, note: "Selisih saldo (lain-lain)" }).eq("id", id));
 		},
+		// editing a month that is still a preview first gives it its own copy of the plan
+		setLine: (month: string, item: string, change: Partial<PlanLine> | null) =>
+			write(async () => {
+				if (!state.plan.some((p) => p.month === month)) {
+					const { error } = await supabase.from("plan_lines").upsert(book.plan.filter((p) => p.month === month).map(fullLine), { ignoreDuplicates: true });
+					if (error) return { error };
+				}
+				const exists = book.plan.some((p) => p.month === month && p.item === item);
+				if (!change) return supabase.from("plan_lines").delete().eq("month", month).eq("item_id", item);
+				if (exists) return supabase.from("plan_lines").update(planColumns(change)).eq("month", month).eq("item_id", item);
+				return supabase.from("plan_lines").insert(fullLine({ month, item, planned: 0, ...change }));
+			}),
+		// returns the saved scenario's id, or undefined when saving failed
+		saveScenario: async (x: Omit<Scenario, "id"> & { id?: string }) => {
+			let id = x.id;
+			const row = { name: x.name, rows: x.rows, daily: x.daily ?? null };
+			const saved = await write(async () => {
+				if (id) return supabase.from("scenarios").update(row).eq("id", id);
+				const r = await supabase.from("scenarios").insert(row).select("id").single();
+				id = r.data?.id;
+				return r;
+			});
+			return saved ? id : undefined;
+		},
+		removeScenario: (id: string) => write(() => supabase.from("scenarios").delete().eq("id", id)),
+		saveCategory: (c: Partial<Category> & { id?: string }) => {
+			const row = { ...(c.name !== undefined && { name: c.name }), ...(c.group !== undefined && { group_name: c.group }), ...(c.type && { type: c.type }), ...(c.archived !== undefined && { archived: c.archived }) };
+			return write(() => (c.id ? supabase.from("items").update(row).eq("id", c.id) : supabase.from("items").insert({ name: c.name ?? "", group_name: c.group ?? "", type: c.type ?? "daily", sort_order: state.categories.length + 100 })));
+		},
+		saveAccount: (a: Partial<Account> & { id?: string }) => {
+			const row = { ...(a.name !== undefined && { name: a.name }), ...(a.starting !== undefined && { starting_balance: a.starting }), ...(a.owner && { owner_id: memberOf(a.owner) }) };
+			return write(() => (a.id ? supabase.from("accounts").update(row).eq("id", a.id) : supabase.from("accounts").insert({ name: a.name ?? "", owner_id: memberOf(a.owner ?? state.who) ?? "" })));
+		},
+		saveName: (p: Person, name: string) => write(() => supabase.from("members").update({ display_name: name }).eq("id", memberOf(p) ?? "")),
 		draft: (more: Partial<Draft> = {}): Draft => ({
 			id: String(Date.now()), isNew: true, date: TODAY, month: TODAY.slice(0, 7), kind: "expense", amount: 0, account: state.accounts[0]?.id ?? null, note: "", who: state.who, ...more,
 		}),
-		reset: () => setState(sample()),
 	};
 }
 export type Store = ReturnType<typeof useStore>;

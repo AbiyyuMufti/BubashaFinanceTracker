@@ -12,7 +12,6 @@ export default function Categories({ s, back }: { s: Store; back: () => void }) 
 	const groups = [...new Set(active.map((c) => c.group))];
 	// a used category keeps its type, so past months do not change
 	const used = (id: string) => s.entries.some((e) => e.item === id) || s.plan.some((p) => p.item === id);
-	const edit = (id: string, change: Partial<Category>) => s.set({ categories: s.categories.map((c) => (c.id === id ? { ...c, ...change } : c)) });
 
 	return (
 		<>
@@ -22,8 +21,7 @@ export default function Categories({ s, back }: { s: Store; back: () => void }) 
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (!name.trim() || !group.trim()) return;
-					s.set({ categories: [...s.categories, { id: "cat-" + Date.now(), name: name.trim(), group: group.trim(), type }] });
-					setName("");
+					void s.saveCategory({ name: name.trim(), group: group.trim(), type }).then((ok) => ok && setName(""));
 				}}
 			>
 				<h2 className="font-bold">Kategori baru</h2>
@@ -46,11 +44,11 @@ export default function Categories({ s, back }: { s: Store; back: () => void }) 
 					<h2 className="font-bold">{g}</h2>
 					{active.filter((c) => c.group === g).map((c) => (
 						<div key={c.id} className="flex items-center gap-2">
-							<input aria-label="Nama kategori" className={field} value={c.name} onChange={(e) => edit(c.id, { name: e.target.value })} />
-							<select aria-label={`Jenis ${c.name}`} className={`${field} max-w-32`} value={c.type} disabled={used(c.id)} onChange={(e) => edit(c.id, { type: e.target.value as Category["type"] })}>
+							<input key={c.name} aria-label="Nama kategori" className={field} defaultValue={c.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== c.name) s.saveCategory({ id: c.id, name }); }} />
+							<select aria-label={`Jenis ${c.name}`} className={`${field} max-w-32`} value={c.type} disabled={used(c.id)} onChange={(e) => s.saveCategory({ id: c.id, type: e.target.value as Category["type"] })}>
 								{TYPES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
 							</select>
-							<button className={button} aria-label={`Arsipkan ${c.name}`} onClick={() => edit(c.id, { archived: true })}>✕</button>
+							<button className={button} aria-label={`Arsipkan ${c.name}`} onClick={() => s.saveCategory({ id: c.id, archived: true })}>✕</button>
 						</div>
 					))}
 				</section>
