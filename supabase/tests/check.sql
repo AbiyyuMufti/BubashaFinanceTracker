@@ -44,5 +44,6 @@ do $$ begin
 	perform 1 from public.entries; assert false, 'anonymous read';
 	exception when insufficient_privilege then null;
 end $$;
+select public.keep_alive(); -- the keep-alive worker's call works without signing in
 reset role;
 select 'ALL CHECKS PASSED';
