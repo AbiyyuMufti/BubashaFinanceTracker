@@ -18,7 +18,7 @@ The user is the **client** and has very little time. Claude is **developer, tech
 - **What to build:** `docs/REQUIREMENTS.md` (scope, money rules, screens, database, stages, test scenarios). Words and screen labels: `GLOSSARY.md`. Not now: `docs/BACKLOG.md`.
 - **Start of a session:** read the newest file in `docs/handovers/` (named by date) to see where the last session stopped. Before ending a session, write a new dated handover there.
 - **Follow `docs/DESIGN.md`** for every screen: design principles, colours, components and the page map.
-- Run `npx tsc -b` and `npm run lint` before saying something is done. Run `npm test` too. The receipt parser still carries dev-only `console.assert` self-checks in `src/lib/finance.ts`.
+- Run `npx tsc -b` and `npm run lint` before saying something is done. Run `npm test` too. The receipt parser is tested in `src/lib/finance.test.ts` with made-up texts shaped like real OCR output; real screenshots stay in `downloads/`.
 
 ## Commands
 

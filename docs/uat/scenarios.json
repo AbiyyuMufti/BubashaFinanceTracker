@@ -131,6 +131,12 @@
 				"title": "Selisih saldo",
 				"steps": "Di kartu selisih BSI ketuk Catat, pilih kategori, Simpan.",
 				"expect": "Kartu selisih hilang dan sisa tidak terpotong dua kali."
+			},
+			{
+				"id": "H11",
+				"title": "Pindai memilih rekening",
+				"steps": "+ lalu Pindai struk: satu bukti BYOND (transfer atau QRIS) dan satu bukti transfer HSBC.",
+				"expect": "Jumlah, tanggal dan catatan terisi; rekening terpilih sesuai rekening sumber (mis. BSI Tagihan (855), HSBC (844))."
 			}
 		]
 	},

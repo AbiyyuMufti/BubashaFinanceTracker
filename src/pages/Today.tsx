@@ -3,7 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon, BellIcon, CameraIcon, PlusIcon, SparkleIcon
 import type { Tab } from "../App";
 import { AccountsCard, ago, Bar, button, caps, card, EntryRow, GapCard, label, Money, num, Pass, primary, Sheet, Stepper } from "../components/bits";
 import { dayResult, limits, simulate } from "../lib/budget";
-import { idr, iso, niceDate, parseReceipt } from "../lib/finance";
+import { idr, iso, niceDate, parseReceipt, pickAccount } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
 
 const PAGE_BUILD = !!import.meta.env.VITE_PROTOTYPE_PAGE; // the online preview cannot run the scanner
@@ -86,7 +86,7 @@ export default function Today({ s, open, goTo }: { s: Store; open: (d: Draft, hi
 		try {
 			const { default: Tesseract } = await import("tesseract.js");
 			const p = parseReceipt((await Tesseract.recognize(file, "eng+ind")).data.text);
-			const account = s.accounts.find((a) => p.account && a.name.includes(p.account))?.id;
+			const account = pickAccount(p, s.accounts);
 			setScan("");
 			open(s.draft({ amount: p.amount, date: p.date, month: p.date.slice(0, 7), note: p.desc, kind: p.kind, ...(account ? { account } : {}) }), "Hasil pindai. Periksa lalu pilih kategori.");
 		} catch (e) {
