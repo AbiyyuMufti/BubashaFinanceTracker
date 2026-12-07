@@ -49,6 +49,11 @@
 	html:has([role="dialog"]) {
 		overflow: hidden;
 	}
+	/* full-screen forms stay clear of the iPhone status bar and home bar */
+	[role="dialog"].inset-0 {
+		padding-top: env(safe-area-inset-top);
+		padding-bottom: env(safe-area-inset-bottom);
+	}
 	[role="dialog"],
 	.overflow-y-auto {
 		overscroll-behavior: contain;

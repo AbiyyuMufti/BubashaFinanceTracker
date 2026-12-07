@@ -151,7 +151,7 @@ export default function Today({ s, open, goTo }: { s: Store; open: (d: Draft, hi
 				</button>
 			</section>
 
-			<div className="pointer-events-none fixed inset-x-0 bottom-24 z-10 mx-auto flex max-w-md justify-end px-4">
+			<div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-md justify-end px-4">
 				<button aria-label="Tambah" className={`${primary} pointer-events-auto size-14 !rounded-full p-0`} onClick={() => setAdding(true)}>
 					<PlusIcon size={26} weight="bold" />
 				</button>

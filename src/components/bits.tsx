@@ -4,7 +4,7 @@ import { ArrowsLeftRightIcon, BasketIcon, CaretLeftIcon, CaretRightIcon, CarIcon
 import { idr } from "../lib/finance";
 import { PEOPLE, TODAY, type Person, type Record_, type Store } from "../lib/store";
 
-export const field = "w-full rounded-xl border border-input bg-card px-3 py-2.5 text-sm outline-none transition focus:border-ring focus:ring-3 focus:ring-ring/15";
+export const field = "w-full rounded-xl border border-input bg-card px-3 py-2.5 text-base outline-none transition focus:border-ring focus:ring-3 focus:ring-ring/15";
 export const card = "rounded-[14px] bg-card px-4 shadow-[0_1px_2px_rgb(15_23_42/0.06)]";
 export const label = "mb-1 block text-xs font-semibold text-muted-foreground";
 export const button = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-input bg-card px-4 text-sm font-bold transition active:scale-[.98] disabled:opacity-40";

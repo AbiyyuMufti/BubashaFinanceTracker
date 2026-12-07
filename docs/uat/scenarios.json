@@ -301,6 +301,18 @@
 				"title": "Simpan dan buka lagi",
 				"steps": "Beri nama, Simpan, tutup, catat satu pengeluaran, buka lagi rencananya.",
 				"expect": "Baris tetap ada, hasil dihitung dengan data terbaru."
+			},
+			{
+				"id": "G10",
+				"title": "Angka satu hari di grafik mingguan",
+				"steps": "Ringkasan, Minggu ini: ketuk satu hari. Ketuk lagi.",
+				"expect": "Muncul baris kecil: hari, Limit, Terpakai, dan Sisa (hijau) atau Lebih (merah). Ketuk lagi, barisnya hilang."
+			},
+			{
+				"id": "G11",
+				"title": "Label Proyeksi tidak terpotong",
+				"steps": "Ringkasan, lihat Proyeksi Bulan Ini.",
+				"expect": "Angka di ujung kanan atas grafik terbaca utuh."
 			}
 		]
 	},
@@ -336,6 +348,29 @@
 				"title": "Nyaman di HP",
 				"steps": "Pakai semua layar dengan satu tangan.",
 				"expect": "Tidak ada teks terpotong, geser samping, atau tombol terlalu kecil."
+			}
+		]
+	},
+	{
+		"group": "Layar HP",
+		"items": [
+			{
+				"id": "L01",
+				"title": "Form tidak zoom sendiri",
+				"steps": "Dari ikon di layar utama: buka Tambah, ketuk Jumlah, Catatan, Tanggal; Rencana, buka satu Biaya Wajib dan ketuk Anggaran.",
+				"expect": "Layar tidak membesar sendiri, dan lembarnya tidak bergeser ke kiri."
+			},
+			{
+				"id": "L02",
+				"title": "Jam iPhone tidak menutupi isi",
+				"steps": "Dari ikon di layar utama: scroll ke bawah di Hari Ini dan Ringkasan.",
+				"expect": "Isi halaman lewat di bawah strip atas; jam dan baterai tidak menimpa angka."
+			},
+			{
+				"id": "L03",
+				"title": "Menu bawah tetap di dasar",
+				"steps": "Scroll sampai paling bawah di Ringkasan, lalu ke atas lagi.",
+				"expect": "Menu bawah selalu menempel di dasar layar, tidak ada isi yang terlihat di bawahnya."
 			}
 		]
 	}

@@ -80,7 +80,8 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 	const [touch, setTouch] = useState(0);
 	const [sel, setSel] = useState<string>();
 	const [planning, setPlanning] = useState(false);
-	const setMonth = (m: string) => { setMonthRaw(m); setWeeksBack(0); setDrill({}); setSel(undefined); };
+	const [picked, setPicked] = useState<string>(); // a day tapped in the week chart shows its numbers
+	const setMonth = (m: string) => { setMonthRaw(m); setWeeksBack(0); setDrill({}); setSel(undefined); setPicked(undefined); };
 
 	const isNow = month === now;
 	const mi = months.indexOf(month);
@@ -99,8 +100,9 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 	const week = Array.from({ length: 7 }, (_, i) => addDays(start, i));
 	const weekData = week.map((d) => (d <= TODAY && d >= first ? dayResult(s.book, d) : undefined));
 	const weekMax = Math.max(...weekData.map((r) => Math.max(r?.spent ?? 0, r?.limit ?? 0)), 1);
-	const prevWeek = start > monday(first) ? () => setWeeksBack(weeksBack + 1) : undefined;
-	const nextWeek = weeksBack > 0 ? () => setWeeksBack(weeksBack - 1) : undefined;
+	const prevWeek = start > monday(first) ? () => { setWeeksBack(weeksBack + 1); setPicked(undefined); } : undefined;
+	const nextWeek = weeksBack > 0 ? () => { setWeeksBack(weeksBack - 1); setPicked(undefined); } : undefined;
+	const pickedData = picked ? weekData[week.indexOf(picked)] : undefined;
 
 	// month so far, the even Target to the end, and where the current pace ends
 	let run = 0;
@@ -156,7 +158,7 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 					{week.map((d, i) => {
 						const r = weekData[i];
 						return (
-							<div key={d} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+							<button key={d} type="button" disabled={!r} aria-pressed={picked === d} aria-label={`${DAYS[i]} ${dayMonth(d)}`} onClick={() => setPicked(picked === d ? undefined : d)} className={`flex h-full flex-1 flex-col items-center justify-end gap-1 rounded-md ${picked === d ? "bg-muted" : ""}`}>
 								<div className="relative w-full flex-1">
 									{r && <div className={`absolute inset-x-1 bottom-0 rounded-t-md ${r.left < 0 ? "bg-destructive" : "bg-primary"}`} style={{ height: `${(r.spent / weekMax) * 100}%` }} />}
 									{r && <div className="absolute inset-x-0 border-t-2 border-dashed border-muted-foreground" style={{ bottom: `${(r.limit / weekMax) * 100}%` }} />}
@@ -164,14 +166,20 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 								</div>
 								<span className={`text-[10px] font-bold ${d === TODAY ? "text-foreground" : "text-muted-foreground"}`}>{DAYS[i]}</span>
 								<span className="-mt-1 text-[9px] text-muted-foreground">{+d.slice(8)}</span>
-							</div>
+							</button>
 						);
 					})}
 				</div>
+				{pickedData && (
+					<p className="mt-2 rounded-xl bg-muted px-3 py-2 text-[13px]">
+						<b>{DAYS[week.indexOf(picked!)]} {dayMonth(picked!)}</b> · Limit {num(pickedData.limit)} · Terpakai {num(pickedData.spent)} ·{" "}
+						<b className={pickedData.left < 0 ? "text-destructive" : "text-good"}>{pickedData.left < 0 ? `Lebih ${num(-pickedData.left)}` : `Sisa ${num(pickedData.left)}`}</b>
+					</p>
+				)}
 			</Chart>
 
 			<Chart title={isNow ? "Proyeksi Bulan Ini" : `Pemakaian ${shortMonth(month)}`} aside={`hari ${dom} dari ${days}`} legend={<><Key color="var(--primary)">Terpakai</Key><Key color="var(--muted-foreground)" dashed>Target (dibagi rata)</Key>{canProject && <Key color={over ? "var(--destructive)" : "var(--good)"} dashed>Proyeksi</Key>}{over && <Key color="var(--primary)">Solusi</Key>}</>}>
-				<svg viewBox={`-2 -6 ${W + 4} ${H + 24}`} className="w-full" role="img" aria-label={`Terpakai ${idr(sum.spent)} dari Uang Harian ${idr(sum.spendingMoney)}`}>
+				<svg viewBox={`-2 -16 ${W + 4} ${H + 34}`} className="w-full" role="img" aria-label={`Terpakai ${idr(sum.spent)} dari Uang Harian ${idr(sum.spendingMoney)}`}>
 					<line x1={0} y1={H} x2={W} y2={H} stroke="var(--border)" />
 					<line x1={0} y1={y(sum.spendingMoney)} x2={W} y2={y(sum.spendingMoney)} stroke="var(--border)" />
 					<line x1={0} y1={H} x2={W} y2={y(sum.spendingMoney)} stroke="var(--muted-foreground)" strokeDasharray="4 4" strokeWidth={1.5} />

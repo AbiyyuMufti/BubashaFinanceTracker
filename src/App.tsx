@@ -83,7 +83,9 @@ export default function App() {
 
 	return (
 		<div className="min-h-screen">
-			<main className="mx-auto max-w-md space-y-3.5 px-4 pt-3 pb-32">
+			{/* the home-screen app draws under the iPhone status bar: keep a strip there so content scrolls behind it */}
+			<div className="fixed inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] bg-background" />
+			<main className="mx-auto max-w-md space-y-3.5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(8rem+env(safe-area-inset-bottom))]">
 				{PAGE_BUILD && <p className="text-center text-[11px] font-semibold text-muted-foreground">Pratinjau · data contoh · hari ini {niceDate(TODAY)}</p>}
 				{s.error && (
 					<p role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-amber-soft px-3 py-2 text-sm font-semibold text-amber-ink">
