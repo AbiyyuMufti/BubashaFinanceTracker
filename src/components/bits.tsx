@@ -238,6 +238,7 @@ export function GapCard({ e, s, explain }: { e: Record_; s: Store; explain: () =
 					<span className={`block text-xs ${old ? "text-destructive" : "text-amber-ink"}`}>
 						{out ? "Uang keluar belum dicatat" : "Uang masuk belum dicatat"} · {old ? `sudah ${daysAgo(e.date)} hari` : ago(e.date)}
 					</span>
+					{out && <span className="mt-0.5 block text-[11px] text-muted-foreground">Mengurangi Uang Harian hari itu sampai transaksinya dicatat</span>}
 				</span>
 				<span className={`${primary} min-h-9 px-3 text-xs`}>Catat</span>
 			</button>

@@ -13,8 +13,11 @@ export type Entry = {
 	item?: string;
 	addToDaily?: boolean; // extra income that raises spending money
 	personal?: boolean; // paid by, or topped up from, personal money
-	unexplained?: boolean; // a balance check gap not yet matched by real entries
+	unexplained?: boolean; // a balance check gap not yet matched by real entries (worked out by openGaps, never stored)
+	recorded?: string; // when it was saved, ISO timestamp from the database; on a check's own day it says which side of the check it falls
+	beforeCheck?: boolean; // recorded later, but it happened before the balance check of its day (Catat on a gap)
 };
+export type Check = { account: string; date: string; actual: number; at?: string }; // at: when the check was saved
 export type Book = {
 	firstMonth: string; // nothing is carried into this month
 	items: Item[];
@@ -129,16 +132,20 @@ export const balance =(entries: Entry[], account: string, starting: number) =>
 		return s;
 	}, starting);
 
-// bank balance minus the app's balance, ignoring the account's earlier open gap (a new check replaces it)
-export const checkGap = (entries: Entry[], account: string, starting: number, actual: number) =>
-	actual - balance(entries.filter((e) => !(e.unexplained && e.account === account)), account, starting);
+// what the bank balance at a check already includes: everything dated earlier, and on the check's day what was saved
+// before it or marked as having happened before it (timestamps from the database compare as strings)
+const counted = (e: Entry, c: Check) => !e.unexplained && (e.date < c.date || (e.date === c.date && (!e.recorded || !c.at || e.beforeCheck || e.recorded <= c.at)));
 
-// a new real entry first uses up its account's open gap of the same kind, so the balance is not lowered twice
-export function explainGap<T extends Entry>(entries: T[], added: T): T[] {
-	const gap = added.unexplained ? undefined : entries.find((e) => e.unexplained && e.account === added.account && e.kind === added.kind);
-	if (!gap) return [added, ...entries];
-	const rest = gap.amount - added.amount;
-	return [added, ...(rest > 0 ? entries.map((e) => (e === gap ? { ...e, amount: rest } : e)) : entries.filter((e) => e !== gap))];
+// bank balance minus the app's balance at that check; negative = money left that no entry explains yet
+export const checkGap = (entries: Entry[], starting: number, c: Check) => c.actual - balance(entries.filter((e) => counted(e, c)), c.account, starting);
+
+// the open gap of each account from its newest check, worked out again from the entries every time:
+// recording, editing or deleting an older entry moves the gap with it. It counts on the check's day like any entry.
+export function openGaps(entries: Entry[], starting: Record<string, number>, checks: Check[]): Entry[] {
+	return checks.flatMap((c) => {
+		const gap = checkGap(entries, starting[c.account] ?? 0, c);
+		return gap ? [{ date: c.date, month: c.date.slice(0, 7), kind: gap < 0 ? "expense" : "income", amount: Math.abs(gap), account: c.account, unexplained: true } satisfies Entry] : [];
+	});
 }
 
 // where the month ends if the days left are spent like the days so far; outDay = the day the money runs out

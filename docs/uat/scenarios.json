@@ -219,6 +219,12 @@
 				"title": "Bulan lalu",
 				"steps": "Ketuk panah ke November.",
 				"expect": "Transaksi November tampil."
+			},
+			{
+				"id": "R05",
+				"title": "Hari Minggu tidak merah",
+				"steps": "Buka Riwayat, lihat tanggal hari Minggu.",
+				"expect": "Warnanya sama dengan hari lain; merah hanya untuk Lebih."
 			}
 		]
 	},
@@ -242,6 +248,18 @@
 				"title": "Pindah buku",
 				"steps": "Pindah Buku 100.000 antar dua rekening.",
 				"expect": "Kedua saldo berubah, Uang Harian tetap."
+			},
+			{
+				"id": "S04",
+				"title": "Selisih ikut berubah saat transaksi lama diubah",
+				"steps": "Sesuaikan satu rekening dengan saldo bank. Lalu ubah jumlah satu transaksi lama di rekening itu (mis. kurangi 1.000), simpan. Kembalikan lagi.",
+				"expect": "Setelah diubah muncul selisih 1.000; setelah dikembalikan selisihnya hilang. Saldo rekening tetap sama dengan bank."
+			},
+			{
+				"id": "S05",
+				"title": "Catat dari kartu selisih",
+				"steps": "Di kartu selisih ketuk Catat.",
+				"expect": "Tanggal terisi tanggal cek saldo. Setelah disimpan, selisih berkurang sebesar jumlahnya; kalau pas, kartunya hilang."
 			}
 		]
 	},

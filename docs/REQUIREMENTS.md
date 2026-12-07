@@ -55,7 +55,7 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 
 **Editing an entry:** swipe the row left, then tap **Ubah**. A plain tap does nothing, so entries are not changed by accident.
 
-**Balance gap:** after Sesuaikan the difference waits at the top of Hari Ini and Riwayat. Real entries on that account use it up; red after 3 days; "Lupa, catat sebagai lain-lain" closes it. An outgoing gap lowers Uang Harian at once (confirmed by the client 2026-12-03).
+**Balance gap:** after Sesuaikan the difference waits at the top of Hari Ini and Riwayat. It is never stored: it is the newest bank check minus the entries before that check (everything dated earlier; on the check's day, what was saved before it or recorded through the gap's Catat). So recording, editing or deleting an older entry moves the gap at once (client, 2026-12-07). Catat on a gap starts on the check's date. Red after 3 days; "Lupa, catat sebagai lain-lain" records the rest as Lain-lain. An outgoing gap lowers Uang Harian on the check's day (confirmed by the client 2026-12-03; the card says so).
 
 **Paying a fixed item.** Any expense on a fixed item counts toward its plan. The form shows the remaining amount and warns before saving if the payment goes over. After saving, the app asks "Sudah lunas bulan ini?" (Ya, selesai / Belum).
 

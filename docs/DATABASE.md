@@ -71,7 +71,7 @@ erDiagram
         uuid item_id FK
         bool add_to_daily
         bool personal
-        bool unexplained "open balance gap"
+        bool before_check "happened before the balance check of its day"
         text note
         uuid member_id FK
         timestamptz created_at
@@ -144,8 +144,8 @@ Expected size: about 150 entries a month, so about 1.800 a year. **Limit of this
 | Screen | Shows (calculated from the copy) | Your action | What is written |
 |---|---|---|---|
 | **Sign in** | | Email and password | Nothing (Supabase handles it) |
-| **Hari Ini** | Limits, day's entries, free money, open gaps | + Catat or scan, then Simpan | Add entry. If that account has an open gap of the same kind, shrink or remove the gap **in the same step** |
-| | | "Lupa, catat sebagai lain-lain" | Gap entry becomes a normal Lain-lain entry |
+| **Hari Ini** | Limits, day's entries, free money, open gaps (worked out from the newest check, never stored) | + Catat or scan, then Simpan | Add entry (Catat on a gap sets `before_check`) |
+| | | "Lupa, catat sebagai lain-lain" | Add a Lain-lain entry for the gap, `before_check` set |
 | | | Simulasi | Nothing |
 | **Entry form** | | Edit (swipe, Ubah) | Update that entry |
 | | | Delete | Remove that entry |
@@ -159,7 +159,7 @@ Expected size: about 150 entries a month, so about 1.800 a year. **Limit of this
 | **Rencana belanja** | Projection with your rows | Save / delete a plan | Add, update or delete a scenario |
 | **Riwayat** | Month's entries, filters, 20 at a time | Filter, search, Muat lagi | Nothing (already loaded) |
 | **Saldo** | Balances, last check | Sesuai | Add balance check |
-| | | Sesuaikan | **In one step:** remove that account's old gap, add the new gap entry, add the balance check |
+| | | Sesuaikan | Add balance check (the gap follows from it) |
 | **Ringkasan** | Charts and comparisons | Switch month or week | Nothing |
 | **Pengaturan** | | Add or edit account, change names | Add or update `accounts`, `members` |
 | | | Download CSV | Nothing |

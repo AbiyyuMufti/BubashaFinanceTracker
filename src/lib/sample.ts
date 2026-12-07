@@ -56,7 +56,6 @@ export function sample(): State {
 		e(9, "rumah", 100_000, null, "Obat", { personal: true }),
 		e(10, "makan", 30_000, "tunai", "Makan siang"),
 		e(10, "jajan", 15_000, "hsbc", "Es kopi"),
-		e(7, undefined, 50_000, "bsi", "Selisih saldo", { unexplained: true }),
 	];
 	// last month, so Ringkasan can look back; its money effect is taken out of the starting balances below
 	const NOV = "2026-11";
@@ -88,7 +87,7 @@ export function sample(): State {
 		accounts,
 		plan: [...planned.map(([item, amount, completed]) => ({ month: DEC, item, planned: amount, completed, reserveIn: RESERVED[item] })), ...planned.map(([item, amount]) => ({ month: NOV, item, planned: amount }))],
 		entries: [...entries, ...novEntries],
-		checks: { tabungan: { actual: 5_300_000, date: "2026-12-02" }, bsi: { actual: 290_000, date: "2026-12-07" }, hsbc: { actual: 3_670_000, date: "2026-12-08" } },
+		checks: { tabungan: { account: "tabungan", actual: 5_300_000, date: "2026-12-02" }, bsi: { account: "bsi", actual: 290_000, date: "2026-12-07" }, hsbc: { account: "hsbc", actual: 3_670_000, date: "2026-12-08" } },
 		who: "Suami",
 		names: { Suami: "Baba", Istri: "Bubu" },
 		scenarios: [],

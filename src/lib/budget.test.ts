@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { balance, checkGap, dayResult, defaultMonth, explainGap, fillPlan, fixedLines, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry } from "./budget";
+import { balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -124,16 +124,38 @@ describe("accounts and other money", () => {
 		expect(money(book([income(500_000)]))).toBe(4_000_000);
 		expect(money(book([income(500_000, { addToDaily: true })]))).toBe(4_500_000);
 	});
-	it("12: gap against the bank app", () => expect(checkGap([], "daily", 1_000_000, 950_000)).toBe(-50_000));
-	it("12b: an open gap counts as spending until real entries explain it", () => {
-		const gap = spend(50_000, { unexplained: true });
-		expect(limits(book([gap]), "2026-12-01").leftMonth).toBe(3_950_000);
-		expect(checkGap([gap], "daily", 1_000_000, 940_000)).toBe(-60_000); // a new check replaces the old gap
-		const partly = explainGap([gap], spend(30_000, { item: "jajan" }));
-		expect(partly.find((e) => e.unexplained)?.amount).toBe(20_000);
-		expect(balance(partly, "daily", 1_000_000)).toBe(950_000);
-		expect(explainGap(partly, spend(20_000, { item: "jajan" })).some((e) => e.unexplained)).toBe(false);
-		expect(explainGap([gap], spend(10_000, { account: "cash" }))).toHaveLength(2); // other accounts leave it alone
+	it("12: gap against the bank app", () => expect(checkGap([], 1_000_000, { account: "daily", date: "2026-12-01", actual: 950_000 })).toBe(-50_000));
+	describe("12b: the gap is worked out from the entries before the check", () => {
+		const check = { account: "daily", date: "2026-12-07", actual: 900_000, at: "2026-12-07T09:00:00Z" };
+		const gaps = (es: Entry[]) => openGaps(es, { daily: 1_000_000 }, [check]);
+		const at = (recorded: string) => ({ date: "2026-12-07", recorded });
+		it("an outgoing gap counts as spending on the check's day", () => {
+			const [gap] = gaps([]);
+			expect(gap).toMatchObject({ kind: "expense", amount: 100_000, date: "2026-12-07", unexplained: true });
+			expect(limits(book([gap]), "2026-12-07").leftMonth).toBe(3_900_000);
+		});
+		it("an entry dated earlier explains it, even when recorded after the check", () => {
+			expect(gaps([spend(30_000, { recorded: "2026-12-08T10:00:00Z" })])[0].amount).toBe(70_000);
+			expect(gaps([spend(100_000, { recorded: "2026-12-08T10:00:00Z" })])).toEqual([]);
+		});
+		it("editing an entry moves the gap with it (no frozen number)", () => {
+			const wrongAccount = spend(97_501, { account: "other" });
+			expect(gaps([wrongAccount])[0].amount).toBe(100_000);
+			expect(gaps([{ ...wrongAccount, account: "daily" }])[0].amount).toBe(2_499);
+			expect(gaps([spend(74_182), spend(25_818)])).toEqual([]);
+			expect(gaps([spend(70_000), spend(25_818)])[0].amount).toBe(4_182); // lowered by edit: the gap comes back
+		});
+		it("on the check's day: saved before counts, saved after does not, unless marked as before", () => {
+			expect(gaps([spend(100_000, at("2026-12-07T08:00:00Z"))])).toEqual([]);
+			expect(gaps([spend(100_000, at("2026-12-07T20:00:00Z"))])[0].amount).toBe(100_000);
+			expect(gaps([spend(100_000, { ...at("2026-12-07T20:00:00Z"), beforeCheck: true })])).toEqual([]);
+			expect(gaps([spend(100_000, { date: "2026-12-08" })])[0].amount).toBe(100_000); // a later day never counts
+		});
+		it("money found in the bank is an incoming gap; other accounts and transfers are kept apart", () => {
+			expect(gaps([spend(150_000)])[0]).toMatchObject({ kind: "income", amount: 50_000 });
+			expect(gaps([spend(100_000, { account: "cash" })])[0].amount).toBe(100_000);
+			expect(gaps([spend(100_000, { kind: "transfer", toAccount: "cash" })])).toEqual([]);
+		});
 	});
 	it("16: 00:30 in Jakarta is that day", () => {
 		vi.stubEnv("TZ", "Asia/Jakarta");

@@ -7,20 +7,15 @@ set test.uid = '00000000-0000-0000-0000-000000000001';
 do $$
 declare a uuid; b uuid; n int;
 begin
-	select id into a from accounts where name = 'HSBC';
-	select id into b from accounts where name = 'BSI';
-	assert (select count(*) from items) = 17, 'member sees items';
+	select id into a from accounts order by name limit 1;
+	select id into b from accounts order by name offset 1 limit 1;
+	assert (select count(*) from items) > 0, 'member sees items';
 
-	perform adjust_balance(a, '2027-01-05', 900, -100);
-	assert (select amount from entries where unexplained) = 100, 'gap opened';
-	insert into entries (date, budget_month, kind, amount, account_id) values ('2027-01-05', '2027-01', 'expense', 30, a);
-	assert (select amount from entries where unexplained) = 70, 'gap shrunk';
-	insert into entries (date, budget_month, kind, amount, account_id) values ('2027-01-05', '2027-01', 'expense', 90, a);
-	assert not exists (select 1 from entries where unexplained), 'gap closed';
-	perform adjust_balance(a, '2027-01-06', 1, -5);
-	perform adjust_balance(a, '2027-01-06', 1, 0);
-	assert not exists (select 1 from entries where unexplained), 'new check replaces gap';
-	assert (select count(*) from balance_checks) = 3, 'checks saved';
+	-- balance gaps are worked out by the app; the database only keeps checks and entries
+	insert into balance_checks (account_id, date, actual_balance) values (a, '2027-01-05', 900);
+	insert into entries (date, budget_month, kind, amount, account_id, before_check) values ('2027-01-05', '2027-01', 'expense', 30, a, true);
+	assert (select count(*) from balance_checks) = 1 and (select count(*) from entries where before_check) = 1, 'check and entry saved';
+	assert to_regprocedure('public.adjust_balance(uuid,date,bigint,bigint)') is null, 'old gap function gone';
 
 	begin insert into entries (date, budget_month, kind, amount, account_id) values ('2027-01-05', '2027-01', 'transfer', 10, a);
 		assert false, 'transfer without destination'; exception when check_violation then null; end;

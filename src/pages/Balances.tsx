@@ -9,7 +9,7 @@ export default function Balances({ s, open }: { s: Store; open: (d: Draft, hint?
 	const [adjusting, setAdjusting] = useState<Account | null>(null);
 	const [actual, setActual] = useState(0);
 	const total = s.accounts.reduce((t, a) => t + s.balanceOf(a), 0);
-	const gap = adjusting ? checkGap(s.entries, adjusting.id, adjusting.starting, actual) : 0;
+	const gap = adjusting ? checkGap(s.entries, adjusting.starting, { account: adjusting.id, date: TODAY, actual }) : 0;
 
 	return (
 		<>
@@ -42,7 +42,7 @@ export default function Balances({ s, open }: { s: Store; open: (d: Draft, hint?
 									<span className={`text-xs font-semibold ${stale ? "text-amber-ink" : "text-muted-foreground"}`}>{check ? `Terakhir dicocokkan ${ago(check.date)}` : "Belum pernah dicocokkan"}</span>
 									<span className="flex gap-1.5">
 										<button className={`${button} min-h-9 px-3.5 text-xs`} onClick={() => { setActual(0); setAdjusting(a); }}>Sesuaikan</button>
-										<button className={`${stale ? primary : button} min-h-9 px-3.5 text-xs`} onClick={() => s.match(a)}>Sesuai</button>
+										<button className={`${stale ? primary : button} min-h-9 px-3.5 text-xs`} onClick={() => s.check(a, s.balanceOf(a))}>Sesuai</button>
 									</span>
 								</>
 							)}
@@ -67,7 +67,7 @@ export default function Balances({ s, open }: { s: Store; open: (d: Draft, hint?
 						)}
 					</div>
 					{gap !== 0 && actual > 0 && <p className="text-xs text-muted-foreground">Selisihnya muncul paling atas di Hari Ini dan Riwayat sampai kamu catat transaksinya. {gap < 0 && "Sementara itu Uang Harian sudah dikurangi, supaya limit hari ini jujur."}</p>}
-					<button className={`${primary} w-full`} disabled={!actual} onClick={() => { if (gap === 0) s.match(adjusting); else s.adjust(adjusting, actual); setAdjusting(null); }}>Simpan</button>
+					<button className={`${primary} w-full`} disabled={!actual} onClick={() => { s.check(adjusting, actual); setAdjusting(null); }}>Simpan</button>
 				</Sheet>
 			)}
 		</>

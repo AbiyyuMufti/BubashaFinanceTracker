@@ -109,7 +109,7 @@ export default function Today({ s, open, goTo }: { s: Store; open: (d: Draft, hi
 			/>
 
 			{isToday && s.gaps.map((g) => (
-				<GapCard key={g.id} e={g} s={s} explain={() => open(s.draft({ kind: g.kind, amount: g.amount, account: g.account }), `Selisih ${s.account(g.account)} ${idr(g.amount)}. Pilih kategorinya. Kalau ternyata beberapa transaksi, ubah jumlahnya; sisanya tetap menunggu.`)} />
+				<GapCard key={g.id} e={g} s={s} explain={() => open(s.draft({ kind: g.kind, amount: g.amount, account: g.account, date: g.date, month: g.month, beforeCheck: true }), `Selisih ${s.account(g.account)} ${idr(g.amount)}. Pilih kategorinya, dan mundurkan tanggalnya kalau ingat kapan. Kalau ternyata beberapa transaksi, ubah jumlahnya; sisanya tetap menunggu.`)} />
 			))}
 
 			{!lastDay || !isToday ? (

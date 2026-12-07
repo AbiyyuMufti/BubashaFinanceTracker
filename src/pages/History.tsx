@@ -56,7 +56,7 @@ const inKind = (e: Record_) => kind === "all" || (kind === "income" ? e.kind ===
 			{month === TODAY.slice(0, 7) && <AccountsCard s={s} />}
 
 			{month === TODAY.slice(0, 7) && s.gaps.map((g) => (
-				<GapCard key={g.id} e={g} s={s} explain={() => open(s.draft({ kind: g.kind, amount: g.amount, account: g.account }), `Selisih ${s.account(g.account)} ${idr(g.amount)}. Pilih kategorinya. Kalau ternyata beberapa transaksi, ubah jumlahnya; sisanya tetap menunggu.`)} />
+				<GapCard key={g.id} e={g} s={s} explain={() => open(s.draft({ kind: g.kind, amount: g.amount, account: g.account, date: g.date, month: g.month, beforeCheck: true }), `Selisih ${s.account(g.account)} ${idr(g.amount)}. Pilih kategorinya, dan mundurkan tanggalnya kalau ingat kapan. Kalau ternyata beberapa transaksi, ubah jumlahnya; sisanya tetap menunggu.`)} />
 			))}
 
 			<div className="flex items-center gap-1.5 overflow-x-auto">
@@ -72,7 +72,7 @@ const inKind = (e: Record_) => kind === "all" || (kind === "income" ? e.kind ===
 				const out = list.filter((e) => e.kind === "expense" && !e.personal && s.category(e.item)?.type !== "fixed").reduce((t, e) => t + e.amount, 0);
 				return (
 					<section key={date} className="fade-in flex gap-3 rounded-[14px] bg-card px-3 py-2.5 shadow-[0_1px_2px_rgb(15_23_42/0.06)]">
-						<div className={`w-12 shrink-0 border-r border-border pr-2.5 text-center ${d.getDay() === 0 ? "text-destructive" : ""}`}>
+						<div className="w-12 shrink-0 border-r border-border pr-2.5 text-center">
 							<div className="text-[10px] font-extrabold tracking-[.06em] text-muted-foreground uppercase">{d.toLocaleDateString("id-ID", { weekday: "short" })}</div>
 							<div className="text-[28px] leading-tight font-extrabold">{d.getDate()}</div>
 							{!date.startsWith(month) && <div className="text-[10px] font-bold text-muted-foreground">{d.toLocaleDateString("id-ID", { month: "short" })}</div>}

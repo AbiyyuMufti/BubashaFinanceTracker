@@ -129,7 +129,7 @@ export type Database = {
           note: string
           personal: boolean
           to_account_id: string | null
-          unexplained: boolean
+          before_check: boolean
         }
         ComputedFields: never
         Insert: {
@@ -147,7 +147,7 @@ export type Database = {
           note?: string
           personal?: boolean
           to_account_id?: string | null
-          unexplained?: boolean
+          before_check?: boolean
         }
         Update: {
           account_id?: string | null
@@ -164,7 +164,7 @@ export type Database = {
           note?: string
           personal?: boolean
           to_account_id?: string | null
-          unexplained?: boolean
+          before_check?: boolean
         }
         Relationships: [
           {
@@ -389,15 +389,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      adjust_balance: {
-        Args: {
-          p_account: string
-          p_actual: number
-          p_date: string
-          p_gap: number
-        }
-        Returns: undefined
-      }
+      keep_alive: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_household: { Args: Record<PropertyKey, never>; Returns: string }
       my_member: { Args: Record<PropertyKey, never>; Returns: string }
     }

@@ -2,7 +2,7 @@
 // calculates from that copy with src/lib/budget.ts. Every change is written to Supabase, then everything is read again.
 // This is the one place that touches storage. Design and limits: docs/DATABASE.md part 3.
 import { useCallback, useState } from "react";
-import { addMonths, balance, checkGap, fillPlan, fixedLines, planExpired, type Book, type Entry, type Item, type PlanLine, type PlanRow } from "./budget";
+import { addMonths, balance, fillPlan, fixedLines, openGaps, planExpired, type Book, type Check, type Entry, type Item, type PlanLine, type PlanRow } from "./budget";
 import { iso } from "./finance";
 import { sample } from "./sample";
 import { supabase } from "./supabase";
@@ -28,7 +28,7 @@ export type State = {
 	accounts: Account[];
 	plan: PlanLine[];
 	entries: Record_[];
-	checks: Record<string, { actual: number; date: string }>;
+	checks: Record<string, Check>; // the newest balance check per account
 	who: Person;
 	names: Record<Person, string>;
 	scenarios: Scenario[];
@@ -68,7 +68,7 @@ async function fetchAll(): Promise<State> {
 		supabase.from("accounts").select("*").eq("archived", false).order("name").then(ok),
 		supabase.from("items").select("*").order("sort_order").then(ok),
 		supabase.from("plan_lines").select("*").then(ok),
-		supabase.from("balance_checks").select("account_id, date, actual_balance").order("date").order("created_at").then(ok),
+		supabase.from("balance_checks").select("account_id, date, actual_balance, created_at").order("created_at").then(ok),
 		supabase.from("scenarios").select("*").then(ok),
 		allEntries(),
 	]);
@@ -83,11 +83,11 @@ async function fetchAll(): Promise<State> {
 		accounts: accounts.map((a) => ({ id: a.id, name: a.name, starting: a.starting_balance, owner: role(a.owner_id), savings: a.is_savings || undefined })),
 		plan: plan.map((p) => ({ month: p.month, item: p.item_id, planned: p.planned, completed: !!p.completed_at || undefined, surplusTo: p.released ? "daily" : undefined, reserveIn: p.reserve_account_id ?? undefined })),
 		// sorted oldest first, so the newest check per account wins
-		checks: Object.fromEntries(checks.map((c) => [c.account_id, { actual: c.actual_balance, date: c.date }])),
+		checks: Object.fromEntries(checks.map((c) => [c.account_id, { account: c.account_id, actual: c.actual_balance, date: c.date, at: c.created_at }])),
 		scenarios: scenarios.map((x) => ({ id: x.id, name: x.name, rows: x.rows as PlanRow[], daily: x.daily ?? undefined })),
 		entries: entries.map((e) => ({
 			id: e.id, date: e.date, month: e.budget_month, kind: e.kind as Entry["kind"], amount: e.amount, account: e.account_id, toAccount: e.to_account_id ?? undefined,
-			item: e.item_id ?? undefined, addToDaily: e.add_to_daily || undefined, personal: e.personal || undefined, unexplained: e.unexplained || undefined, note: e.note, who: role(e.member_id),
+			item: e.item_id ?? undefined, addToDaily: e.add_to_daily || undefined, personal: e.personal || undefined, beforeCheck: e.before_check || undefined, recorded: e.created_at, note: e.note, who: role(e.member_id),
 		})),
 	};
 }
@@ -141,20 +141,25 @@ export function useStore() {
 		return load();
 	};
 
+	// open balance gaps are worked out from the entries (budget.ts openGaps) and then count like entries everywhere
+	const owner = (account: string | null) => state.accounts.find((a) => a.id === account)?.owner ?? state.who;
+	const gaps: Record_[] = openGaps(state.entries, Object.fromEntries(state.accounts.map((a) => [a.id, a.starting])), Object.values(state.checks)).map((g) => ({ ...g, id: `gap-${g.account}`, note: "Selisih saldo", who: owner(g.account) }));
+	const entries = [...gaps, ...state.entries];
 	const nextMonth = addMonths(TODAY.slice(0, 7), 1);
-	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries: state.entries };
+	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries };
 	const firstShown = [state.firstMonth, ...state.entries.map((e) => e.month)].sort()[0];
 	const months: string[] = [];
 	for (let m = firstShown; m <= nextMonth; m = addMonths(m, 1)) months.push(m);
 	const memberOf = (p: Person) => state.members?.[p];
 	const entryRow = (e: Record_) => ({
 		date: e.date, budget_month: e.month, kind: e.kind, amount: e.amount, account_id: e.account, to_account_id: e.kind === "transfer" ? (e.toAccount ?? null) : null,
-		item_id: e.item ?? null, add_to_daily: !!e.addToDaily, personal: !!e.personal, unexplained: !!e.unexplained, note: e.note, member_id: memberOf(e.who),
+		item_id: e.item ?? null, add_to_daily: !!e.addToDaily, personal: !!e.personal, before_check: !!e.beforeCheck, note: e.note, member_id: memberOf(e.who),
 	});
 	const fallback = state.categories.find((c) => c.name === "Lain-lain")?.id;
 
 	return {
 		...state,
+		entries,
 		ready,
 		error,
 		clearError: () => setError(""),
@@ -180,21 +185,18 @@ export function useStore() {
 		reservedIn: (a: Account) => fixedLines(book, TODAY.slice(0, 7), TODAY).filter((l) => l.account === a.id).reduce((s, l) => s + l.remaining, 0),
 		category: (id?: string) => state.categories.find((c) => c.id === id),
 		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? "Uang Pribadi",
-		gaps: state.entries.filter((e) => e.unexplained),
-		balanceOf: (a: Account) => balance(state.entries, a.id, a.starting),
+		gaps,
+		balanceOf: (a: Account) => balance(entries, a.id, a.starting),
 
-		// a new entry first uses up an open balance gap of its account; the database does that (trigger consume_gap)
 		saveEntry: ({ isNew, ...e }: Draft) => write(() => (isNew ? supabase.from("entries").insert(entryRow(e)) : supabase.from("entries").update(entryRow(e)).eq("id", e.id))),
 		removeEntry: (id: string) => write(() => supabase.from("entries").delete().eq("id", id)),
-		// Sesuai: the bank shows what the app shows
-		match: (a: Account) => write(() => supabase.from("balance_checks").insert({ account_id: a.id, date: TODAY, actual_balance: balance(state.entries, a.id, a.starting) })),
-		// Sesuaikan: the bank's balance wins; the difference waits as one open gap until entries explain it (all or nothing, in the database)
-		adjust: (a: Account, actual: number) =>
-			write(() => supabase.rpc("adjust_balance", { p_account: a.id, p_date: TODAY, p_actual: actual, p_gap: checkGap(state.entries, a.id, a.starting, actual) })),
-		// nobody remembers what it was: keep it as Lain-lain (a found surplus stays outside Uang Harian)
+		// Sesuai / Sesuaikan: only the bank's balance is saved; the gap follows from it (openGaps)
+		check: (a: Account, actual: number) => write(() => supabase.from("balance_checks").insert({ account_id: a.id, date: TODAY, actual_balance: actual })),
+		// nobody remembers what it was: record it as Lain-lain on the check's day (a found surplus stays outside Uang Harian)
 		settleGap: (id: string) => {
-			const gap = state.entries.find((e) => e.id === id);
-			return write(() => supabase.from("entries").update({ unexplained: false, item_id: gap?.kind === "expense" ? (fallback ?? null) : null, note: "Selisih saldo (lain-lain)" }).eq("id", id));
+			const gap = gaps.find((e) => e.id === id);
+			if (!gap) return Promise.resolve(false);
+			return write(() => supabase.from("entries").insert(entryRow({ ...gap, item: gap.kind === "expense" ? fallback : undefined, note: "Selisih saldo (lain-lain)", who: state.who, unexplained: undefined, beforeCheck: true })));
 		},
 		// editing a month that is still a preview first gives it its own copy of the plan
 		setLine: (month: string, item: string, change: Partial<PlanLine> | null) =>
