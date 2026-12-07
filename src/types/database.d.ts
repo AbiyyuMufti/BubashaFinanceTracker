@@ -118,6 +118,7 @@ export type Database = {
           account_id: string | null
           add_to_daily: boolean
           amount: number
+          before_check: boolean
           budget_month: string
           created_at: string
           date: string
@@ -129,13 +130,13 @@ export type Database = {
           note: string
           personal: boolean
           to_account_id: string | null
-          before_check: boolean
         }
         ComputedFields: never
         Insert: {
           account_id?: string | null
           add_to_daily?: boolean
           amount: number
+          before_check?: boolean
           budget_month: string
           created_at?: string
           date: string
@@ -147,12 +148,12 @@ export type Database = {
           note?: string
           personal?: boolean
           to_account_id?: string | null
-          before_check?: boolean
         }
         Update: {
           account_id?: string | null
           add_to_daily?: boolean
           amount?: number
+          before_check?: boolean
           budget_month?: string
           created_at?: string
           date?: string
@@ -164,7 +165,6 @@ export type Database = {
           note?: string
           personal?: boolean
           to_account_id?: string | null
-          before_check?: boolean
         }
         Relationships: [
           {
