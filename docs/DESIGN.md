@@ -58,4 +58,4 @@ Hand-drawn SVG, no chart library. One donut (spending by group); tapping selects
 
 ## Navigation
 
-Five tabs: Hari Ini, Rencana, Riwayat, Saldo, Ringkasan. Pengaturan is the gear icon. Screen contents: `docs/REQUIREMENTS.md` section 2.
+Five tabs: Hari Ini, Rencana, Riwayat, Aset (was Saldo until 1.1), Ringkasan. Rencana › Dana Tahunan is a page inside Rencana (card at the bottom), not a tab; Aset has a switch Rekening | Tabungan | Emas. Pengaturan is the gear icon. Screen contents: `docs/REQUIREMENTS.md` section 2.

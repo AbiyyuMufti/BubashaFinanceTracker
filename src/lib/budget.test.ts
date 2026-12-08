@@ -243,6 +243,10 @@ describe("Dana Tahunan", () => {
 	it("in the bill's month nothing more is set aside", () => {
 		expect(fundLines(withFund([]), "2027-03", "2027-03-01")[0]).toMatchObject({ planned: 0, due: true, done: true });
 	});
+	it("gold moved into a fund from savings counts toward its target", () => {
+		const b = { ...withFund([]), lots: [{ id: "g", date: "2026-11-01", grams: 1, cost: 1_500_000, fund: "pajak" }] };
+		expect(fundLines(b, DEC, "2026-12-01")[0].planned).toBe(250_000);
+	});
 	it("a fund without a date sets aside its fixed amount", () => {
 		const umroh: Fund = { id: "umroh", name: "Umroh", target: 0, monthly: 250_000, starting: 0 };
 		expect(fundLines(withFund([], [umroh]), DEC, "2026-12-01")[0].planned).toBe(250_000);

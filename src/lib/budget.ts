@@ -29,6 +29,7 @@ export type Book = {
 	funds?: Fund[];
 	savings?: string[]; // savings account ids
 	gold?: string; // the gold account: buying gold is a transfer into it
+	lots?: GoldLot[];
 };
 
 const utc = (date: string) => new Date(date + "T00:00:00Z");
@@ -76,8 +77,14 @@ const monthsBetween = (from: string, to: string) => (+to.slice(0, 4) - +from.sli
 const setAside = (e: Entry, fund: string) => e.fund === fund && e.kind === "transfer";
 const billOf = (e: Entry, fund: string) => e.fund === fund && e.kind === "expense";
 
-// cash gathered in a fund from its entries up to (not including) a month; a bill takes what is there, never below zero
+// what a fund has gathered before a month, at cost: money set aside (a bill takes what is there, never below zero),
+// plus gold moved into it from savings and still held
 export function fundCollected(b: Book, f: Fund, before = "9999-12") {
+	const gold = (b.lots ?? []).filter((l) => l.fund === f.id && !l.setAside && l.date.slice(0, 7) < before && !(l.soldOn && l.soldOn.slice(0, 7) < before)).reduce((s, l) => s + l.cost, 0);
+	return gold + fundCash(b, f, before);
+}
+
+function fundCash(b: Book, f: Fund, before: string) {
 	const es = b.entries.filter((e) => e.fund === f.id && e.month < before && e.kind !== "income");
 	// on one day, money set aside counts before the bill it covers
 	es.sort((x, y) => x.date.localeCompare(y.date) || (setAside(x, f.id) ? -1 : 1) - (setAside(y, f.id) ? -1 : 1));
@@ -254,7 +261,8 @@ export function simulate(b: Book, today: string, amount: number) {
 }
 
 // Gold: each purchase is a lot; it is worth grams × today's sell-back price
-export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; soldOn?: string; soldFor?: number };
+// setAside: bought with spending money for a fund, so its cost is already in that fund's set-asides
+export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; setAside?: boolean; soldOn?: string; soldFor?: number };
 export const heldLots = (lots: GoldLot[], on = "9999-12-31") => lots.filter((l) => l.date <= on && !(l.soldOn && l.soldOn <= on));
 
 // total assets at each month's end: every account but gold, plus gold at what it cost (its value on a past day is not known)

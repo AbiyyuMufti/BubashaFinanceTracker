@@ -75,8 +75,9 @@ async function fetchAll(): Promise<State> {
 		supabase.from("balance_checks").select("account_id, date, actual_balance, created_at").order("created_at").then(ok),
 		supabase.from("scenarios").select("*").then(ok),
 		allEntries(),
-		supabase.from("funds").select("*").eq("archived", false).order("created_at").then(ok),
-		supabase.from("gold_lots").select("*").order("bought_on").then(ok),
+		// shortcut: until the 1.1 tables exist in the database, the app runs without funds and gold; drop the fallback once migrated
+		supabase.from("funds").select("*").eq("archived", false).order("created_at").then((r) => r.data ?? []),
+		supabase.from("gold_lots").select("*").order("bought_on").then((r) => r.data ?? []),
 	]);
 	const accounts = allAccounts.filter((a) => !a.is_gold);
 	const role = (memberId: string) => ROLE[members.find((m) => m.id === memberId)?.role ?? ""] ?? "Suami";
@@ -92,7 +93,7 @@ async function fetchAll(): Promise<State> {
 		// sorted oldest first, so the newest check per account wins
 		goldAccount: allAccounts.find((a) => a.is_gold)?.id,
 		funds: funds.map((x) => ({ id: x.id, name: x.name, target: x.target, due: x.due_date ?? undefined, monthly: x.monthly ?? undefined, starting: x.starting })),
-		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, fund: l.fund_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
+		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, fund: l.fund_id ?? undefined, setAside: !!entries.find((e) => e.id === l.buy_entry_id)?.fund_id || undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
 		checks: Object.fromEntries(checks.map((c) => [c.account_id, { account: c.account_id, actual: c.actual_balance, date: c.date, at: c.created_at }])),
 		scenarios: scenarios.map((x) => ({ id: x.id, name: x.name, rows: x.rows as PlanRow[], daily: x.daily ?? undefined })),
 		entries: entries.map((e) => ({
@@ -161,7 +162,7 @@ export function useStore() {
 	const entries = [...gaps, ...state.entries];
 	const nextMonth = addMonths(TODAY.slice(0, 7), 1);
 	const savings = state.accounts.filter((a) => a.savings).map((a) => a.id);
-	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount };
+	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount, lots: state.gold };
 	const firstShown = [state.firstMonth, ...state.entries.map((e) => e.month)].sort()[0];
 	const months: string[] = [];
 	for (let m = firstShown; m <= nextMonth; m = addMonths(m, 1)) months.push(m);
@@ -171,6 +172,8 @@ export function useStore() {
 		item_id: e.item ?? null, fund_id: e.fund ?? null, add_to_daily: !!e.addToDaily, personal: !!e.personal, before_check: !!e.beforeCheck, note: e.note, member_id: memberOf(e.who),
 	});
 	const fallback = state.categories.find((c) => c.name === "Lain-lain")?.id;
+	const goldValue = (lots: GoldLot[] = heldLots(state.gold)) => lots.reduce((t, l) => t + (price ? Math.round(l.grams * price.sell) : l.cost), 0);
+	const fundCash = (f: Fund) => fundCollected(book, f) - heldLots(state.gold).filter((l) => l.fund === f.id).reduce((t, l) => t + l.cost, 0);
 
 	return {
 		...state,
@@ -199,15 +202,17 @@ export function useStore() {
 		// money still set aside for fixed items in this account; the rest of the balance is free to spend
 		reservedIn: (a: Account) => fixedLines(book, TODAY.slice(0, 7), TODAY).filter((l) => l.account === a.id).reduce((s, l) => s + l.remaining, 0),
 		category: (id?: string) => state.categories.find((c) => c.id === id),
-		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? "Uang Pribadi",
+		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? (id && id === state.goldAccount ? "Emas" : "Uang Pribadi"),
 		gaps,
 		balanceOf: (a: Account) => balance(entries, a.id, a.starting),
 		price,
 		// gold still held, valued at today's sell-back price (at cost while no price is known)
-		goldValue: (lots: GoldLot[] = heldLots(state.gold)) => lots.reduce((t, l) => t + (price ? Math.round(l.grams * price.sell) : l.cost), 0),
+		goldValue,
 		fund: (id?: string) => state.funds.find((x) => x.id === id),
 		// cash gathered in a fund, and the part of it now held as gold
-		fundCash: (f: Fund) => fundCollected(book, f) - heldLots(state.gold).filter((l) => l.fund === f.id).reduce((t, l) => t + l.cost, 0),
+		fundCash: (f: Fund) => fundCash(f),
+		// what a fund holds now: its cash plus its gold at today's price
+		fundWorth: (f: Fund) => fundCash(f) + goldValue(heldLots(state.gold).filter((l) => l.fund === f.id)),
 		saveFund: (x: Partial<Fund> & { id?: string }) => {
 			const row = { ...(x.name !== undefined && { name: x.name }), ...(x.target !== undefined && { target: x.target }), ...("due" in x && { due_date: x.due ?? null }), ...("monthly" in x && { monthly: x.monthly ?? null }), ...(x.starting !== undefined && { starting: x.starting }) };
 			return write(() => (x.id ? supabase.from("funds").update(row).eq("id", x.id) : supabase.from("funds").insert({ name: x.name ?? "", ...row })));
@@ -217,7 +222,6 @@ export function useStore() {
 		buyGold: (g: { date: string; grams: number; cost: number; account: string; fund?: string }) =>
 			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: g.account, p_fund: g.fund ?? null, p_set_aside: !!g.fund && !savings.includes(g.account) })),
 		sellGold: (lot: string, date: string, amount: number, account: string) => write(() => supabase.rpc("sell_gold", { p_lot: lot, p_date: date, p_amount: amount, p_account: account })),
-		removeGold: (lot: GoldLot) => write(() => supabase.from("gold_lots").delete().eq("id", lot.id)),
 
 		// topUp: the part of a fund's bill the fund cannot cover, moved in from spending money first
 		saveEntry: ({ isNew, ...e }: Draft, topUp?: { from: string; amount: number }) =>

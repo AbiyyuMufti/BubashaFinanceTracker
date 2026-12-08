@@ -93,11 +93,11 @@ export function sample(): State {
 		scenarios: [],
 		// Dana Tahunan: a tax due in March with part gathered, and Umroh without a date; one gold lot for the tax
 		funds: [
-			{ id: "pajak", name: "Pajak Kendaraan", target: 3_000_000, due: "2027-03-25", starting: 1_500_000 },
+			{ id: "pajak", name: "Pajak Kendaraan", target: 3_000_000, due: "2027-03-25", starting: 750_000 },
 			{ id: "umroh", name: "Umroh", target: 0, monthly: 250_000, starting: 1_500_000 },
 		],
 		gold: [
-			{ id: "g1", date: "2026-03-12", grams: 3, cost: 3_750_000, fund: "pajak" },
+			{ id: "g1", date: "2026-03-12", grams: 0.6, cost: 750_000, fund: "pajak" },
 			{ id: "g2", date: "2026-10-01", grams: 2, cost: 2_650_000 },
 		],
 		goldAccount: "emas",

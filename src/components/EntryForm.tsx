@@ -23,7 +23,13 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 	const [monthTouched, setMonthTouched] = useState(!start.isNew || start.month !== start.date.slice(0, 7));
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [busy, setBusy] = useState(false); // a save is on its way; the form stays open (and keeps what was typed) if it fails
-	const fromSavings = d.kind === "expense" && !!s.accounts.find((a) => a.id === d.account)?.savings;
+	const [cover, setCover] = useState<string | null>(null); // a fund's shortfall: a spending account to top up from, or "free" savings
+	const isSavings = (id?: string | null) => !!s.accounts.find((a) => a.id === id)?.savings;
+	const fromSavings = d.kind === "expense" && isSavings(d.account);
+	const fund = s.fund(d.fund);
+	// a new bill bigger than the fund's cash: someone has to say where the rest comes from
+	const short = fund && d.kind === "expense" && d.isNew ? d.amount - s.fundCash(fund) : 0;
+	const spendAccounts = s.accounts.filter((a) => !a.savings);
 
 	// income from a source paid late belongs to next month unless the month was chosen by hand
 	const put = (change: Partial<Draft>) => {
@@ -37,7 +43,8 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 	const fromSource = s.category(d.item)?.type === "income";
 	const ready =
 		d.amount > 0 && !!d.date &&
-		(d.kind !== "expense" || !!d.item) &&
+		(d.kind !== "expense" || !!d.item || !!d.fund) &&
+		(short <= 0 || !!cover) &&
 		(d.kind !== "transfer" || (!!d.account && !!d.toAccount && d.account !== d.toAccount));
 	// a payment on a fixed item: show what is left of its plan, and warn before it goes over
 	const line = d.kind !== "income" ? fixedLines(s.book, d.month, TODAY).find((l) => l.item === d.item) : undefined;
@@ -55,7 +62,7 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 					e.preventDefault();
 					if (!ready || busy) return;
 					setBusy(true);
-					const ok = await s.saveEntry(d);
+					const ok = await s.saveEntry(d, short > 0 && cover && cover !== "free" ? { from: cover, amount: short } : undefined);
 					setBusy(false);
 					if (!ok) return;
 					onClose();
@@ -73,7 +80,7 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 					<div>
 						<label className={label} htmlFor="item">{d.kind === "income" ? "Sumber Pemasukan" : d.kind === "transfer" ? "Biaya Wajib (opsional)" : "Kategori"}</label>
 						<select id="item" className={field} value={d.item ?? ""} onChange={(e) => put({ item: e.target.value || undefined })}>
-							<option value="">{d.kind === "income" ? "Lainnya" : d.kind === "transfer" ? "Tidak ada" : "Pilih kategori…"}</option>
+							<option value="">{d.kind === "income" ? "Lainnya" : d.kind === "transfer" ? "Tidak ada" : d.fund ? "Tidak perlu (dari dana)" : "Pilih kategori…"}</option>
 							<CategoryOptions list={choices} />
 						</select>
 						{line && (
@@ -100,17 +107,43 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 						</select>
 					</div>
 					{fromSavings && (
-						// shortcut: stored as the personal-money mark (same effect: Uang Harian unchanged); sinking funds in 1.1 give it its own meaning
-						<label className="flex items-center gap-2 text-sm">
-							<input type="checkbox" className="size-5" checked={!!d.personal} onChange={(e) => put({ personal: e.target.checked })} /> Dari tabungan (tidak mengurangi Uang Harian)
-						</label>
+						// "free savings" is stored as the personal-money mark: same effect, Uang Harian unchanged
+						<div>
+							<label className={label} htmlFor="from">Dibayar dari</label>
+							<select id="from" className={field} value={d.fund ?? (d.personal ? "free" : "")} onChange={(e) => { setCover(null); put(e.target.value === "free" ? { personal: true, fund: undefined } : { personal: false, fund: e.target.value || undefined }); }}>
+								<option value="">Uang Harian</option>
+								<option value="free">Tabungan bebas (Uang Harian tetap)</option>
+								{s.funds.map((x) => <option key={x.id} value={x.id}>Dana {x.name} ({idr(s.fundCash(x))})</option>)}
+							</select>
+						</div>
+					)}
+					{short > 0 && fund && (
+						<div className="space-y-2 rounded-xl bg-amber-soft px-3 py-2.5 text-sm text-amber-ink">
+							<p className="font-semibold">Dana {fund.name} kurang {idr(short)}. Ambil dari:</p>
+							<select aria-label="Kekurangan diambil dari" className={field} value={cover ?? ""} onChange={(e) => setCover(e.target.value || null)}>
+								<option value="">Pilih…</option>
+								{spendAccounts.map((a) => <option key={a.id} value={a.id}>Uang Harian, dari {a.name}</option>)}
+								<option value="free">Tabungan bebas</option>
+							</select>
+							{s.fundWorth(fund) > s.fundCash(fund) && <p className="text-xs">Emas dana ini belum dihitung; jual dulu di Aset › Emas kalau mau dipakai.</p>}
+							{cover && cover !== "free" && <p className="text-xs">Dicatat juga pindah buku {idr(short)} ke {s.account(d.account)}; Uang Harian {monthName(d.month)} berkurang segitu.</p>}
+						</div>
 					)}
 					{d.kind === "transfer" && (
 						<div>
 							<label className={label} htmlFor="to">Ke rekening</label>
-							<select id="to" className={field} value={d.toAccount ?? ""} onChange={(e) => put({ toAccount: e.target.value || undefined })}>
+							<select id="to" className={field} value={d.toAccount ?? ""} onChange={(e) => put({ toAccount: e.target.value || undefined, fund: isSavings(e.target.value) ? d.fund : undefined })}>
 								<option value="">Pilih rekening…</option>
 								{s.accounts.filter((a) => a.id !== d.account).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+							</select>
+						</div>
+					)}
+					{d.kind === "transfer" && isSavings(d.toAccount) && !isSavings(d.account) && s.funds.length > 0 && (
+						<div>
+							<label className={label} htmlFor="tofund">Untuk Dana Tahunan (opsional)</label>
+							<select id="tofund" className={field} value={d.fund ?? ""} onChange={(e) => put({ fund: e.target.value || undefined })}>
+								<option value="">Tidak ada</option>
+								{s.funds.map((x) => <option key={x.id} value={x.id}>Dana {x.name}</option>)}
 							</select>
 						</div>
 					)}

@@ -182,3 +182,17 @@ Version 1 cannot save offline. A failed save shows an error and keeps what you t
 Saving offline is not needed in version 1.
 
 **Past data:** after the database and sign-in work, Claude imports the spreadsheet history, possibly from August 2026. Still open, decided after checking the imported totals: count carried amounts from August, or show history only and count from January (recommended). Account balances need each account's balance before August, or today's real balance to work back from. Real files and amounts never enter the repo.
+
+## 5. Version 1.1: Dana Tahunan and gold (2026-12-08)
+
+Migration `20261208000001_funds_gold.sql`, additive only (the version 1 app still works on it).
+
+| Table or column | One row is | Notes |
+|---|---|---|
+| `funds` | One Dana Tahunan | `target`, `due_date` (empty = no date), `monthly` (for a fund without a date), `starting` (gathered before the app), `archived` |
+| `entries.fund_id` | | A transfer with a fund is a set-aside; an expense with a fund is its bill. Never on income |
+| `accounts.is_gold` | | One hidden "Emas" account per household, created by the migration (owner: husband, savings). The app keeps it out of account lists |
+| `gold_lots` | One gold purchase | `grams`, `cost`, optional `fund_id`, `buy_entry_id` (deleting that transfer deletes the lot), `sold_on`/`sold_for`/`sell_entry_id` |
+| `buy_gold(...)`, `sell_gold(...)` | | Save the transfer and the lot in one step. `buy_gold` marks the transfer with the fund only when the money came from a spending account (`p_set_aside`) |
+
+Nothing about funds is stored that can be worked out: set-asides, gathered amounts and gold worth are calculated in `src/lib/budget.ts` (`fundLines`, `fundCollected`, `assetTrend`). The gold price is not stored; the phone keeps the last one for 2 hours (`src/lib/gold.ts`).

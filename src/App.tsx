@@ -21,7 +21,7 @@ const TABS = [
 	["today", "Hari Ini", HouseIcon],
 	["plan", "Rencana", ListChecksIcon],
 	["history", "Riwayat", ClockCounterClockwiseIcon],
-	["balances", "Saldo", WalletIcon],
+	["balances", "Aset", WalletIcon],
 	["summary", "Ringkasan", ChartLineUpIcon],
 ] as const;
 export type Tab = (typeof TABS)[number][0] | "settings" | "categories";
@@ -81,7 +81,7 @@ export default function App() {
 		// the book here is from before the save: swap the old copy of this entry for the saved one
 		const old = s.entries.find((e) => e.id === d.id && e.month === d.month && e.item === d.item);
 		const paid = line ? line.paid - (old?.amount ?? 0) + d.amount : 0;
-		if (d.kind !== "income" && line && !isDone({ ...line, paid })) setAskPaid({ item: line.item, month: d.month });
+		if (d.kind !== "income" && !d.fund && line && !isDone({ ...line, paid })) setAskPaid({ item: line.item, month: d.month });
 	};
 
 	return (

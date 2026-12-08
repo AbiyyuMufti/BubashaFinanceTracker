@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Bar, button, caps, card, field, label, num, Pass, primary, SavedMoney, Sheet, shortMonth, StatusDot, Stepper } from "../components/bits";
-import { addMonths, fixedLines, fixedTotals, isDone, monthSummary } from "../lib/budget";
+import { addMonths, fixedLines, fixedTotals, fundLines, isDone, monthSummary } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Category, type Draft, type Store } from "../lib/store";
+import Funds from "./Funds";
 
 const head = `flex items-center gap-3 border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`;
 const row = "flex w-full items-center gap-3 border-b border-border py-2.5 text-left last:border-0";
@@ -14,6 +15,7 @@ export default function Plan({ s, open, openCategories }: { s: Store; open: (d: 
 	const [sheet, setSheet] = useState<string | null>(null); // item id
 	const [picker, setPicker] = useState<Category["type"] | null>(null);
 	const [find, setFind] = useState("");
+	const [showFunds, setShowFunds] = useState(false);
 	const i = s.months.indexOf(month);
 	const sum = monthSummary(s.book, month, TODAY);
 	// a future month names the month it carries from, since "bulan ini" would mean that same month
@@ -31,7 +33,13 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 	const locked = (paid: number, completed: boolean) => paid > 0 || completed || month < TODAY.slice(0, 7);
 	const open1 = sheet ? all.find((l) => l.item === sheet) : undefined;
 	const openSource = sheet ? sources.find((c) => c.id === sheet) : undefined;
+	const funds = fundLines(s.book, month, TODAY);
+	const dueNow = s.funds.filter((x) => funds.find((l) => l.fund === x.id)?.due);
+	const savingsAccount = s.accounts.find((a) => a.savings)?.id ?? null;
 	const choices = picker ? s.categories.filter((c) => c.type === picker && !c.archived && !inPlan(c.id) && c.name.toLowerCase().includes(find.toLowerCase())) : [];
+
+	if (showFunds) return <Funds s={s} open={open} month={month} back={() => setShowFunds(false)} />;
+	const line = (name: string, amount: string) => <span className="flex justify-between gap-3"><span>{name}</span><span className="tabular-nums">{amount}</span></span>;
 
 	return (
 		<>
@@ -41,11 +49,13 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 				value={idr(sum.spendingMoney)}
 				negative={sum.spendingMoney < 0}
 				note={
-					<>
-						Pemasukan {idr(sum.income + sum.extra)} − Biaya Wajib {idr(sum.reserved)}
-						{sum.carriedIn !== 0 && ` ${sum.carriedIn > 0 ? `+ Sisa ${future ? prev : "Bulan Lalu"}` : `− Pinjam ${future ? prev : "bulan lalu"}`} ${idr(Math.abs(sum.carriedIn))}`}
-						{future && <span className="block">Perkiraan: sisa {prev} masih bisa berubah sampai akhir {prev}.</span>}
-					</>
+					<span className="mt-1 block space-y-0.5">
+						{line("Pemasukan", num(sum.income + sum.extra))}
+						{line("Biaya Wajib", `− ${num(sum.reserved)}`)}
+						{sum.funds > 0 && line("Dana Tahunan", `− ${num(sum.funds)}`)}
+						{sum.carriedIn !== 0 && line(sum.carriedIn > 0 ? `Sisa ${future ? prev : "bulan lalu"}` : `Pinjam ${future ? prev : "bulan lalu"}`, `${sum.carriedIn > 0 ? "+" : "−"} ${num(Math.abs(sum.carriedIn))}`)}
+						{future && <span className="block pt-1">Perkiraan: sisa {prev} masih bisa berubah sampai akhir {prev}.</span>}
+					</span>
 				}
 				segs={[["Lunas", `${done} / ${all.length}`], ["Hemat", num(hemat.free)], ["Lebih", num(hemat.over - hemat.covered), hemat.over > hemat.covered]]}
 			/>
@@ -116,6 +126,33 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 				})}
 				<button className="w-full border-t border-border py-3 text-center text-xs font-bold" onClick={() => { setFind(""); setPicker("fixed"); }}>+ Tambah Biaya Wajib</button>
 			</section>
+
+			{dueNow.length > 0 && (
+				<section className={card}>
+					<div className={`flex items-center gap-3 border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}><span className="flex-1">Jatuh tempo bulan ini</span><span>Rp</span></div>
+					{dueNow.map((x) => {
+						const paid = funds.find((l) => l.fund === x.id)?.bill ?? 0;
+						return (
+							<button key={x.id} className={row} onClick={() => open(s.draft({ kind: "expense", account: savingsAccount, fund: x.id, amount: x.target, month, note: x.name }))}>
+								{paid ? <span className="grid size-9 shrink-0 place-items-center rounded-full bg-good text-white"><CheckIcon size={18} weight="bold" /></span> : <span className="size-9 shrink-0 rounded-full border-2 border-dashed border-input" />}
+								<span className="min-w-0 flex-1">
+									<span className="block font-semibold">{x.name}</span>
+									<span className="block text-xs text-muted-foreground">{paid ? `Dibayar ${num(paid)} dari dana` : `Bayar dari dana · terkumpul ${num(s.fundWorth(x))}`}</span>
+								</span>
+								<b>{num(x.target)}</b>
+							</button>
+						);
+					})}
+				</section>
+			)}
+
+			<button className={`${card} flex w-full items-center justify-between py-3 text-left`} onClick={() => setShowFunds(true)}>
+				<span>
+					<span className="block font-semibold">Dana Tahunan</span>
+					<span className="block text-xs text-muted-foreground">{s.funds.length ? `${s.funds.length} dana · sisihan ${shortMonth(month)} ${num(funds.reduce((t, l) => t + (l.due ? 0 : l.planned), 0))}` : "Tagihan tahunan, disisihkan tiap bulan"}</span>
+				</span>
+				<CaretRightIcon size={18} weight="bold" />
+			</button>
 
 			{open1 && (
 				<Sheet title={s.category(open1.item)?.name ?? ""} onClose={() => setSheet(null)}>

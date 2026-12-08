@@ -34,7 +34,7 @@
 			{
 				"id": "D02",
 				"title": "Saldo rekening",
-				"steps": "Buka Saldo.",
+				"steps": "Buka Aset.",
 				"expect": "Saldo tiap rekening sama dengan ringkasan Claude (chat 6 Des), ditambah apa pun yang dicatat sesudahnya."
 			},
 			{
@@ -58,7 +58,7 @@
 			{
 				"id": "D06",
 				"title": "Dari tabungan",
-				"steps": "Catat pengeluaran dari BSI Tabungan (524), centang 'Dari tabungan', Simpan. Lihat Uang Harian, lalu hapus transaksinya.",
+				"steps": "Catat pengeluaran dari BSI Tabungan (524), 'Dibayar dari' pilih Tabungan bebas, Simpan. Lihat Uang Harian, lalu hapus transaksinya.",
 				"expect": "Saldo tabungan turun, Uang Harian tidak berubah."
 			},
 			{
@@ -206,6 +206,59 @@
 		]
 	},
 	{
+		"group": "Dana Tahunan",
+		"items": [
+			{
+				"id": "F01",
+				"title": "Ringkasan Uang Harian",
+				"steps": "Buka Rencana.",
+				"expect": "Di bawah angka besar: Pemasukan, Biaya Wajib, Dana Tahunan (kalau ada), Sisa bulan lalu, masing-masing satu baris dengan angka rata kanan."
+			},
+			{
+				"id": "F02",
+				"title": "Tambah dana bertanggal",
+				"steps": "Rencana › Dana Tahunan (paling bawah) › + Tambah Dana Tahunan. Isi nama, jumlah tagihan, tanggal bayar, yang sudah terkumpul. Simpan.",
+				"expect": "Dana muncul dengan sisihan per bulan = yang kurang dibagi sisa bulan sampai bulan bayar. Uang Harian di Rencana turun sebesar sisihan."
+			},
+			{
+				"id": "F03",
+				"title": "Tambah dana tanpa tanggal",
+				"steps": "Tambah dana, hilangkan centang 'Ada tanggal bayar', isi per bulan (mis. Umroh).",
+				"expect": "Sisihannya tetap per bulan, tertulis 'tanpa tanggal'."
+			},
+			{
+				"id": "F04",
+				"title": "Sisihkan",
+				"steps": "Ketuk satu dana › Sisihkan.",
+				"expect": "Form Pindah Buku sudah terisi: jumlah sisihan, ke BSI Tabungan, Untuk Dana itu. Setelah Simpan, dana itu dapat centang dan terkumpulnya naik. Uang Harian tidak turun lagi."
+			},
+			{
+				"id": "F05",
+				"title": "Jatuh tempo bulan ini",
+				"steps": "Ubah tanggal bayar satu dana ke bulan ini.",
+				"expect": "Di Rencana, di bawah Biaya Wajib, muncul grup 'Jatuh tempo bulan ini' dengan dana itu. Kembalikan tanggalnya."
+			},
+			{
+				"id": "F06",
+				"title": "Bayar tagihan dari dana",
+				"steps": "Ketuk dana di 'Jatuh tempo bulan ini' (atau dana › Bayar tagihan). Isi jumlah yang tidak lebih dari terkumpul, Simpan.",
+				"expect": "Form terisi: Rekening BSI Tabungan, Dibayar dari Dana itu. Uang Harian dan limit hari ini tidak berubah. Tidak muncul 'Sudah lunas?'. Tanggal bayar dana maju satu tahun, targetnya = jumlah tadi. Hapus transaksinya dan kembalikan tanggal setelah cek."
+			},
+			{
+				"id": "F07",
+				"title": "Dana kurang",
+				"steps": "Bayar tagihan lebih besar dari terkumpul.",
+				"expect": "Muncul 'Dana … kurang X. Ambil dari:'. Simpan baru bisa setelah memilih. Uang Harian dari rekening: tercatat juga Pindah Buku X dan Uang Harian turun X. Tabungan bebas: Uang Harian tetap."
+			},
+			{
+				"id": "F08",
+				"title": "Ubah dan hapus dana",
+				"steps": "Ketuk dana, ubah targetnya, Simpan perubahan. Lalu Hapus dana (ketuk dua kali).",
+				"expect": "Sisihan per bulan ikut berubah. Dana yang dihapus hilang dari daftar; transaksinya tetap ada di Riwayat."
+			}
+		]
+	},
+	{
 		"group": "Riwayat",
 		"items": [
 			{
@@ -241,12 +294,12 @@
 		]
 	},
 	{
-		"group": "Saldo",
+		"group": "Aset",
 		"items": [
 			{
 				"id": "S01",
 				"title": "Sesuai",
-				"steps": "Buka Saldo, ketuk Sesuai di satu rekening.",
+				"steps": "Buka Aset, ketuk Sesuai di satu rekening.",
 				"expect": "Tanda 'Catatan sesuai hari ini'."
 			},
 			{
@@ -272,6 +325,53 @@
 				"title": "Catat dari kartu selisih",
 				"steps": "Di kartu selisih ketuk Catat.",
 				"expect": "Tanggal terisi tanggal cek saldo. Setelah disimpan, selisih berkurang sebesar jumlahnya; kalau pas, kartunya hilang."
+			},
+			{
+				"id": "S06",
+				"title": "Total Aset",
+				"steps": "Buka Aset.",
+				"expect": "Angka besar Total Aset = semua rekening + emas. Mulai Januari ada garis tren dan selisih dari bulan lalu."
+			},
+			{
+				"id": "S07",
+				"title": "Tabungan",
+				"steps": "Aset › Tabungan.",
+				"expect": "Satu kartu per Dana Tahunan (terkumpul, target, per bulan, sisa bulan). Di bawah: saldo BSI Tabungan, berapa untuk dana dan berapa tabungan bebas."
+			}
+		]
+	},
+	{
+		"group": "Emas",
+		"items": [
+			{
+				"id": "E01",
+				"title": "Harga emas",
+				"steps": "Aset › Emas.",
+				"expect": "Harga beli BSI dan jual kembali per gram, dengan tanggalnya. Kalau tidak bisa diambil: pesan kuning, nilai dihitung dari harga beli."
+			},
+			{
+				"id": "E02",
+				"title": "Beli emas dari tabungan",
+				"steps": "Aset › Emas › + Beli emas. Isi gram dan harga total, dari BSI Tabungan, Untuk Tabungan bebas. Simpan.",
+				"expect": "Teks hijau 'Uang Harian tidak berubah'. Emas muncul di grup Bebas dengan untung/rugi. Total Aset ikut naik turun dengan harga. Di Riwayat ada Pindah Buku 'Beli emas'."
+			},
+			{
+				"id": "E03",
+				"title": "Beli emas dengan uang harian",
+				"steps": "Beli emas dari HSBC (atau rekening harian lain), Untuk Tabungan bebas.",
+				"expect": "Teks kuning: Uang Harian turun sebesar harganya (ditabung, bukan belanja). Cek Uang Harian di Rencana turun."
+			},
+			{
+				"id": "E04",
+				"title": "Emas untuk dana",
+				"steps": "Beli emas Untuk satu Dana Tahunan.",
+				"expect": "Di Aset › Tabungan, kartu dana itu menunjukkan tunai dan emas (gram, nilai). Terkumpulnya ikut naik."
+			},
+			{
+				"id": "E05",
+				"title": "Jual dan hapus emas",
+				"steps": "Ketuk satu baris emas › Jual. Lalu hapus transaksi 'Beli emas' yang lain di Riwayat.",
+				"expect": "Emas yang dijual hilang dari daftar, uangnya masuk ke rekening pilihan. Emas yang transaksi belinya dihapus ikut hilang."
 			}
 		]
 	},
