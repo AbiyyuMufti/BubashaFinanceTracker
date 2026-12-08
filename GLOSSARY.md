@@ -65,8 +65,15 @@ The app's screens are in Indonesian; code and documents use the English term. La
 | Last checked | Terakhir dicocokkan | When the last balance check was |
 | Paid in full? | Sudah lunas bulan ini? | Asked after paying a fixed item; yes marks it Selesai |
 | Show all | Lihat semua | Opens the full list |
+| Sinking fund | Dana Tahunan | Money gathered month by month for a later bill (Pajak Kendaraan, Kontrakan), or without a date (Umroh) |
+| Set-aside | Sisihan | A fund's amount for one month: what is still missing ÷ months until the bill; moved to savings with Pindah Buku |
+| Due this month | Jatuh tempo bulan ini | A fund whose bill falls in the month shown; listed under Biaya Wajib as a reminder |
+| Paid from | Dibayar dari | On an expense from savings: Uang Harian, Tabungan bebas, or a fund |
+| Free savings | Tabungan bebas | Savings not gathered for any fund |
+| Assets | Aset | Accounts plus gold at today's sell-back price |
+| Gold | Emas | Gold bought; worth grams × BSI's sell-back price (jual kembali) |
 | Load more | Muat lagi | Shows the next 20 entries in Riwayat |
 
 ## Screens
 
-Hari Ini (today), Rencana (plan), Riwayat (history), Saldo (balances), Ringkasan (summary), Pengaturan (settings, behind the gear icon).
+Hari Ini (today), Rencana (plan), Riwayat (history), Aset (assets; was Saldo), Ringkasan (summary), Pengaturan (settings, behind the gear icon).
