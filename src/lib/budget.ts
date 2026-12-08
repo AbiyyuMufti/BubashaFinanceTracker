@@ -54,6 +54,9 @@ export function fixedLines(b: Book, month: string, today: string) {
 	});
 }
 
+// a fixed item is done when marked so, or paid exactly its plan; paid over plan stays open until marked
+export const isDone = (l: { paid: number; planned: number; completed: boolean }) => l.completed || (l.planned > 0 && l.paid === l.planned);
+
 // Hemat first covers items that went Lebih; only what is left is free to save or move into Uang Harian
 export function fixedTotals(lines: ReturnType<typeof fixedLines>) {
 	const hemat = lines.reduce((s, l) => s + l.hemat, 0);

@@ -1,6 +1,7 @@
 // Shared building blocks. Every page composes these; see docs/DESIGN.md before adding a new one.
 import { useRef, useState, type ReactNode } from "react";
 import { ArrowsLeftRightIcon, BasketIcon, CaretLeftIcon, CaretRightIcon, CarIcon, CheckIcon, CoffeeIcon, ExclamationMarkIcon, HouseLineIcon, LightningIcon, MoneyIcon, PiggyBankIcon, QuestionIcon, UserIcon, XIcon } from "@phosphor-icons/react";
+import { isDone } from "../lib/budget";
 import { idr } from "../lib/finance";
 import { PEOPLE, TODAY, type Person, type Record_, type Store } from "../lib/store";
 
@@ -133,8 +134,8 @@ export function Bar({ part, tone = "ink" }: { part: number; tone?: "ink" | "ambe
 /** Status of a fixed item: paid in full, part paid (percent), not paid yet, or over its plan. */
 export function StatusDot({ paid, planned, completed }: { paid: number; planned: number; completed: boolean }) {
 	const box = "grid size-9 shrink-0 place-items-center rounded-full";
+	if (isDone({ paid, planned, completed })) return <span className={`${box} bg-good text-white`} title="Lunas"><CheckIcon size={18} weight="bold" /></span>;
 	if (paid > planned) return <span className={`${box} bg-destructive text-white`} title="Lebih dari anggaran"><ExclamationMarkIcon size={18} weight="bold" /></span>;
-	if (completed || (planned > 0 && paid >= planned)) return <span className={`${box} bg-good text-white`} title="Lunas"><CheckIcon size={18} weight="bold" /></span>;
 	if (!paid) return <span className={`${box} border-2 border-dashed border-input`} title="Belum dibayar" />;
 	const pct = Math.floor((paid / planned) * 100);
 	return (

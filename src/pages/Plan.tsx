@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Bar, button, caps, card, field, label, num, Pass, primary, SavedMoney, Sheet, shortMonth, StatusDot, Stepper } from "../components/bits";
-import { addMonths, fixedLines, fixedTotals, monthSummary } from "../lib/budget";
+import { addMonths, fixedLines, fixedTotals, isDone, monthSummary } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Category, type Draft, type Store } from "../lib/store";
 
@@ -25,7 +25,7 @@ export default function Plan({ s, open, openCategories }: { s: Store; open: (d: 
 	const lines = all.filter((l) => s.category(l.item)?.name.toLowerCase().includes(query.toLowerCase()));
 	const received = (id: string) => s.entries.filter((e) => e.month === month && e.kind === "income" && e.item === id);
 	const sources = s.categories.filter((c) => c.type === "income" && (inPlan(c.id) || received(c.id).length));
-	const done = all.filter((l) => l.completed || (l.planned > 0 && l.paid >= l.planned)).length;
+	const done = all.filter(isDone).length;
 	const hemat = fixedTotals(all);
 const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).length; // fixed items with no account holding their money
 	const locked = (paid: number, completed: boolean) => paid > 0 || completed || month < TODAY.slice(0, 7);

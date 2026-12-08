@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry } from "./budget";
+import { balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, isDone, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -200,4 +200,11 @@ describe("plan and simulation", () => {
 		expect(after).toMatchObject({ leftToday: -70_968, leftWeek: 574_193, leftMonth: 3_800_000, tomorrowLimit: 126_666 });
 		expect(b.entries).toEqual([]);
 	});
+});
+
+describe("isDone", () => {
+	it("paid exactly the plan is done without marking", () => expect(isDone({ paid: 294_000, planned: 294_000, completed: false })).toBe(true));
+	it("paid over the plan stays open until marked", () => expect(isDone({ paid: 1_150_000, planned: 1_000_000, completed: false })).toBe(false));
+	it("marked done stays done when over", () => expect(isDone({ paid: 1_150_000, planned: 1_000_000, completed: true })).toBe(true));
+	it("nothing planned and nothing paid is not done", () => expect(isDone({ paid: 0, planned: 0, completed: false })).toBe(false));
 });

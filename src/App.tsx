@@ -6,7 +6,7 @@ import { button, Logo, primary, Sheet } from "./components/bits";
 import EntryForm from "./components/EntryForm";
 import SignIn from "./components/SignIn";
 import { supabase } from "./lib/supabase";
-import { fixedLines } from "./lib/budget";
+import { fixedLines, isDone } from "./lib/budget";
 import { iso, niceDate } from "./lib/finance";
 import { TODAY, useStore, type Draft } from "./lib/store";
 import Balances from "./pages/Balances";
@@ -78,7 +78,10 @@ export default function App() {
 	const title = TABS.find((t) => t[0] === tab)?.[1] ?? (tab === "settings" ? "Pengaturan" : "Kategori");
 	const onSaved = (d: Draft) => {
 		const line = fixedLines(s.book, d.month, TODAY).find((l) => l.item === d.item);
-		if (d.kind !== "income" && line && !line.completed) setAskPaid({ item: line.item, month: d.month });
+		// the book here is from before the save: swap the old copy of this entry for the saved one
+		const old = s.entries.find((e) => e.id === d.id && e.month === d.month && e.item === d.item);
+		const paid = line ? line.paid - (old?.amount ?? 0) + d.amount : 0;
+		if (d.kind !== "income" && line && !isDone({ ...line, paid })) setAskPaid({ item: line.item, month: d.month });
 	};
 
 	return (

@@ -347,8 +347,8 @@
 			{
 				"id": "G12",
 				"title": "Biaya Wajib selesai",
-				"steps": "Ringkasan › Per kategori › Biaya Wajib.",
-				"expect": "Angka 'dibayar / rencana'. Item yang ditandai selesai punya tanda centang; kalau dibayar pas, angkanya cukup satu. Lebih (merah) dan Hemat (hijau) tetap tampil."
+				"steps": "Ringkasan › Per kategori › Biaya Wajib, lalu bandingkan dengan Rencana. Catat pembayaran Biaya Wajib yang pas dengan rencananya.",
+				"expect": "Centang muncul untuk item yang dibayar pas (tanpa ditandai) atau yang ditandai selesai; angkanya cukup satu kalau pas. Lebih (merah) tanpa centang kalau belum ditandai selesai. Rencana dan Ringkasan sama. Bayar pas: tidak muncul pertanyaan 'Sudah lunas bulan ini?'."
 			}
 		]
 	},

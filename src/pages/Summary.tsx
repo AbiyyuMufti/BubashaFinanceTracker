@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
 import { Bar, button, card, Chip, EntryRow, num, Pass, Seg, shortMonth, Stepper } from "../components/bits";
-import { addMonths, dayResult, fixedLines, monthSummary, projection } from "../lib/budget";
+import { addMonths, dayResult, fixedLines, isDone, monthSummary, projection } from "../lib/budget";
 import PlanAhead from "../components/PlanAhead";
 import { idr } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
@@ -244,8 +244,8 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 								<div className="flex justify-between text-[13px]">
 									<span className="font-semibold">{s.category(l.item)?.name}</span>
 									<span className="flex items-center gap-1">
-										{l.completed && <CheckCircleIcon size={16} weight="fill" className="text-good" aria-label="Selesai" />}
-										<b>{num(l.paid)}</b>{!(l.completed && l.paid === l.planned) && <> / {num(l.planned)}</>}
+										{isDone(l) && <CheckCircleIcon size={16} weight="fill" className="text-good" aria-label="Selesai" />}
+										<b>{num(l.paid)}</b>{!(isDone(l) && l.paid === l.planned) && <> / {num(l.planned)}</>}
 										<span className={`ml-1 text-xs font-bold ${l.paid > l.planned ? "text-destructive" : l.paid < l.planned && l.completed ? "text-good" : "text-muted-foreground"}`}>{l.paid > l.planned ? `Lebih ${num(l.paid - l.planned)}` : l.paid < l.planned && l.completed ? `Hemat ${num(l.planned - l.paid)}` : ""}</span>
 									</span>
 								</div>
