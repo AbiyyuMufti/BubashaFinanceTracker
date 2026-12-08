@@ -1,0 +1,165 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bubasha 1.1: Dana Tahunan (mockup)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dfe3ea;color:#0f172a;font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:16px}
+h1{font-size:20px;margin:4px auto 4px;max-width:1180px}
+.lead{max-width:1180px;margin:0 auto 18px;color:#475569}
+main{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+section{width:360px;max-width:100%}
+.step{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-bottom:4px}
+.why{font-size:13px;color:#334155;margin:0 0 10px;min-height:56px}
+.phone{background:#f4f5f7;border-radius:30px;padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px -14px rgba(15,23,42,.35)}
+.title{font-size:20px;font-weight:800;margin:4px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.back{font-size:14px;color:#64748b;font-weight:700}
+.pass{background:#0f172a;color:#fff;border-radius:14px;padding:16px}
+.pass small{color:#94a3b8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.pass .big{font-size:32px;font-weight:800;letter-spacing:-.02em}
+.pass .note{color:#cbd5e1;font-size:12px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.caps{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef0f3}
+.caps+.row{border-top:0}
+.dot{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px}
+.ok{background:#16a34a}.open{border:2px dashed #cbd5e1}
+.grow{flex:1;min-width:0}
+.name{font-weight:700}
+.sub{font-size:12px;color:#64748b}
+.amt{font-weight:800}
+.bar{height:8px;border-radius:9px;background:#eef0f3;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#0f172a;border-radius:9px}
+.new{outline:3px solid #f59e0b;outline-offset:3px;border-radius:14px}
+.tag{display:inline-block;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.seg{display:flex;background:#fff;border-radius:99px;padding:3px;gap:3px}
+.seg b{flex:1;text-align:center;padding:6px;border-radius:99px;font-size:13px;color:#64748b}
+.seg b.on{background:#0f172a;color:#fff}
+.fund .top{display:flex;justify-content:space-between;align-items:baseline}
+.fund .big{font-size:22px;font-weight:800}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:#f1f5f9;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:600}
+.field{border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;background:#fff}
+.lbl{font-size:12px;font-weight:700;margin:6px 0 3px}
+.btn{background:#0f172a;color:#fff;border-radius:99px;text-align:center;padding:11px;font-weight:800}
+.callout{background:#ecfdf5;color:#166534;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600}
+.link{display:flex;justify-content:space-between;align-items:center}
+.sheet{background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 -6px 20px -10px rgba(15,23,42,.35)}
+.choice{border:2px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-top:8px}
+.choice.on{border-color:#0f172a}
+</style>
+
+<h1>Dana Tahunan: mockup ronde 2</h1>
+<p class="lead">Angka karangan, bukan data asli. Contoh: Pajak Kendaraan Rp 3.000.000, jatuh tempo Maret 2027. Kotak kuning = bagian yang baru.</p>
+
+<main>
+
+<section>
+	<div class="step">1 · Rencana, bulan jatuh tempo (Mar 2027)</div>
+	<p class="why">Sehari-hari tetap Biaya Wajib. Di bulan jatuh tempo, dananya muncul sebagai grup sendiri di Biaya Wajib sebagai pengingat. Dana Tahunan ada di paling bawah.</p>
+	<div class="phone">
+		<div class="title">Rencana</div>
+		<div class="pass">
+			<small>Uang Harian · Mar 2027</small>
+			<div class="big">Rp 3.014.400</div>
+			<div class="note new" style="outline-offset:2px;border-radius:6px">Pemasukan − Biaya Wajib − Dana Tahunan</div>
+		</div>
+		<div class="card">
+			<div class="caps">Biaya Wajib</div>
+			<div class="row"><span class="dot ok">✓</span><span class="grow name">Zakat</span><span class="amt">294.000</span></div>
+			<div class="row"><span class="dot ok">✓</span><span class="grow name">Listrik</span><span class="amt">332.719</span></div>
+			<div class="row"><span class="dot open"></span><span class="grow name">Bensin</span><span class="amt">1.000.000</span></div>
+		</div>
+		<div class="card new">
+			<div class="caps">Jatuh tempo bulan ini <span class="tag">BARU</span></div>
+			<div class="row">
+				<span class="dot open"></span>
+				<span class="grow"><span class="name">Pajak Kendaraan</span><br><span class="sub">bayar dari dana · terkumpul 3.000.000</span></span>
+				<span class="amt">3.000.000</span>
+			</div>
+		</div>
+		<div class="card new link">
+			<span><span class="name">Dana Tahunan</span><br><span class="sub">4 dana · sisihan bulan ini 2.750.000</span></span>
+			<span class="amt">›</span>
+		</div>
+	</div>
+</section>
+
+<section>
+	<div class="step">2 · Rencana › Dana Tahunan</div>
+	<p class="why">Ketuk kartu paling bawah tadi. Semua dana di satu layar: sisihan bulan ini (dapat centang) dan progresnya. Dana tanpa tanggal, seperti Umroh, juga bisa.</p>
+	<div class="phone">
+		<div class="title">Dana Tahunan <span class="back">‹ Rencana</span></div>
+		<div class="card">
+			<div class="caps">Sisihan Mar 2027</div>
+			<div class="row">
+				<span class="dot ok">✓</span>
+				<span class="grow"><span class="name">TK Ayesha</span><br><span class="sub">6.000.000 dari 9.000.000 · bayar Mar–Jun</span><div class="bar"><i style="width:67%"></i></div></span>
+				<span class="amt">1.000.000</span>
+			</div>
+			<div class="row">
+				<span class="dot open"></span>
+				<span class="grow"><span class="name">Kontrakan</span><br><span class="sub">2.000.000 dari 20.000.000 · bayar 28 Feb 2028</span><div class="bar"><i style="width:10%"></i></div></span>
+				<span class="amt">1.500.000</span>
+			</div>
+			<div class="row">
+				<span class="dot open"></span>
+				<span class="grow"><span class="name">Umroh</span><br><span class="sub">1.500.000 terkumpul · tanpa tanggal</span></span>
+				<span class="amt">250.000</span>
+			</div>
+			<div class="row">
+				<span class="dot ok">✓</span>
+				<span class="grow"><span class="name">Pajak Kendaraan</span><br><span class="sub">jatuh tempo bulan ini</span></span>
+				<span class="amt">—</span>
+			</div>
+			<div style="height:6px"></div>
+			<div class="sub" style="text-align:center;font-weight:700">+ Tambah Dana Tahunan</div>
+		</div>
+	</div>
+</section>
+
+<section>
+	<div class="step">3 · Saldo › Tabungan</div>
+	<p class="why">Sudah terkumpul berapa untuk tiap dana, dan bagian BSI Tabungan mana yang masih bebas.</p>
+	<div class="phone">
+		<div class="title">Saldo</div>
+		<div class="seg"><b>Rekening</b><b class="on">Tabungan</b></div>
+		<div class="card fund">
+			<div class="top"><span class="name">Pajak Kendaraan</span><span class="sub">bayar Mar 2027</span></div>
+			<div class="top" style="margin-top:4px"><span class="big">3.000.000</span><span class="sub">dari 3.000.000</span></div>
+			<div class="bar"><i style="width:100%"></i></div>
+			<div class="chips"><span class="chip">siap dibayar</span></div>
+		</div>
+		<div class="card fund">
+			<div class="top"><span class="name">Umroh</span><span class="sub">tanpa tanggal</span></div>
+			<div class="top" style="margin-top:4px"><span class="big">1.500.000</span><span class="sub">250.000 / bulan</span></div>
+		</div>
+		<div class="card">
+			<div class="caps">Uangnya ada di</div>
+			<div class="row"><span class="grow name">BSI Tabungan</span><span class="amt">Rp 14.500.000</span></div>
+			<div class="sub">12.500.000 untuk dana · 2.000.000 tabungan bebas</div>
+		</div>
+	</div>
+</section>
+
+<section>
+	<div class="step">4 · Bayar, dan dananya kurang</div>
+	<p class="why">Tagihan ternyata 3.500.000, dana 3.000.000. Kamu yang pilih kurangnya diambil dari mana. Setelah lunas, dana mulai lagi sendiri untuk tahun depan.</p>
+	<div class="phone">
+		<div class="title">Tambah transaksi</div>
+		<div class="card">
+			<div class="lbl">Jumlah</div><div class="field">Rp 3.500.000</div>
+			<div class="lbl">Dibayar dari</div><div class="field">Dana Pajak Kendaraan (3.000.000)</div>
+		</div>
+		<div class="sheet new">
+			<div class="name">Dana kurang 500.000. Ambil dari:</div>
+			<div class="choice on"><b>Uang Harian Mar</b><br><span class="sub">limit harian turun ± 16.000 sampai akhir bulan</span></div>
+			<div class="choice"><b>Tabungan bebas</b><br><span class="sub">2.000.000 → 1.500.000</span></div>
+			<div style="height:10px"></div>
+			<div class="btn">Simpan</div>
+		</div>
+		<div class="callout">Pajak Kendaraan lunas ✓<br><span style="font-weight:500">Mulai lagi: target 3.500.000, bayar Mar 2028 (bisa diubah)</span></div>
+	</div>
+</section>
+
+</main>

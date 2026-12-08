@@ -1,0 +1,164 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bubasha 1.1: Aset dan Emas (mockup)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dfe3ea;color:#0f172a;font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:16px}
+h1{font-size:20px;margin:4px auto 4px;max-width:1180px}
+.lead{max-width:1180px;margin:0 auto 18px;color:#475569}
+main{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+section{width:360px;max-width:100%}
+.step{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-bottom:4px}
+.why{font-size:13px;color:#334155;margin:0 0 10px;min-height:56px}
+.phone{background:#f4f5f7;border-radius:30px;padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px -14px rgba(15,23,42,.35)}
+.title{font-size:20px;font-weight:800;margin:4px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.back{font-size:14px;color:#64748b;font-weight:700}
+.pass{background:#0f172a;color:#fff;border-radius:14px;padding:16px}
+.pass small{color:#94a3b8;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.pass .big{font-size:32px;font-weight:800;letter-spacing:-.02em}
+.pass .note{color:#cbd5e1;font-size:12px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.caps{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef0f3}
+.caps+.row{border-top:0}
+.dot{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px}
+.ok{background:#16a34a}.open{border:2px dashed #cbd5e1}
+.grow{flex:1;min-width:0}
+.name{font-weight:700}
+.sub{font-size:12px;color:#64748b}
+.amt{font-weight:800}
+.bar{height:8px;border-radius:9px;background:#eef0f3;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#0f172a;border-radius:9px}
+.new{outline:3px solid #f59e0b;outline-offset:3px;border-radius:14px}
+.tag{display:inline-block;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.seg{display:flex;background:#fff;border-radius:99px;padding:3px;gap:3px}
+.seg b{flex:1;text-align:center;padding:6px;border-radius:99px;font-size:13px;color:#64748b}
+.seg b.on{background:#0f172a;color:#fff}
+.fund .top{display:flex;justify-content:space-between;align-items:baseline}
+.fund .big{font-size:22px;font-weight:800}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{background:#f1f5f9;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:600}
+.field{border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;background:#fff}
+.lbl{font-size:12px;font-weight:700;margin:6px 0 3px}
+.btn{background:#0f172a;color:#fff;border-radius:99px;text-align:center;padding:11px;font-weight:800}
+.callout{background:#ecfdf5;color:#166534;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600}
+.link{display:flex;justify-content:space-between;align-items:center}
+.sheet{background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 -6px 20px -10px rgba(15,23,42,.35)}
+.choice{border:2px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-top:8px}
+.choice.on{border-color:#0f172a}
+.tabs{display:flex;justify-content:space-around;background:#fff;border-radius:16px;padding:10px 4px;font-size:12px;color:#64748b}
+.tabs b{color:#0f172a}
+.up{color:#86efac;font-weight:700;font-size:13px}
+.good{color:#16a34a}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.price div{background:#f8fafc;border-radius:10px;padding:8px}
+</style>
+
+<h1>Aset dan Emas: mockup</h1>
+<p class="lead">Angka karangan, bukan data asli. Harga emas dari harga BSI (sumber yang sama dengan spreadsheet lamamu). Kotak kuning = bagian yang baru.</p>
+
+<main>
+
+<section>
+	<div class="step">1 · Aset (dulu Saldo)</div>
+	<p class="why">Satu angka besar: Total Aset = rekening + tabungan + emas (harga jual kembali hari ini). Di bawahnya tren 12 bulan.</p>
+	<div class="phone">
+		<div class="title">Aset</div>
+		<div class="pass new">
+			<small>Total Aset · 8 Des 2026</small>
+			<div class="big">Rp 29.050.000</div>
+			<div class="up">▲ 1.200.000 dari bulan lalu</div>
+			<svg viewBox="0 0 300 60" style="width:100%;margin-top:8px" aria-label="Tren 12 bulan">
+				<polyline fill="none" stroke="#94a3b8" stroke-width="2" points="0,50 27,47 54,48 81,42 109,40 136,41 163,34 190,30 218,31 245,24 272,20 300,12"/>
+				<circle cx="300" cy="12" r="4" fill="#fff"/>
+			</svg>
+			<div class="note" style="display:flex;justify-content:space-between"><span>Jan</span><span>Des</span></div>
+		</div>
+		<div class="seg new"><b class="on">Rekening</b><b>Tabungan</b><b>Emas</b></div>
+		<div class="card">
+			<div class="row"><span class="grow name">HSBC</span><span class="amt">2.100.000</span></div>
+			<div class="row"><span class="grow name">BSI Harian</span><span class="amt">1.650.000</span></div>
+			<div class="row"><span class="grow name">BSI Tagihan</span><span class="amt">2.500.000</span></div>
+		</div>
+		<div class="tabs"><span>Hari Ini</span><span>Rencana</span><span>Riwayat</span><b class="new" style="padding:0 4px">Aset</b><span>Ringkasan</span></div>
+	</div>
+</section>
+
+<section>
+	<div class="step">2 · Aset › Emas</div>
+	<p class="why">Berapa gram, nilainya hari ini, dan untung-ruginya. Dikelompokkan per tujuan, seperti di spreadsheet lamamu.</p>
+	<div class="phone">
+		<div class="title">Aset</div>
+		<div class="seg"><b>Rekening</b><b>Tabungan</b><b class="on">Emas</b></div>
+		<div class="card new">
+			<div class="fund"><div class="top"><span class="caps">Emas · 10 gram</span><span class="sub">modal 12.900.000</span></div>
+			<div class="top" style="margin-top:4px"><span class="big">14.800.000</span><span class="good" style="font-weight:800">+1.900.000</span></div></div>
+			<div class="price">
+				<div><span class="sub">Harga beli BSI</span><br><b>1.600.000 /g</b></div>
+				<div><span class="sub">Jual kembali</span><br><b>1.480.000 /g</b></div>
+			</div>
+			<div class="sub" style="margin-top:6px">Harga 8 Des 2026, 10.00</div>
+		</div>
+		<div class="card">
+			<div class="caps">Pendidikan Ayesha · 5 g</div>
+			<div class="row"><span class="grow"><span class="name">3 g</span><br><span class="sub">12 Mar 2025 · beli 1.250.000 /g</span></span><span class="amt good">+690.000</span></div>
+			<div class="row"><span class="grow"><span class="name">2 g</span><br><span class="sub">4 Agu 2025 · beli 1.300.000 /g</span></span><span class="amt good">+360.000</span></div>
+		</div>
+		<div class="card">
+			<div class="caps">Kontrakan · 3 g</div>
+			<div class="row"><span class="grow"><span class="name">3 g</span><br><span class="sub">20 Jan 2026 · beli 1.300.000 /g</span></span><span class="amt good">+540.000</span></div>
+		</div>
+		<div class="card">
+			<div class="caps">Bebas · 2 g</div>
+			<div class="row"><span class="grow"><span class="name">2 g</span><br><span class="sub">1 Okt 2026 · beli 1.325.000 /g</span></span><span class="amt good">+310.000</span></div>
+		</div>
+		<div class="sub" style="text-align:center;font-weight:700">+ Beli emas</div>
+	</div>
+</section>
+
+<section>
+	<div class="step">3 · Beli emas</div>
+	<p class="why">Beli emas = uang pindah dari rekening ke emas. Bukan pengeluaran, jadi Uang Harian tidak berkurang. Pilih untuk dana apa.</p>
+	<div class="phone">
+		<div class="title">Beli emas</div>
+		<div class="card new">
+			<div class="lbl">Tanggal</div><div class="field">08/12/2026</div>
+			<div class="lbl">Berat (gram)</div><div class="field">1</div>
+			<div class="lbl">Harga total</div><div class="field">Rp 1.600.000</div>
+			<div class="lbl">Dari rekening</div><div class="field">BSI Tabungan</div>
+			<div class="lbl">Untuk</div><div class="field">Dana Kontrakan</div>
+			<div style="height:10px"></div>
+			<div class="btn">Simpan</div>
+		</div>
+		<div class="sub">Jual emas nanti: dari Aset › Emas, ketuk baris emasnya › Jual. Uangnya masuk ke rekening yang kamu pilih.</div>
+	</div>
+</section>
+
+<section>
+	<div class="step">4 · Aset › Tabungan: dana + emas</div>
+	<p class="why">Emas yang ditandai untuk satu dana ikut dihitung di dana itu, dengan harga jual kembali hari ini.</p>
+	<div class="phone">
+		<div class="title">Aset</div>
+		<div class="seg"><b>Rekening</b><b class="on">Tabungan</b><b>Emas</b></div>
+		<div class="card fund new">
+			<div class="top"><span class="name">Kontrakan</span><span class="sub">bayar 28 Feb 2027</span></div>
+			<div class="top" style="margin-top:4px"><span class="big">8.440.000</span><span class="sub">dari 24.000.000</span></div>
+			<div class="bar"><i style="width:35%"></i></div>
+			<div class="chips"><span class="chip">tunai 4.000.000</span><span class="chip">emas 3 g · 4.440.000</span></div>
+		</div>
+		<div class="card fund">
+			<div class="top"><span class="name">Pajak Kendaraan</span><span class="sub">bayar 25 Nov 2027</span></div>
+			<div class="top" style="margin-top:4px"><span class="big">250.000</span><span class="sub">dari 3.000.000</span></div>
+			<div class="bar"><i style="width:8%"></i></div>
+			<div class="chips"><span class="chip">250.000 / bulan</span></div>
+		</div>
+		<div class="card">
+			<div class="caps">Uangnya ada di</div>
+			<div class="row"><span class="grow name">BSI Tabungan</span><span class="amt">Rp 8.000.000</span></div>
+			<div class="sub">4.250.000 untuk dana · 3.750.000 tabungan bebas</div>
+		</div>
+	</div>
+</section>
+
+</main>
