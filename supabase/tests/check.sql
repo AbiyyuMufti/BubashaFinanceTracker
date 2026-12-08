@@ -45,6 +45,10 @@ begin
 	begin perform sell_gold(lot, '2027-02-02', 1, a); assert false, 'sold twice'; exception when raise_exception then null; end;
 	select count(*) into n from entries where note like '%emas%';
 	assert n = 2, 'buy and sell each saved one transfer';
+	lot := buy_gold('2026-03-27', 1.4511, 4000000, null, f, false);
+	assert (select buy_entry_id is null from gold_lots where id = lot), 'gold owned before the app moves no money';
+	select count(*) into n from entries where note like '%emas%';
+	assert n = 2, 'no transfer for old gold';
 end $$;
 
 set test.uid = '00000000-0000-0000-0000-000000000002'; -- signed in, not a member

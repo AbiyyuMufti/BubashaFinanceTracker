@@ -33,7 +33,7 @@ create table public.gold_lots (
 	grams numeric(10, 4) not null check (grams > 0),
 	cost bigint not null check (cost > 0),
 	fund_id uuid,
-	buy_entry_id uuid not null references public.entries on delete cascade,
+	buy_entry_id uuid references public.entries on delete cascade, -- empty: gold owned before the app, no money moved
 	sold_on date,
 	sold_for bigint check (sold_for > 0),
 	sell_entry_id uuid references public.entries on delete set null,
@@ -41,16 +41,19 @@ create table public.gold_lots (
 	foreign key (household_id, fund_id) references public.funds (household_id, id)
 );
 
--- buy and sell as one step each: the money movement and the lot are saved together or not at all
+-- buy and sell as one step each: the money movement and the lot are saved together or not at all.
+-- buy_gold without an account records gold owned before the app: the lot only, no money movement
 create function public.buy_gold(p_date date, p_grams numeric, p_cost bigint, p_account uuid, p_fund uuid, p_set_aside boolean)
 returns uuid language plpgsql set search_path = '' as $$
 declare e uuid; lot uuid;
 begin
-	insert into public.entries (date, budget_month, kind, amount, account_id, to_account_id, fund_id, note)
-	values (p_date, to_char(p_date, 'YYYY-MM'), 'transfer', p_cost,
-		p_account, (select id from public.accounts where is_gold and household_id = public.my_household()),
-		case when p_set_aside then p_fund end, 'Beli emas ' || p_grams || ' g')
-	returning id into e;
+	if p_account is not null then
+		insert into public.entries (date, budget_month, kind, amount, account_id, to_account_id, fund_id, note)
+		values (p_date, to_char(p_date, 'YYYY-MM'), 'transfer', p_cost,
+			p_account, (select id from public.accounts where is_gold and household_id = public.my_household()),
+			case when p_set_aside then p_fund end, 'Beli emas ' || p_grams || ' g')
+		returning id into e;
+	end if;
 	insert into public.gold_lots (bought_on, grams, cost, fund_id, buy_entry_id) values (p_date, p_grams, p_cost, p_fund, e)
 	returning id into lot;
 	return lot;

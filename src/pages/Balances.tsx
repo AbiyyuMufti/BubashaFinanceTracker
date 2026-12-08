@@ -153,6 +153,7 @@ function Savings({ s, month }: { s: Store; month: string }) {
 function Gold({ s }: { s: Store }) {
 	const [buying, setBuying] = useState(false);
 	const [selling, setSelling] = useState<GoldLot | null>(null);
+	const [opened, setOpened] = useState<string[]>([]); // groups showing every purchase
 	const held = heldLots(s.gold);
 	const cost = held.reduce((t, l) => t + l.cost, 0);
 	const value = s.goldValue(held);
@@ -177,11 +178,19 @@ function Gold({ s }: { s: Store }) {
 				)}
 			</section>
 			{groups.map((g) => {
-				const lots = held.filter((l) => goal(l) === g);
+				// newest first; long histories show the latest three until opened
+				const lots = held.filter((l) => goal(l) === g).sort((a, b) => b.date.localeCompare(a.date));
+				const shown = opened.includes(g) ? lots : lots.slice(0, 3);
+				const groupCost = lots.reduce((t, l) => t + l.cost, 0);
+				const groupGain = s.goldValue(lots) - groupCost;
 				return (
 					<section key={g} className={card}>
-						<div className={`border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}>{g ? s.fund(g)?.name : "Bebas"} · {grams(lots.reduce((t, l) => t + l.grams, 0))}</div>
-						{lots.map((l) => {
+						<div className={`flex items-baseline justify-between border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}><span>{g ? s.fund(g)?.name : "Bebas"} · {grams(lots.reduce((t, l) => t + l.grams, 0))}</span><span>{lots.length} pembelian</span></div>
+						<div className="flex items-baseline justify-between border-b border-border py-2 text-sm">
+							<span className="text-muted-foreground">modal {num(groupCost)} → <b className="text-foreground">{num(s.goldValue(lots))}</b></span>
+							{s.price && <b className={groupGain >= 0 ? "text-good" : "text-destructive"}>{groupGain >= 0 ? "+" : "−"}{num(Math.abs(groupGain))}</b>}
+						</div>
+						{shown.map((l) => {
 							const gain = s.goldValue([l]) - l.cost;
 							return (
 								<button key={l.id} className="flex w-full items-center gap-2 border-b border-border py-2.5 text-left last:border-0" onClick={() => setSelling(l)}>
@@ -191,11 +200,11 @@ function Gold({ s }: { s: Store }) {
 								</button>
 							);
 						})}
+						{lots.length > 3 && !opened.includes(g) && <button className="w-full py-3 text-center text-xs font-bold" onClick={() => setOpened([...opened, g])}>Lihat semua ({lots.length})</button>}
 					</section>
 				);
 			})}
 			<button className={`${primary} w-full`} onClick={() => setBuying(true)}>+ Beli emas</button>
-			<p className="px-2 text-center text-xs text-muted-foreground">Salah catat? Hapus transaksi "Beli emas" di Riwayat; emasnya ikut terhapus.</p>
 			{buying && <BuyGold s={s} onDone={() => setBuying(false)} />}
 			{selling && <Lot s={s} lot={selling} goal={goal(selling)} onDone={() => setSelling(null)} />}
 		</>
@@ -212,7 +221,8 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 	const [fund, setFund] = useState("");
 	const [busy, setBusy] = useState(false);
 	const fromSavings = !!s.accounts.find((a) => a.id === account)?.savings;
-	const ok = parseGrams(g) > 0 && cost > 0 && !!account && !!date;
+	const owned = account === "";
+	const ok = parseGrams(g) > 0 && cost > 0 && !!date;
 	return (
 		<Sheet title="Beli emas" onClose={onDone}>
 			<div className={`${card} space-y-3 py-4`}>
@@ -225,6 +235,7 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 					<label className={label} htmlFor="gacc">Dari rekening</label>
 					<select id="gacc" className={field} value={account} onChange={(e) => setAccount(e.target.value)}>
 						{s.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+						<option value="">Sudah punya (dibeli sebelum Bubasha)</option>
 					</select>
 				</div>
 				<div>
@@ -235,10 +246,10 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 					</select>
 				</div>
 			</div>
-			<p className={`rounded-xl px-3 py-2 text-sm ${fromSavings ? "bg-good-soft text-good" : "bg-amber-soft text-amber-ink"}`}>
-				{fromSavings ? "Dari tabungan: Uang Harian tidak berubah." : fund ? `Dari ${s.account(account)}: dihitung sebagai sisihan Dana ${s.fund(fund)?.name}.` : `Dari ${s.account(account)}: Uang Harian ${shortMonth(date.slice(0, 7))} turun ${idr(cost)} (ditabung, bukan belanja).`}
+			<p className={`rounded-xl px-3 py-2 text-sm ${fromSavings || owned ? "bg-good-soft text-good" : "bg-amber-soft text-amber-ink"}`}>
+				{owned ? "Hanya emasnya yang dicatat: saldo rekening dan Uang Harian tidak berubah." : fromSavings ? "Dari tabungan: Uang Harian tidak berubah." : fund ? `Dari ${s.account(account)}: dihitung sebagai sisihan Dana ${s.fund(fund)?.name}.` : `Dari ${s.account(account)}: Uang Harian ${shortMonth(date.slice(0, 7))} turun ${idr(cost)} (ditabung, bukan belanja).`}
 			</p>
-			<button className={`${primary} w-full`} disabled={!ok || busy} onClick={async () => { setBusy(true); const done = await s.buyGold({ date, grams: parseGrams(g), cost, account, fund: fund || undefined }); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Simpan"}</button>
+			<button className={`${primary} w-full`} disabled={!ok || busy} onClick={async () => { setBusy(true); const done = await s.buyGold({ date, grams: parseGrams(g), cost, account: account || undefined, fund: fund || undefined }); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Simpan"}</button>
 		</Sheet>
 	);
 }
@@ -251,6 +262,7 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 	const [amount, setAmount] = useState(worth);
 	const [account, setAccount] = useState(s.accounts.find((a) => a.savings)?.id ?? s.accounts[0]?.id ?? "");
 	const [busy, setBusy] = useState(false);
+	const [confirm, setConfirm] = useState(false);
 	const gain = worth - lot.cost;
 	const rows: [string, string, string?][] = [
 		["Dibeli", niceDate(lot.date)],
@@ -274,7 +286,12 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 				</div>
 			</div>
 			{!selling ? (
-				<button className={`${button} w-full`} onClick={() => setSelling(true)}>Jual emas ini</button>
+				<>
+					<button className={`${button} w-full`} onClick={() => setSelling(true)}>Jual emas ini</button>
+					<button className="w-full py-2 text-xs font-bold text-destructive" onClick={async () => { if (!confirm) return setConfirm(true); if (await s.removeGold(lot)) onDone(); }}>
+						{confirm ? `Ketuk lagi untuk menghapus${lot.entry ? " (transaksi belinya ikut terhapus)" : ""}` : "Hapus, salah catat"}
+					</button>
+				</>
 			) : (
 				<>
 					<div className={`${card} space-y-3 py-4`}>

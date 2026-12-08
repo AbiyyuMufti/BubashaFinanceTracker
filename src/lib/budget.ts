@@ -262,7 +262,8 @@ export function simulate(b: Book, today: string, amount: number) {
 
 // Gold: each purchase is a lot; it is worth grams × today's sell-back price
 // setAside: bought with spending money for a fund, so its cost is already in that fund's set-asides
-export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; setAside?: boolean; soldOn?: string; soldFor?: number };
+// entry: the purchase transfer; none for gold owned before the app
+export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; setAside?: boolean; entry?: string; soldOn?: string; soldFor?: number };
 export const heldLots = (lots: GoldLot[], on = "9999-12-31") => lots.filter((l) => l.date <= on && !(l.soldOn && l.soldOn <= on));
 
 // total assets at each month's end: every account but gold, plus gold at what it cost (its value on a past day is not known)

@@ -192,7 +192,7 @@ Migration `20261208000001_funds_gold.sql`, additive only (the version 1 app stil
 | `funds` | One Dana Tahunan | `target`, `due_date` (empty = no date), `monthly` (for a fund without a date), `starting` (gathered before the app), `archived` |
 | `entries.fund_id` | | A transfer with a fund is a set-aside; an expense with a fund is its bill. Never on income |
 | `accounts.is_gold` | | One hidden "Emas" account per household, created by the migration (owner: husband, savings). The app keeps it out of account lists |
-| `gold_lots` | One gold purchase | `grams`, `cost`, optional `fund_id`, `buy_entry_id` (deleting that transfer deletes the lot), `sold_on`/`sold_for`/`sell_entry_id` |
-| `buy_gold(...)`, `sell_gold(...)` | | Save the transfer and the lot in one step. `buy_gold` marks the transfer with the fund only when the money came from a spending account (`p_set_aside`) |
+| `gold_lots` | One gold purchase | `grams`, `cost`, optional `fund_id`, `buy_entry_id` (deleting that transfer deletes the lot; empty for gold owned before the app), `sold_on`/`sold_for`/`sell_entry_id` |
+| `buy_gold(...)`, `sell_gold(...)` | | Save the transfer and the lot in one step; `buy_gold` with no account saves only the lot (gold owned before the app). `buy_gold` marks the transfer with the fund only when the money came from a spending account (`p_set_aside`) |
 
 Nothing about funds is stored that can be worked out: set-asides, gathered amounts and gold worth are calculated in `src/lib/budget.ts` (`fundLines`, `fundCollected`, `assetTrend`). The gold price is not stored; the phone keeps the last one for 2 hours (`src/lib/gold.ts`).

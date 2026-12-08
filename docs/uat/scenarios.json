@@ -376,8 +376,20 @@
 			{
 				"id": "E06",
 				"title": "Jual dan hapus emas",
-				"steps": "Di rincian satu emas ketuk 'Jual emas ini', isi, Jual. Lalu hapus transaksi 'Beli emas' yang lain di Riwayat.",
-				"expect": "Emas yang dijual hilang dari daftar, uangnya masuk ke rekening pilihan. Emas yang transaksi belinya dihapus ikut hilang."
+				"steps": "Di rincian satu emas ketuk 'Jual emas ini', isi, Jual. Di rincian emas lain ketuk 'Hapus, salah catat' dua kali.",
+				"expect": "Emas yang dijual hilang dari daftar, uangnya masuk ke rekening pilihan. Emas yang dihapus hilang; kalau dibeli lewat rekening, transaksi 'Beli emas'-nya di Riwayat ikut hilang."
+			},
+			{
+				"id": "E07",
+				"title": "Emas lama",
+				"steps": "+ Beli emas, Dari rekening pilih 'Sudah punya (dibeli sebelum Bubasha)'. Isi tanggal lama, gram, harga beli, untuk dana. Simpan.",
+				"expect": "Teks hijau: hanya emasnya yang dicatat. Saldo rekening dan Uang Harian tidak berubah, tidak ada transaksi baru di Riwayat. Emasnya ikut dihitung di dana dan Total Aset."
+			},
+			{
+				"id": "E08",
+				"title": "Banyak pembelian",
+				"steps": "Aset › Emas dengan lebih dari 3 pembelian dalam satu grup.",
+				"expect": "Tiap grup: jumlah pembelian, modal → nilai sekarang, untung/rugi; 3 pembelian terbaru, lalu 'Lihat semua (n)' membuka sisanya."
 			}
 		]
 	},
