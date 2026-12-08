@@ -34,6 +34,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 	const open1 = sheet ? all.find((l) => l.item === sheet) : undefined;
 	const openSource = sheet ? sources.find((c) => c.id === sheet) : undefined;
 	const funds = fundLines(s.book, month);
+	const advice = funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.allocated)), 0);
 	const dueNow = s.funds.filter((x) => funds.find((l) => l.fund === x.id)?.due);
 	const savingsAccount = s.accounts.find((a) => a.savings)?.id ?? null;
 	const choices = picker ? s.categories.filter((c) => c.type === picker && !c.archived && !inPlan(c.id) && c.name.toLowerCase().includes(find.toLowerCase())) : [];
@@ -146,14 +147,15 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 				</section>
 			)}
 
-			<button className={`${card} flex w-full items-center justify-between py-3 text-left`} onClick={() => setShowFunds(true)}>
-				<span>
-					<span className="block font-semibold">Dana Tahunan</span>
-					<span className="block text-xs text-muted-foreground">{s.funds.length ? `${s.funds.length} dana · saran alokasi ${shortMonth(month)}` : "Tagihan tahunan, dialokasikan dari tabungan"}</span>
-				</span>
-				<span className="flex items-center gap-2">
-					{s.funds.length > 0 && <b className="text-lg font-extrabold">{num(funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.allocated)), 0))}</b>}
+			<button className={`${card} block w-full py-3 text-left`} onClick={() => setShowFunds(true)}>
+				<span className="flex items-center justify-between">
+					<span className="font-semibold">Dana Tahunan{s.funds.length > 0 && <span className="font-normal text-muted-foreground"> · {s.funds.length} dana</span>}</span>
 					<CaretRightIcon size={18} weight="bold" />
+				</span>
+				<span className="mt-1 flex items-baseline justify-between text-sm">
+					{!s.funds.length ? <span className="text-xs text-muted-foreground">Tagihan tahunan, dialokasikan dari tabungan</span>
+						: advice > 0 ? <><span className="text-muted-foreground">Saran alokasi</span><b className="text-lg font-extrabold">{num(advice)}</b></>
+						: <span className="font-semibold text-good">Saran alokasi ✓ sudah semua</span>}
 				</span>
 			</button>
 
