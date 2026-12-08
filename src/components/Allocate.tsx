@@ -47,7 +47,7 @@ export function AllocateSheet({ s, fund, suggested, onDone }: { s: Store; fund: 
 // asked right after paying Nabung: what this month's saving is for
 export function AfterNabung({ s, saved, onDone }: { s: Store; saved: number; onDone: () => void }) {
 	const month = TODAY.slice(0, 7);
-	const rows = fundLines(s.book, month).filter((l) => !l.due && l.advice > l.kept).map((l) => ({ fund: l.fund, amount: l.advice - l.kept }));
+	const rows = fundLines(s.book, month).filter((l) => l.advice > l.kept).map((l) => ({ fund: l.fund, amount: l.advice - l.kept }));
 	const total = rows.reduce((t, r) => t + r.amount, 0);
 	const free = s.freeSavings();
 	return (

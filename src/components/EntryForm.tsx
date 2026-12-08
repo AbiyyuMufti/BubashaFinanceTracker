@@ -1,21 +1,62 @@
 import { useState } from "react";
+import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { addMonths, defaultMonth, fixedLines, monthSummary } from "../lib/budget";
 import { idr } from "../lib/finance";
 import { PEOPLE, TODAY, type Category, type Person, type Draft, type Store } from "../lib/store";
-import { button, card, field, label, Money, monthName, primary, Seg } from "./bits";
+import { button, caps, card, Chip, field, label, Money, monthName, primary, Seg, Sheet } from "./bits";
 
 const KINDS = [["expense", "Pengeluaran"], ["income", "Pemasukan"], ["transfer", "Pindah Buku"]] as const;
 const PERSONAL = "personal";
 
-export function CategoryOptions({ list }: { list: Category[] }) {
-	const groups = [...new Set(list.map((c) => c.group))];
-	return groups.map((g) => (
-		<optgroup key={g} label={g}>
-			{list.filter((c) => c.group === g).map((c) => (
-				<option key={c.id} value={c.id}>{c.name}</option>
-			))}
-		</optgroup>
-	));
+// Kategori as a sheet from the bottom (client chose option A, 2026-12-08): search, the most used, then every group.
+// none: the label of "no category" when that is a valid choice; without it the empty field only says placeholder
+export function CategoryPicker({ s, id, title, list, value, placeholder, none, onChange }: { s: Store; id: string; title: string; list: Category[]; value?: string; placeholder: string; none?: string; onChange: (id?: string) => void }) {
+	const [open, setOpen] = useState(false);
+	const [q, setQ] = useState("");
+	const name = s.category(value)?.name ?? (none && !value ? none : undefined);
+	const uses = new Map<string, number>();
+	s.entries.forEach((e) => e.item && uses.set(e.item, (uses.get(e.item) ?? 0) + 1));
+	const top = list.filter((c) => uses.get(c.id)).sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0)).slice(0, 6);
+	const shown = q ? list.filter((c) => `${c.name} ${c.group}`.toLowerCase().includes(q.trim().toLowerCase())) : list;
+	const pick = (v?: string) => { onChange(v); setOpen(false); setQ(""); };
+	const row = "flex w-full items-center justify-between border-b border-border py-2.5 text-left text-sm last:border-0";
+	return (
+		<>
+			<button type="button" id={id} className={`${field} flex items-center justify-between gap-2 text-left`} onClick={() => setOpen(true)}>
+				<span className={name ? "" : "text-muted-foreground"}>{name ?? placeholder}</span>
+				<CaretDownIcon size={16} weight="bold" className="shrink-0 text-muted-foreground" />
+			</button>
+			{open && (
+				<Sheet title={title} onClose={() => { setOpen(false); setQ(""); }}>
+					<label className="relative block">
+						<MagnifyingGlassIcon size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+						<input type="search" aria-label="Cari kategori" placeholder="Cari kategori…" className={`${field} pl-10`} value={q} onChange={(e) => setQ(e.target.value)} />
+					</label>
+					{!q && top.length > 0 && (
+						<div>
+							<div className={`mb-2 text-muted-foreground ${caps}`}>Sering dipakai</div>
+							<div className="flex flex-wrap gap-1.5">{top.map((c) => <Chip key={c.id} on={c.id === value} onClick={() => pick(c.id)}>{c.name}</Chip>)}</div>
+						</div>
+					)}
+					<div className={card}>
+						{none && !q && <button type="button" className={row} onClick={() => pick(undefined)}><span className="text-muted-foreground">{none}</span>{!value && <CheckIcon size={16} weight="bold" />}</button>}
+						{[...new Set(shown.map((c) => c.group))].map((g) => (
+							<div key={g}>
+								<div className={`border-b border-border pt-3 pb-1.5 text-muted-foreground ${caps}`}>{g}</div>
+								{shown.filter((c) => c.group === g).map((c) => (
+									<button key={c.id} type="button" className={row} onClick={() => pick(c.id)}>
+										<span className={c.id === value ? "font-bold" : ""}>{c.name}</span>
+										{c.id === value && <CheckIcon size={16} weight="bold" />}
+									</button>
+								))}
+							</div>
+						))}
+						{!shown.length && <p className="py-3 text-sm text-muted-foreground">Tidak ada kategori "{q}".</p>}
+					</div>
+				</Sheet>
+			)}
+		</>
+	);
 }
 
 export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Store; start: Draft; hint?: string; onClose: () => void; onSaved?: (d: Draft) => void }) {
@@ -42,6 +83,7 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 	const usable = s.categories.filter((c) => !c.archived || c.id === d.item);
 	const choices = usable.filter((c) => (d.kind === "income" ? c.type === "income" : d.kind === "transfer" ? c.type === "fixed" : c.type !== "income"));
 	const fromSource = s.category(d.item)?.type === "income";
+	const itemLabel = d.kind === "income" ? "Sumber Pemasukan" : d.kind === "transfer" ? "Biaya Wajib (opsional)" : "Kategori";
 	const ready =
 		d.amount > 0 && !!d.date &&
 		(d.kind !== "expense" || !!d.item || !!d.fund) &&
@@ -79,11 +121,8 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 						<Money id="amount" className="py-3 text-2xl font-bold" value={d.amount} onChange={(amount) => put({ amount })} />
 					</div>
 					<div>
-						<label className={label} htmlFor="item">{d.kind === "income" ? "Sumber Pemasukan" : d.kind === "transfer" ? "Biaya Wajib (opsional)" : "Kategori"}</label>
-						<select id="item" className={field} value={d.item ?? ""} onChange={(e) => put({ item: e.target.value || undefined })}>
-							<option value="">{d.kind === "income" ? "Lainnya" : d.kind === "transfer" ? "Tidak ada" : d.fund ? "Tidak perlu (dari dana)" : "Pilih kategori…"}</option>
-							<CategoryOptions list={choices} />
-						</select>
+						<label className={label} htmlFor="item">{itemLabel}</label>
+						<CategoryPicker s={s} id="item" title={itemLabel} list={choices} value={d.item} placeholder="Pilih kategori…" none={d.kind === "income" ? "Lainnya" : d.kind === "transfer" ? "Tidak ada" : d.fund ? "Tidak perlu (dari dana)" : undefined} onChange={(item) => put({ item })} />
 						{line && (
 							<p className="mt-1 text-xs text-muted-foreground">
 								Sisa anggaran {s.category(line.item)?.name}: {idr(Math.max(0, line.planned - paidBefore))} dari {idr(line.planned)}

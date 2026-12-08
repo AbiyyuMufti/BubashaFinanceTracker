@@ -291,7 +291,7 @@
 				"title": "Emas dihitung harga jual hari ini",
 				"steps": "Aset › Tabungan › Kontrakan. Bandingkan Terkumpul dengan target, lalu lihat saran bulan depan.",
 				"expect": "Kalau Terkumpul masih di bawah target, bulan depan tidak 'perlu 0'. Terkumpul, garis tren dan saran memakai nilai emas yang sama (harga jual hari ini)."
-},
+			},
 			{
 				"id": "F15",
 				"title": "Emas yang sudah ditandai pindah jadi gram",
@@ -585,6 +585,47 @@
 				"title": "Kolom tanggal di HP",
 				"steps": "Cek kolom Tanggal di tiga tempat: (1) Hari Ini › + › Catat. (2) Riwayat › ikon corong (Filter). (3) Ringkasan › Rencana belanja.",
 				"expect": "Kolom tanggal tidak menimpa kolom di sebelahnya dan tingginya sama dengan kolom lain."
+			}
+		]
+	},
+	{
+		"group": "Baru 8 Des malam",
+		"items": [
+			{
+				"id": "N01",
+				"title": "Pilih kategori",
+				"steps": "+ › Catat, ketuk Kategori. Coba ketik 'mak' di kotak cari, lalu pilih.",
+				"expect": "Muncul lembar dari bawah: kotak cari, 'Sering dipakai', lalu semua kategori per grup. Hasil cari langsung menyaring; setelah dipilih, lembar tertutup dan nama kategori ada di kolom."
+			},
+			{
+				"id": "N02",
+				"title": "Pilih sumber dan filter",
+				"steps": "Di form, pilih Pemasukan lalu ketuk Sumber Pemasukan. Lalu Riwayat › ikon filter › Kategori.",
+				"expect": "Lembar yang sama. Ada pilihan 'Lainnya' (Pemasukan) dan 'Semua kategori' (filter)."
+			},
+			{
+				"id": "N03",
+				"title": "Loading saat pindai",
+				"steps": "+ › Pindai struk, pilih screenshot.",
+				"expect": "Selama gambar dibaca, layar redup dengan 'Membaca gambar…' dan ikon berputar, lalu form terbuka."
+			},
+			{
+				"id": "N04",
+				"title": "Pindai transfer ke rekening sendiri",
+				"steps": "Pindai screenshot transfer dari satu rekening kita ke rekening kita yang lain (yang nomornya tampil).",
+				"expect": "Form terbuka sebagai Pindah Buku, Dari dan Ke rekening sudah terisi, dengan catatan 'ke rekening sendiri'. Belum tersimpan sampai Simpan."
+			},
+			{
+				"id": "N05",
+				"title": "Per kategori: Dana Tahunan",
+				"steps": "Ringkasan › kartu Per kategori, ketuk 'Uang Harian ▾', pilih Dana Tahunan.",
+				"expect": "Menu tiga pilihan. Dana Tahunan: total 'Disisihkan bulan ini', tiap dana (juga yang 0) dengan disisihkan / saran, bar, dan 'terkumpul … dari … · bayar …'."
+			},
+			{
+				"id": "N06",
+				"title": "Bulan bayar dan sesudahnya",
+				"steps": "Aset › Tabungan › Kontrakan, lihat tabel di bawah grafik.",
+				"expect": "Baris bayar: '28 Feb · bayar, lunas dari dana', dan di bawahnya 'Tidak perlu alokasi di bulan bayar. Setelah dibayar, mulai menabung lagi untuk 2028.' (Di bulan bayar nanti kartunya: 'Jatuh tempo bulan ini · cukup ✓' atau '· kurang …'.)"
 			}
 		]
 	}

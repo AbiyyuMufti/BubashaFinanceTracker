@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FunnelIcon } from "@phosphor-icons/react";
 import { AccountsCard, button, card, Chip, entryTitle, field, GapCard, label, num, Pass, primary, Sheet, shortMonth, signed, Stepper, Swipe } from "../components/bits";
-import { CategoryOptions } from "../components/EntryForm";
+import { CategoryPicker } from "../components/EntryForm";
 import { dayResult, fixedLines, monthSummary } from "../lib/budget";
 import { idr } from "../lib/finance";
 import { TODAY, type Draft, type Record_, type Store } from "../lib/store";
@@ -107,10 +107,7 @@ const inKind = (e: Record_) => kind === "all" || (kind === "income" ? e.kind ===
 						</div>
 						<div>
 							<label className={label} htmlFor="f-item">Kategori</label>
-							<select id="f-item" className={field} value={filter.item} onChange={(e) => setFilter({ ...filter, item: e.target.value })}>
-								<option value="">Semua kategori</option>
-								<CategoryOptions list={s.categories} />
-							</select>
+							<CategoryPicker s={s} id="f-item" title="Kategori" list={s.categories} value={filter.item || undefined} placeholder="Semua kategori" none="Semua kategori" onChange={(item) => setFilter({ ...filter, item: item ?? "" })} />
 						</div>
 						<div>
 							<label className={label} htmlFor="f-acc">Rekening</label>

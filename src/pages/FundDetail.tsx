@@ -28,6 +28,15 @@ export default function FundDetail({ s, fund, back }: { s: Store; fund: Fund; ba
 				<div className="flex items-center justify-between gap-2"><b className="text-lg">{fund.name}</b><Deadline fund={fund} month={month} /></div>
 				<div className="mt-1 text-2xl font-extrabold">{num(worth)} {fund.due && <span className="text-sm font-medium text-muted-foreground">dari {num(fund.target)}</span>}</div>
 				<Where s={s} fund={fund} />
+				{line && line.bill > 0 && (
+					<p className="mt-2 rounded-xl bg-good-soft px-3 py-2 text-sm font-semibold text-good">Lunas {line.billDate && niceDate(line.billDate)} ✓ {num(line.bill)}{fund.due && <span className="block text-xs font-normal">Mulai menabung untuk tagihan {niceDate(fund.due)}.</span>}</p>
+				)}
+				{line?.due && (
+					<p className={`mt-2 rounded-xl px-3 py-2 text-sm font-semibold ${line.kept >= line.advice ? "bg-good-soft text-good" : "bg-amber-soft text-amber-ink"}`}>
+						Jatuh tempo bulan ini · {line.kept >= line.advice ? "cukup ✓" : `kurang ${num(line.advice - line.kept)}`}
+						<span className="block text-xs font-normal">{line.kept >= line.advice ? "Catat pembayarannya di Rencana › Dana Tahunan." : "Alokasikan kekurangannya, atau saat bayar pilih sisanya dari Uang Harian atau Tabungan bebas."}</span>
+					</p>
+				)}
 				{fund.due && <Trend s={s} fund={fund} month={month} plan={plan} />}
 				{plan.length > 0 && (
 					<>
@@ -39,7 +48,8 @@ export default function FundDetail({ s, fund, back }: { s: Store; fund: Fund; ba
 										<td className="px-1 py-1.5 text-right font-extrabold">{i === 0 && line?.done && sim === line.kept ? <span className="text-good">✓ {num(p.amount)}</span> : num(p.amount)}</td>
 									</tr>
 								))}
-								<tr className="border-t border-border text-[#3730A3]"><td className="px-1 py-1.5">{fund.due && niceDate(fund.due)} · bayar</td><td className="px-1 py-1.5 text-right font-extrabold">{num(fund.target)}</td></tr>
+								<tr className="border-t border-border text-[#3730A3]"><td className="px-1 py-1.5">{fund.due && niceDate(fund.due)} · bayar, lunas dari dana</td><td className="px-1 py-1.5 text-right font-extrabold">{num(fund.target)}</td></tr>
+								{fund.due && <tr className="border-t border-border text-muted-foreground"><td colSpan={2} className="px-1 py-1.5 text-xs">Tidak perlu alokasi di bulan bayar. Setelah dibayar, mulai menabung lagi untuk {+fund.due.slice(0, 4) + 1}.</td></tr>}
 							</tbody>
 						</table>
 						<div className="mt-2 rounded-xl bg-muted p-3">

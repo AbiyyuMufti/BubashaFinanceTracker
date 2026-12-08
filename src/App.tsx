@@ -79,7 +79,7 @@ export default function App() {
 	const open = (start: Draft, hint?: string) => setForm({ start, hint });
 	const title = TABS.find((t) => t[0] === tab)?.[1] ?? (tab === "settings" ? "Pengaturan" : "Kategori");
 	const onSaved = (d: Draft) => {
-		if (d.isNew && d.item && d.item === s.nabung && fundLines(s.book, TODAY.slice(0, 7)).some((l) => !l.due && l.advice > l.kept)) return setSaved(d.amount);
+		if (d.isNew && d.item && d.item === s.nabung && fundLines(s.book, TODAY.slice(0, 7)).some((l) => l.advice > l.kept)) return setSaved(d.amount);
 		const line = fixedLines(s.book, d.month, TODAY).find((l) => l.item === d.item);
 		// the book here is from before the save: swap the old copy of this entry for the saved one
 		const old = s.entries.find((e) => e.id === d.id && e.month === d.month && e.item === d.item);

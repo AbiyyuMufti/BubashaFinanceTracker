@@ -239,8 +239,10 @@ describe("Dana Tahunan", () => {
 	it("a negative allocation gives money back to free savings", () => {
 		expect(fundCash(withFund([], [{ fund: "pajak", date: "2026-12-01", amount: -250_000 }]), pajak)).toBe(500_000);
 	});
-	it("in the bill's month nothing more is advised", () => {
-		expect(fundLines(withFund([]), "2027-03")[0]).toMatchObject({ advice: 0, due: true, done: false });
+	it("in the bill's month a full fund asks nothing more; a short one asks what is missing", () => {
+		const full = withFund([], [{ fund: "pajak", date: "2027-01-05", amount: 2_250_000 }]);
+		expect(fundLines(full, "2027-03")[0]).toMatchObject({ advice: 0, due: true, done: false });
+		expect(fundLines(withFund([]), "2027-03")[0]).toMatchObject({ advice: 2_250_000, due: true, done: false });
 	});
 	it("grams given to a fund count toward its target", () => {
 		const b = { ...withFund([], [{ fund: "pajak", date: "2026-11-01", amount: 0, grams: 1 }]), lots: [{ id: "g", date: "2026-11-01", grams: 1, cost: 1_500_000 }] };

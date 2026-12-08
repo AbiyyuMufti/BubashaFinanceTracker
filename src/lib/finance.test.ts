@@ -76,6 +76,11 @@ describe("parseReceipt", () => {
 		expect(parseReceipt("Pelayanan Air Contoh\nNama Penerima Bank Syariah Indonesia\nTotal Rp 5.000").desc).toBe("Pelayanan Air Contoh");
 	});
 	it("no date on screen means today", () => expect(parseReceipt("Total Rp 5.000", "2026-12-09").date).toBe("2026-12-09"));
+	it("the receiving account number, for spotting a transfer to our own account", () => {
+		expect(parseReceipt(BSI_TRANSFER).dest).toBe("5550001111");
+		expect(parseReceipt(HSBC).dest).toBe("8090000000");
+		expect(parseReceipt(BSI_QRIS).dest).toBe("");
+	});
 });
 
 describe("pickAccount", () => {

@@ -112,6 +112,7 @@ export function fundCash(b: Book, f: Fund, before = "9999-12") {
 }
 
 // each fund's advice for a month: what is still missing spread over the months before its bill, or its fixed monthly amount.
+// In the bill's month (bill not paid yet) it is whatever is still missing, so a shortfall shows before paying (client, 2026-12-08).
 // Advice only: Uang Harian is income minus Biaya Wajib, and saving itself is the Biaya Wajib "Nabung"
 export function fundLines(b: Book, month: string) {
 	return (b.funds ?? []).map((f) => {
@@ -119,7 +120,7 @@ export function fundLines(b: Book, month: string) {
 		const dueMonth = f.due?.slice(0, 7);
 		const left = dueMonth ? monthsBetween(month, dueMonth) : 0;
 		// rounded up to a thousand rupiah, so the amount is easy to type
-		const advice = !dueMonth ? (f.monthly ?? 0) : left > 0 ? Math.ceil(Math.max(0, f.target - before) / left / 1000) * 1000 : 0;
+		const advice = !dueMonth ? (f.monthly ?? 0) : Math.ceil(Math.max(0, f.target - before) / Math.max(1, left) / 1000) * 1000;
 		const worth = gramWorth(b);
 		const allocated = (b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) === month).reduce((s, a) => s + a.amount + Math.round((a.grams ?? 0) * worth), 0);
 		const bills = b.entries.filter((e) => e.month === month && billOf(e, f.id));

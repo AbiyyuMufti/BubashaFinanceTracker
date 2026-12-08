@@ -33,7 +33,7 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 						<div className="flex justify-between text-sm"><span>Terkumpul</span><b>{idr(s.fundWorth(f))}</b></div>
 						{f.due && <Bar part={s.fundWorth(f) / (f.target || 1)} />}
 						{f.due && <div className="flex justify-between text-sm"><span>Target · bayar {niceDate(f.due)}</span><b>{idr(f.target)}</b></div>}
-						<div className="flex justify-between text-sm"><span>Alokasi {shortMonth(month)}</span><b>{l.due ? "Bulan bayar" : `${num(l.kept)} / saran ${num(l.advice)}`}</b></div>
+						<div className="flex justify-between text-sm"><span>Alokasi {shortMonth(month)}</span><b>{l.due && l.kept >= l.advice ? "Bulan bayar · cukup ✓" : `${num(l.kept)} / ${l.due ? "kurang" : "saran"} ${num(l.advice)}`}</b></div>
 					</div>
 					<div className="grid grid-cols-2 gap-2">
 						<button className={button} onClick={() => { setSheet(null); setAllocating(f); }}>Alokasikan</button>

@@ -44,6 +44,7 @@ Navy is the identity. Amber and green are status colours only. The donut has its
 | `Money` | Every rupiah input |
 | `Seg` (`small`), `Chip` | Choices and filters |
 | `Sheet` | Anything that slides up from the bottom |
+| `CategoryPicker` (`EntryForm.tsx`) | Every category choice: a field that opens a sheet with search, "Sering dipakai" chips and the groups (option A, 2026-12-08) |
 | `Bar`, `StatusDot` | Progress and fixed-item status |
 | `EntryRow`, `Swipe` | An entry; swipe left reveals Ubah |
 | `AccountsCard` | Free money per person, tap for accounts |

@@ -14,7 +14,7 @@ const toNumber = (s: string) => +s.replace(/[.,]\d{2}$/, "").replace(/[.,]/g, ""
 const ymd = (y: string, m: number, d: string) => (m >= 1 && m <= 12 && +d >= 1 && +d <= 31 ? `${y}-${String(m).padStart(2, "0")}-${d.padStart(2, "0")}` : "");
 const month = (s: string) => +s || MONTHS[s.slice(0, 3).toLowerCase()] || 0;
 
-export type Receipt = { amount: number; date: string; desc: string; kind: Kind; bank: Bank | null; source: string };
+export type Receipt = { amount: number; date: string; desc: string; kind: Kind; bank: Bank | null; source: string; dest: string };
 
 export function parseReceipt(text: string, today = iso(new Date())): Receipt {
 	const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -41,7 +41,11 @@ export function parseReceipt(text: string, today = iso(new Date())): Receipt {
 
 	// the paying account: the number on the lines after "Rekening Sumber" / "From"; masked digits (****8855) keep their tail
 	const from = lines.findIndex((l) => /rekening|sumber|^from\b/i.test(l));
-	const source = from < 0 ? "" : (lines.slice(from, from + 3).map((l) => l.replace(/(\d)[\s-](?=\d)/g, "$1").match(/\d{3,}(?!.*\d)/)?.[0]).find(Boolean) ?? "");
+	const lastNumber = (l: string) => l.replace(/(\d)[\s-](?=\d)/g, "$1").match(/\d{3,}(?!.*\d)/)?.[0];
+	const source = from < 0 ? "" : (lines.slice(from, from + 3).map(lastNumber).find(Boolean) ?? "");
+	// the receiving account (transfers only; QRIS names a merchant): the number on the recipient line or the one after
+	const to = lines.findIndex((l) => /^(?:nama penerima|rekening tujuan|penerima|tujuan|beneficiary|to)\b/i.test(l));
+	const dest = to < 0 ? "" : (lines.slice(to, to + 2).map(lastNumber).find(Boolean) ?? "");
 
 	return {
 		amount,
@@ -50,6 +54,7 @@ export function parseReceipt(text: string, today = iso(new Date())): Receipt {
 		kind: /diterima|received|uang masuk|incoming/i.test(text) ? "income" : "expense",
 		bank: /hsbc|personal everyday account/i.test(text) ? "HSBC" : /\bbsi\b|syariah|byond/i.test(text) ? "BSI" : null,
 		source,
+		dest,
 	};
 }
 

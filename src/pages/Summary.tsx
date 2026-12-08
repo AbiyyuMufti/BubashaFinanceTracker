@@ -1,8 +1,8 @@
 // Ringkasan: evaluation of a month and a week. Charts are plain SVG, no library.
 import { useState, type ReactNode } from "react";
-import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
-import { Bar, button, card, Chip, EntryRow, num, Pass, Seg, shortMonth, Stepper } from "../components/bits";
-import { addMonths, dayResult, fixedLines, isDone, monthSummary, projection } from "../lib/budget";
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CheckIcon } from "@phosphor-icons/react";
+import { Bar, button, caps, card, Chip, EntryRow, num, Pass, shortMonth, Stepper } from "../components/bits";
+import { addMonths, dayResult, fixedLines, fundCollected, fundLines, isDone, monthSummary, projection } from "../lib/budget";
 import PlanAhead from "../components/PlanAhead";
 import { idr } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
@@ -12,13 +12,15 @@ const addDays = (date: string, n: number) => new Date(Date.parse(date + "T00:00:
 const monday = (date: string) => addDays(date, -((new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7));
 const dayMonth = (date: string) => `${+date.slice(8)} ${new Date(date + "T00:00:00Z").toLocaleDateString("id-ID", { month: "short", timeZone: "UTC" })}`;
 const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+type View = "daily" | "fixed" | "funds";
+const VIEWS: Record<View, string> = { daily: "Uang Harian", fixed: "Biaya Wajib", funds: "Dana Tahunan" };
 const COLORS = ["#0F172A", "#E8A400", "#2563EB", "#7C3AED", "#15803D", "#94A3B8", "#DB2777", "#0891B2"];
 
-function Chart({ title, aside, children, legend }: { title: string; aside?: ReactNode; children: ReactNode; legend?: ReactNode }) {
+function Chart({ title, aside, children, legend }: { title: ReactNode; aside?: ReactNode; children: ReactNode; legend?: ReactNode }) {
 	return (
 		<section className={`${card} py-3.5`}>
 			<div className="mb-2 flex items-center justify-between">
-				<h2 className="font-bold">{title}</h2>
+				{typeof title === "string" ? <h2 className="font-bold">{title}</h2> : title}
 				{aside && <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">{aside}</span>}
 			</div>
 			{children}
@@ -75,7 +77,8 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 	const months = s.months.filter((m) => m <= now);
 	const [month, setMonthRaw] = useState(now);
 	const [weeksBack, setWeeksBack] = useState(0);
-	const [view, setView] = useState<"daily" | "fixed">("daily");
+	const [view, setView] = useState<View>("daily");
+	const [menu, setMenu] = useState(false);
 	const [drill, setDrill] = useState<{ group?: string; cat?: string }>({});
 	const [touch, setTouch] = useState(0);
 	const [sel, setSel] = useState<string>();
@@ -126,6 +129,9 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 		.sort((a, b) => b.now - a.now);
 	const catMax = Math.max(...byCat.map((r) => Math.max(r.now, r.last)), 1);
 	const lines = fixedLines(s.book, month, TODAY).filter((l) => l.planned || l.paid);
+	// Dana Tahunan: set aside this month against the advice, every fund even with nothing set aside
+	const funds = fundLines(s.book, month).map((l) => ({ ...l, f: s.fund(l.fund)! })).filter((l) => l.f);
+	const setAside = funds.reduce((t, l) => t + l.allocated, 0);
 
 	// where all of this month's spending went, group first, then category, then the entries
 	const spending = s.entries.filter((e) => e.month === month && e.kind !== "income" && !e.unexplained && s.category(e.item));
@@ -219,8 +225,43 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 				{drill.cat && inCat.sort((a, b) => b.date.localeCompare(a.date)).map((e) => <EntryRow key={e.id} e={e} s={s} onOpen={() => open(e)} />)}
 			</Chart>
 
-			<Chart title="Per kategori" aside={<Seg small value={view} options={[["daily", "Uang Harian"], ["fixed", "Biaya Wajib"]] as const} onChange={setView} />} legend={view === "daily" ? <><Key color="var(--primary)">{shortMonth(month)}</Key>{lastMonth && <Key color="var(--input)">{shortMonth(lastMonth)}</Key>}</> : <><Key color="var(--primary)">Terbayar</Key><Key color="var(--input)">Rencana</Key></>}>
-				{view === "daily" ? (
+			<Chart
+				title={
+					// the title is the switch (client chose mockup E): three views crowd a button group
+					<div className="relative">
+						<div className={`text-muted-foreground ${caps}`}>Per kategori</div>
+						<button type="button" aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-1 text-lg font-extrabold" onClick={() => setMenu(!menu)}>{VIEWS[view]}<CaretDownIcon size={16} weight="bold" /></button>
+						{menu && (
+							<div role="menu" className="absolute top-full left-0 z-10 mt-1 w-52 rounded-xl border border-border bg-card p-1 shadow-lg">
+								{(Object.keys(VIEWS) as View[]).map((v) => (
+									<button key={v} type="button" role="menuitemradio" aria-checked={v === view} className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted" onClick={() => { setView(v); setMenu(false); }}>
+										{VIEWS[v]}{v === view && <CheckIcon size={16} weight="bold" />}
+									</button>
+								))}
+							</div>
+						)}
+					</div>
+				}
+				aside={shortMonth(month)}
+				legend={view === "daily" ? <><Key color="var(--primary)">{shortMonth(month)}</Key>{lastMonth && <Key color="var(--input)">{shortMonth(lastMonth)}</Key>}</> : view === "fixed" ? <><Key color="var(--primary)">Terbayar</Key><Key color="var(--input)">Rencana</Key></> : <><Key color="var(--primary)">Disisihkan</Key><Key color="var(--input)">Saran</Key></>}
+			>
+				{view === "funds" ? (
+					<div className="space-y-2.5">
+						<div className="flex justify-between rounded-xl bg-muted px-3 py-2 text-[13px]"><span className="font-semibold">Disisihkan bulan ini</span><b>{num(setAside)}</b></div>
+						{!funds.length && <p className="text-sm text-muted-foreground">Belum ada Dana Tahunan.</p>}
+						{funds.map((l) => (
+							<div key={l.fund}>
+								<div className="flex justify-between text-[13px]">
+									<span className="font-semibold">{l.f.name}</span>
+									<span className="flex items-center gap-1">{l.done && <CheckCircleIcon size={16} weight="fill" className="text-good" aria-label="Sesuai saran" />}<b>{num(l.allocated)}</b>{l.advice > 0 && <> / {num(l.advice)}</>}</span>
+								</div>
+								<div className="mt-1"><Bar part={l.allocated / (l.advice || 1)} /></div>
+								<p className="mt-0.5 text-xs text-muted-foreground">terkumpul {num(fundCollected(s.book, l.f, addMonths(month, 1)))}{l.f.due ? ` dari ${num(l.f.target)} · bayar ${shortMonth(l.f.due.slice(0, 7))}` : ""}</p>
+							</div>
+						))}
+						<p className="text-xs text-muted-foreground">Dana Tahunan tidak mengurangi Uang Harian: uangnya dari Nabung.</p>
+					</div>
+				) : view === "daily" ? (
 					<div className="space-y-2.5">
 						<div className="flex justify-between rounded-xl bg-muted px-3 py-2 text-[13px]"><span className="font-semibold">Rencana Uang Harian</span><span><b>{num(sum.spent)}</b> dari {num(sum.spendingMoney)}</span></div>
 						{byCat.map(({ c, now: v, last }) => (

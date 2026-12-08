@@ -45,10 +45,14 @@ export default function FundCard({ s, fund, month, onOpen }: { s: Store; fund: F
 			{fund.due && <span className="mt-1.5 block"><Bar part={worth / (fund.target || 1)} /></span>}
 			<Where s={s} fund={fund} />
 			{line && line.bill > 0 && (
-				<span className={`${box} bg-good-soft font-semibold text-good`}><span>Lunas {line.billDate && niceDate(line.billDate)} ✓ {num(line.bill)}</span>{fund.due && <span className="text-xs font-normal">mulai lagi</span>}</span>
+				<span className={`${box} bg-good-soft font-semibold text-good`}><span>Lunas {line.billDate && niceDate(line.billDate)} ✓ {num(line.bill)}</span>{fund.due && <span className="text-xs font-normal">mulai tabungan {fund.due.slice(0, 4)}</span>}</span>
 			)}
 			{line?.due ? (
-				<span className={`${box} bg-amber-soft font-semibold text-amber-ink`}>Jatuh tempo bulan ini</span>
+				line.kept >= line.advice ? (
+					<span className={`${box} bg-good-soft font-semibold text-good`}><span>Jatuh tempo bulan ini</span><span>cukup ✓</span></span>
+				) : (
+					<span className={`${box} bg-amber-soft font-semibold text-amber-ink`}><span>Jatuh tempo bulan ini</span><span>kurang {num(line.advice - line.kept)}</span></span>
+				)
 			) : !line || line.advice <= 0 ? (
 				!line?.bill && <span className={`${box} bg-muted text-xs text-muted-foreground`}>{fund.due ? "Sudah cukup sampai jatuh tempo" : "Tanpa saran · atur per bulan di Ubah dana"}</span>
 			) : line.done ? (

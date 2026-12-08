@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon, BellIcon, CameraIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, BellIcon, CameraIcon, CircleNotchIcon, PlusIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { Tab } from "../App";
 import { AccountsCard, ago, Bar, button, caps, card, EntryRow, GapCard, label, Money, num, Pass, primary, Sheet, Stepper } from "../components/bits";
 import { dayResult, limits, simulate } from "../lib/budget";
 import { idr, iso, niceDate, parseReceipt, pickAccount } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
 
+const READING = "Membaca gambar…";
 const PAGE_BUILD = !!import.meta.env.VITE_PROTOTYPE_PAGE; // the online preview cannot run the scanner
 
 function Simulation({ s, onClose, onRecord }: { s: Store; onClose: () => void; onRecord: (amount: number) => void }) {
@@ -82,13 +83,19 @@ export default function Today({ s, open, goTo }: { s: Store; open: (d: Draft, hi
 
 	async function onFile(file?: File) {
 		if (!file) return;
-		setScan("Membaca gambar…");
+		setScan(READING);
 		try {
 			const { default: Tesseract } = await import("tesseract.js");
 			const p = parseReceipt((await Tesseract.recognize(file, "eng+ind")).data.text);
 			const account = pickAccount(p, s.accounts);
+			// paid into one of our own accounts (matched by its last digits only, never by bank): a Pindah Buku, not spending
+			const toAccount = p.kind === "expense" && p.dest ? pickAccount({ bank: null, source: p.dest }, s.accounts) : undefined;
+			const own = !!toAccount && toAccount !== account;
 			setScan("");
-			open(s.draft({ amount: p.amount, date: p.date, month: p.date.slice(0, 7), note: p.desc, kind: p.kind, ...(account ? { account } : {}) }), "Hasil pindai. Periksa lalu pilih kategori.");
+			open(
+				s.draft({ amount: p.amount, date: p.date, month: p.date.slice(0, 7), note: p.desc, kind: own ? "transfer" : p.kind, ...(account ? { account } : {}), ...(own ? { toAccount } : {}) }),
+				own ? `Hasil pindai: ke ${s.account(toAccount)}, rekening sendiri, jadi dicatat sebagai Pindah Buku. Periksa lalu simpan.` : "Hasil pindai. Periksa lalu pilih kategori.",
+			);
 		} catch (e) {
 			setScan("Gambar tidak bisa dibaca: " + String(e));
 		}
@@ -137,7 +144,13 @@ export default function Today({ s, open, goTo }: { s: Store; open: (d: Draft, hi
 				</button>
 			)}
 
-			{scan && <p role="status" className="text-sm text-muted-foreground">{scan}</p>}
+			{scan === READING && (
+				// reading takes a few seconds: cover the screen so it is clear the app is working
+				<div className="fade-in fixed inset-0 z-30 grid place-items-center bg-slate-900/40" role="status" aria-live="polite">
+					<div className={`${card} flex items-center gap-3 px-5 py-4 font-bold`}><CircleNotchIcon size={24} weight="bold" className="motion-safe:animate-spin" />Membaca gambar…</div>
+				</div>
+			)}
+			{scan && scan !== READING && <p role="status" className="text-sm text-muted-foreground">{scan}</p>}
 
 			<section className={card}>
 				<div className={`flex justify-between border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}>
