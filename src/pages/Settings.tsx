@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { button, card, field, label, Money, primary, Sheet } from "../components/bits";
+import { Fragment, useState } from "react";
+import { button, caps, card, field, label, Money, primary, Sheet } from "../components/bits";
 import { PEOPLE, TODAY, type Person, type Store } from "../lib/store";
 
 const cell = (v: unknown) => {
@@ -23,14 +23,17 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 			<section className={`${card} space-y-3 py-4`}>
 				<h2 className="font-bold">Rekening</h2>
 				<p className="text-xs text-muted-foreground">Nama dan pemilik</p>
-				{[...s.accounts, ...s.goldAccounts].map((a) => (
-					<div key={a.id} className="flex gap-2">
+				{[...s.accounts, ...s.goldAccounts].map((a, i) => (
+					<Fragment key={a.id}>
+					{i === s.accounts.length && <div className={`pt-1 ${caps} text-[#854D0E]`}>Rekening emas · menyimpan emas, bukan uang</div>}
+					<div className="flex gap-2">
 						{/* keyed by the saved name, so a reload shows what the database holds */}
 						<input key={a.name} aria-label="Nama rekening" className={field} defaultValue={a.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== a.name) s.saveAccount({ id: a.id, name }); }} />
 						<select aria-label={`Pemilik ${a.name}`} className={`${field} max-w-24`} value={a.owner} onChange={(e) => s.saveAccount({ id: a.id, owner: e.target.value as Person })}>
 							{PEOPLE.map((p) => <option key={p} value={p}>{s.name(p)}</option>)}
 						</select>
 					</div>
+					</Fragment>
 				))}
 				<button className={`${primary} w-full`} onClick={() => setAdding({ name: "", owner: s.who, starting: 0, gold: false })}>Tambah rekening</button>
 			</section>
