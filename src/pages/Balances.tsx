@@ -18,13 +18,12 @@ export default function Balances({ s, open }: { s: Store; open: (d: Draft, hint?
 	const total = s.accounts.reduce((t, a) => t + s.balanceOf(a), 0) + s.goldValue(held);
 	// month ends so far; this month uses today's gold price
 	const trend = assetTrend(s.entries, s.accounts, s.gold, s.months.filter((m) => m <= month)).map((p) => (p.month === month ? { ...p, total } : p));
-	const before = trend.at(-2)?.total;
 	const views: [View, string][] = [["rekening", "Rekening"], ["tabungan", "Tabungan"], ...(s.goldAccount ? [["emas", "Emas"] as [View, string]] : [])];
 
 	return (
 		<>
 			<Pass title="Total Aset" right={<span>{+TODAY.slice(8)}/{+TODAY.slice(5, 7)}</span>} value={idr(total)}
-				note={before !== undefined ? <span className={total >= before ? "font-bold text-[#86EFAC]" : "font-bold text-[#FF8A80]"}>{total >= before ? "▲" : "▼"} {num(Math.abs(total - before))} dari bulan lalu</span> : "Rekening + tabungan + emas"}>
+				note={/* shortcut: the change from last month is hidden until it compares like with like (client, 2026-12-08); bring it back from January with gold valued the same way */ "Rekening + tabungan + emas"}>
 				{/* fewer than three month ends say nothing about a trend */}
 				{trend.length >= 3 && <Trend points={trend.map((p) => p.total)} first={trend[0].month} />}
 			</Pass>
