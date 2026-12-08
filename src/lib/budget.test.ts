@@ -253,7 +253,7 @@ describe("Dana Tahunan", () => {
 		expect(fundLines(withFund([], [], [umroh]), DEC)[0].advice).toBe(250_000);
 	});
 	it("gold bought with spending money leaves Uang Harian; from savings it does not", () => {
-		const b = (account: string) => ({ ...withFund([spend(1_600_000, { kind: "transfer", account, toAccount: "emas" })], [], []), gold: "emas" });
+		const b = (account: string) => ({ ...withFund([spend(1_600_000, { kind: "transfer", account, toAccount: "emas" })], [], []), gold: ["emas"] });
 		expect(money(b("daily"))).toBe(4_000_000 - 1_600_000);
 		expect(money(b("tabungan"))).toBe(4_000_000);
 	});

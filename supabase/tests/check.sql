@@ -32,7 +32,7 @@ do $$
 declare a uuid; f uuid; lot uuid; n int;
 begin
 	select id into a from accounts where not is_gold order by name limit 1;
-	assert (select count(*) from accounts where is_gold) = 1, 'one gold account';
+	assert (select count(*) from accounts where is_gold) = 1, 'the migration made one gold account';
 	insert into funds (name, target, due_date) values ('Pajak Kendaraan', 3000000, '2027-11-25') returning id into f;
 	insert into entries (date, budget_month, kind, amount, account_id, to_account_id, fund_id)
 		values ('2027-01-05', '2027-01', 'transfer', 250000, a, (select id from accounts where is_savings and not is_gold limit 1), f);
@@ -64,6 +64,17 @@ begin
 	assert (select amount from fund_allocations where lot_id = lot and amount <> 0) = 800000, 'the fund keeps the money for its share';
 	delete from entries where id = (select buy_entry_id from gold_lots where id = lot);
 	assert not exists (select 1 from fund_allocations where lot_id = lot), 'deleting a wrong purchase takes its allocations';
+
+	-- gold per account: a second gold account holds its own purchases; selling moves money out of that account
+	declare g2 uuid; begin
+		insert into accounts (owner_id, name, is_savings, is_gold) select id, 'Emas Bubu', true, true from members where role = 'wife' returning id into g2;
+		lot := buy_gold('2027-05-01', 1, 2000000, a, null, false, g2);
+		assert (select account_id from gold_lots where id = lot) = g2, 'purchase held in the chosen gold account';
+		assert (select to_account_id from entries where id = (select buy_entry_id from gold_lots where id = lot)) = g2, 'money goes into that gold account';
+		perform sell_gold(lot, '2027-06-01', 2100000, a);
+		assert (select account_id from entries where id = (select sell_entry_id from gold_lots where id = lot)) = g2, 'money comes out of that gold account';
+		begin perform buy_gold('2027-05-01', 1, 1, a, null, false, a); assert false, 'a bank account cannot hold gold'; exception when raise_exception then null; end;
+	end;
 end $$;
 
 set test.uid = '00000000-0000-0000-0000-000000000002'; -- signed in, not a member

@@ -28,7 +28,7 @@ export type Book = {
 	entries: Entry[];
 	funds?: Fund[];
 	savings?: string[]; // savings account ids
-	gold?: string; // the gold account: buying gold is a transfer into it
+	gold?: string[]; // the gold accounts: buying gold is a transfer into one of them
 	lots?: GoldLot[];
 	allocations?: Allocation[];
 	goldPrice?: number; // today's sell-back price per gram; none known: gold counts at cost
@@ -166,7 +166,7 @@ export function fundHistory(b: Book, f: Fund) {
 
 // gold bought with spending money (not from savings) is saved money: it leaves Uang Harian
 const goldSaved = (b: Book, month: string) =>
-	b.entries.filter((e) => e.month === month && e.kind === "transfer" && e.toAccount === b.gold && !(b.savings ?? []).includes(e.account ?? "")).reduce((s, e) => s + e.amount, 0);
+	b.entries.filter((e) => e.month === month && e.kind === "transfer" && (b.gold ?? []).includes(e.toAccount ?? "") && !(b.savings ?? []).includes(e.account ?? "")).reduce((s, e) => s + e.amount, 0);
 
 function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 	const entries = b.entries.filter((e) => e.month === month);
@@ -319,7 +319,8 @@ export function simulate(b: Book, today: string, amount: number) {
 
 // Gold: each purchase is a lot; it is worth grams × today's sell-back price
 // entry: the purchase transfer; none for gold owned before the app
-export type GoldLot = { id: string; date: string; grams: number; cost: number; entry?: string; soldOn?: string; soldFor?: number };
+// account: the gold account it is held in (client, 2026-12-08: selling depends on it)
+export type GoldLot = { id: string; date: string; grams: number; cost: number; account?: string; entry?: string; soldOn?: string; soldFor?: number };
 export const heldLots = (lots: GoldLot[], on = "9999-12-31") => lots.filter((l) => l.date <= on && !(l.soldOn && l.soldOn <= on));
 
 // total assets at each month's end: every account but gold, plus gold at what it cost (its value on a past day is not known)

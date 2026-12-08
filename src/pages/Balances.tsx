@@ -18,7 +18,7 @@ export default function Balances({ s, open }: { s: Store; open: (d: Draft, hint?
 	const total = s.accounts.reduce((t, a) => t + s.balanceOf(a), 0) + s.goldValue(held);
 	// month ends so far; this month uses today's gold price
 	const trend = assetTrend(s.entries, s.accounts, s.gold, s.months.filter((m) => m <= month)).map((p) => (p.month === month ? { ...p, total } : p));
-	const views: [View, string][] = [["rekening", "Rekening"], ["tabungan", "Tabungan"], ...(s.goldAccount ? [["emas", "Emas"] as [View, string]] : [])];
+	const views: [View, string][] = [["rekening", "Rekening"], ["tabungan", "Tabungan"], ...(s.goldAccounts.length ? [["emas", "Emas"] as [View, string]] : [])];
 
 	return (
 		<>
@@ -136,14 +136,15 @@ function Savings({ s, month }: { s: Store; month: string }) {
 function Gold({ s }: { s: Store }) {
 	const [buying, setBuying] = useState(false);
 	const [selling, setSelling] = useState<GoldLot | null>(null);
-	const [open, setOpen] = useState(false); // the purchase list; closed shows the summary only
+	const [opened, setOpened] = useState<string[]>([]); // gold accounts showing their purchases; closed shows the summary only
 	const held = heldLots(s.gold);
 	const cost = held.reduce((t, l) => t + l.cost, 0);
 	const value = s.goldValue(held);
 	// gold is one pool of grams, split between funds (Alokasikan) and free gold
 	const split = [...s.funds.map((f) => ({ name: f.name, g: s.fundGrams(f) })).filter((x) => x.g > 0), { name: "Bebas", g: s.freeGrams() }];
-	const lots = [...held].sort((a, b) => b.date.localeCompare(a.date));
-	const gain = value - cost;
+	// per gold account (client, 2026-12-08): selling depends on where the gold is held
+	const known = (l: GoldLot) => (s.goldAccounts.some((a) => a.id === l.account) ? (l.account ?? "") : "");
+	const places = [...s.goldAccounts.map((a) => a.id).filter((id) => held.some((l) => known(l) === id)), ...(held.some((l) => !known(l)) ? [""] : [])];
 	return (
 		<>
 			<section className={`${card} py-3`}>
@@ -171,30 +172,37 @@ function Gold({ s }: { s: Store }) {
 				))}
 				<p className="py-2.5 text-xs text-muted-foreground">Bagi emas ke dana lewat Alokasikan › Emas di Rencana › Dana Tahunan.</p>
 			</section>
-			{lots.length > 0 && (
-				<section className={card}>
-					<button aria-expanded={open} className={`w-full py-3 text-left ${open ? "border-b border-border" : ""}`} onClick={() => setOpen(!open)}>
-						<span className={`flex items-center justify-between text-muted-foreground ${caps}`}>
-							<span>Pembelian</span>
-							<span className="flex items-center gap-1">{lots.length} pembelian {open ? <CaretDownIcon size={14} weight="bold" /> : <CaretRightIcon size={14} weight="bold" />}</span>
-						</span>
-						<span className="mt-1 flex items-baseline justify-between text-sm">
-							<span className="text-muted-foreground">modal {num(cost)} → <b className="text-foreground">{num(value)}</b></span>
-							{s.price && <b className={gain >= 0 ? "text-good" : "text-destructive"}>{gain >= 0 ? "+" : "−"}{num(Math.abs(gain))}</b>}
-						</span>
-					</button>
-					{open && lots.map((l) => {
-						const gain = s.goldValue([l]) - l.cost;
-						return (
-							<button key={l.id} className="flex w-full items-center gap-2 border-b border-border py-2.5 text-left last:border-0" onClick={() => setSelling(l)}>
-								<span className="flex-1"><b className="block">{grams(l.grams)}</b><span className="text-xs text-muted-foreground">{niceDate(l.date)} · beli {num(Math.round(l.cost / l.grams))} /g</span></span>
+			{places.map((p) => {
+				const lots = held.filter((l) => known(l) === p).sort((a, b) => b.date.localeCompare(a.date));
+				const open = opened.includes(p);
+				const groupCost = lots.reduce((t, l) => t + l.cost, 0);
+				const worth = s.goldValue(lots);
+				const gain = worth - groupCost;
+				return (
+					<section key={p} className={card}>
+						<button aria-expanded={open} className={`w-full py-3 text-left ${open ? "border-b border-border" : ""}`} onClick={() => setOpened(open ? opened.filter((x) => x !== p) : [...opened, p])}>
+							<span className="flex items-center justify-between gap-2">
+								<b>{p ? s.account(p) : "Emas"} · {grams(lots.reduce((t, l) => t + l.grams, 0))}</b>
+								<span className="flex items-center gap-1 text-xs font-bold text-muted-foreground">{lots.length} pembelian {open ? <CaretDownIcon size={14} weight="bold" /> : <CaretRightIcon size={14} weight="bold" />}</span>
+							</span>
+							<span className="mt-1 flex items-baseline justify-between text-sm">
+								<span className="text-muted-foreground">modal {num(groupCost)} → <b className="text-foreground">{num(worth)}</b></span>
 								{s.price && <b className={gain >= 0 ? "text-good" : "text-destructive"}>{gain >= 0 ? "+" : "−"}{num(Math.abs(gain))}</b>}
-								<CaretRightIcon size={16} weight="bold" className="text-muted-foreground" />
-							</button>
-						);
-					})}
-				</section>
-			)}
+							</span>
+						</button>
+						{open && lots.map((l) => {
+							const gain = s.goldValue([l]) - l.cost;
+							return (
+								<button key={l.id} className="flex w-full items-center gap-2 border-b border-border py-2.5 text-left last:border-0" onClick={() => setSelling(l)}>
+									<span className="flex-1"><b className="block">{grams(l.grams)}</b><span className="text-xs text-muted-foreground">{niceDate(l.date)} · beli {num(Math.round(l.cost / l.grams))} /g</span></span>
+									{s.price && <b className={gain >= 0 ? "text-good" : "text-destructive"}>{gain >= 0 ? "+" : "−"}{num(Math.abs(gain))}</b>}
+									<CaretRightIcon size={16} weight="bold" className="text-muted-foreground" />
+								</button>
+							);
+						})}
+					</section>
+				);
+			})}
 			<button className={`${primary} w-full`} onClick={() => setBuying(true)}>+ Beli emas</button>
 			{buying && <BuyGold s={s} onDone={() => setBuying(false)} />}
 			{selling && <Lot s={s} lot={s.gold.find((l) => l.id === selling.id) ?? selling} onDone={() => setSelling(null)} />}
@@ -210,10 +218,11 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 	const [cost, setCost] = useState(0);
 	const [account, setAccount] = useState(s.accounts.find((a) => a.savings)?.id ?? s.accounts[0]?.id ?? "");
 	const [fund, setFund] = useState("");
+	const [gold, setGold] = useState(s.goldAccounts[0]?.id ?? "");
 	const [busy, setBusy] = useState(false);
 	const fromSavings = !!s.accounts.find((a) => a.id === account)?.savings;
 	const owned = account === "";
-	const ok = parseGrams(g) > 0 && cost > 0 && !!date;
+	const ok = parseGrams(g) > 0 && cost > 0 && !!date && !!gold;
 	return (
 		<Sheet title="Beli emas" onClose={onDone}>
 			<div className={`${card} space-y-3 py-4`}>
@@ -229,6 +238,14 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 						<option value="">Sudah punya (dibeli sebelum Bubasha)</option>
 					</select>
 				</div>
+				{s.goldAccounts.length > 1 && (
+					<div>
+						<label className={label} htmlFor="ggold">Disimpan di</label>
+						<select id="ggold" className={field} value={gold} onChange={(e) => setGold(e.target.value)}>
+							{s.goldAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+						</select>
+					</div>
+				)}
 				<div>
 					<label className={label} htmlFor="gfund">Untuk</label>
 					<select id="gfund" className={field} value={fund} onChange={(e) => setFund(e.target.value)}>
@@ -240,7 +257,7 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 			<p className={`rounded-xl px-3 py-2 text-sm ${fromSavings || owned ? "bg-good-soft text-good" : "bg-amber-soft text-amber-ink"}`}>
 				{owned ? "Hanya emasnya yang dicatat: saldo rekening dan Uang Harian tidak berubah." : fromSavings ? "Dari tabungan: Uang Harian tidak berubah." : `Dari ${s.account(account)}: Uang Harian ${shortMonth(date.slice(0, 7))} turun ${idr(cost)} (ditabung, bukan belanja).`}
 			</p>
-			<button className={`${primary} w-full`} disabled={!ok || busy} onClick={async () => { setBusy(true); const done = await s.buyGold({ date, grams: parseGrams(g), cost, account: account || undefined, fund: fund || undefined }); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Simpan"}</button>
+			<button className={`${primary} w-full`} disabled={!ok || busy} onClick={async () => { setBusy(true); const done = await s.buyGold({ date, grams: parseGrams(g), cost, account: account || undefined, fund: fund || undefined, gold }); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Simpan"}</button>
 		</Sheet>
 	);
 }
@@ -262,6 +279,7 @@ function Lot({ s, lot, onDone }: { s: Store; lot: GoldLot; onDone: () => void })
 	const rows: [string, string, string?][] = [
 		["Dibeli", niceDate(lot.date)],
 		["Berat", grams(lot.grams)],
+		["Disimpan di", s.goldAccounts.find((a) => a.id === lot.account)?.name ?? "Emas"],
 		["Harga beli", idr(lot.cost), `${num(Math.round(lot.cost / lot.grams))} /g`],
 		["Nilai sekarang", s.price ? idr(worth) : "Harga belum ada", s.price ? `jual kembali ${num(s.price.sell)} /g` : undefined],
 	];

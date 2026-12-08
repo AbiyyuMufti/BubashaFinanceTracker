@@ -334,6 +334,7 @@ export type Database = {
       gold_lots: {
         Row: {
           bought_on: string
+          account_id: string
           buy_entry_id: string | null
           cost: number
           fund_id: string | null
@@ -347,6 +348,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           bought_on: string
+          account_id: string
           buy_entry_id?: string | null
           cost: number
           fund_id?: string | null
@@ -359,6 +361,7 @@ export type Database = {
         }
         Update: {
           bought_on?: string
+          account_id?: string
           buy_entry_id?: string | null
           cost?: number
           fund_id?: string | null
@@ -591,6 +594,7 @@ export type Database = {
           p_cost: number
           p_date: string
           p_fund: string
+          p_gold?: string
           p_grams: number
           p_set_aside: boolean
         }

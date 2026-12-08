@@ -37,7 +37,7 @@ export type State = {
 	funds: Fund[];
 	gold: GoldLot[];
 	allocations: Allocation[];
-	goldAccount?: string; // the account gold sits in; kept out of the account lists
+	goldAccounts: Account[]; // where gold is held (one per spouse, maybe physical gold); kept out of the money account lists
 };
 
 function lastWho(): Person {
@@ -48,7 +48,7 @@ function lastWho(): Person {
 	}
 }
 
-const EMPTY: State = { firstMonth: TODAY.slice(0, 7), categories: [], accounts: [], plan: [], entries: [], checks: {}, who: lastWho(), names: { Suami: "Baba", Istri: "Bubu" }, scenarios: [], funds: [], gold: [], allocations: [] };
+const EMPTY: State = { firstMonth: TODAY.slice(0, 7), categories: [], accounts: [], plan: [], entries: [], checks: {}, who: lastWho(), names: { Suami: "Baba", Istri: "Bubu" }, scenarios: [], funds: [], gold: [], allocations: [], goldAccounts: [] };
 
 // PostgREST returns at most 1.000 rows per request
 async function allEntries() {
@@ -92,9 +92,9 @@ async function fetchAll(): Promise<State> {
 		accounts: accounts.map((a) => ({ id: a.id, name: a.name, starting: a.starting_balance, owner: role(a.owner_id), savings: a.is_savings || undefined })),
 		plan: plan.map((p) => ({ month: p.month, item: p.item_id, planned: p.planned, completed: !!p.completed_at || undefined, surplusTo: p.released ? "daily" : undefined, reserveIn: p.reserve_account_id ?? undefined })),
 		// sorted oldest first, so the newest check per account wins
-		goldAccount: allAccounts.find((a) => a.is_gold)?.id,
+		goldAccounts: allAccounts.filter((a) => a.is_gold).map((a) => ({ id: a.id, name: a.name, starting: 0, owner: role(a.owner_id), savings: true })),
 		funds: funds.map((x) => ({ id: x.id, name: x.name, target: x.target, due: x.due_date ?? undefined, monthly: x.monthly ?? undefined, starting: x.starting })),
-		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, entry: l.buy_entry_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
+		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, account: l.account_id, entry: l.buy_entry_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
 		allocations: allocations.map((a) => ({ id: a.id, fund: a.fund_id, date: a.date, amount: a.amount, grams: Number(a.grams) || undefined, note: a.note })),
 		checks: Object.fromEntries(checks.map((c) => [c.account_id, { account: c.account_id, actual: c.actual_balance, date: c.date, at: c.created_at }])),
 		scenarios: scenarios.map((x) => ({ id: x.id, name: x.name, rows: x.rows as PlanRow[], daily: x.daily ?? undefined })),
@@ -178,7 +178,7 @@ export function useStore() {
 	const entries = [...gaps, ...state.entries];
 	const nextMonth = addMonths(TODAY.slice(0, 7), 1);
 	const savings = state.accounts.filter((a) => a.savings).map((a) => a.id);
-	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount, lots: state.gold, allocations: state.allocations, goldPrice: price?.sell };
+	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccounts.map((a) => a.id), lots: state.gold, allocations: state.allocations, goldPrice: price?.sell };
 	const firstShown = [state.firstMonth, ...state.entries.map((e) => e.month)].sort()[0];
 	const months: string[] = [];
 	for (let m = firstShown; m <= nextMonth; m = addMonths(m, 1)) months.push(m);
@@ -220,7 +220,7 @@ export function useStore() {
 		// money still set aside for fixed items in this account; the rest of the balance is free to spend
 		reservedIn: (a: Account) => fixedLines(book, TODAY.slice(0, 7), TODAY).filter((l) => l.account === a.id).reduce((s, l) => s + l.remaining, 0),
 		category: (id?: string) => state.categories.find((c) => c.id === id),
-		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? (id && id === state.goldAccount ? "Emas" : "Uang Pribadi"),
+		account: (id: string | null | undefined) => state.accounts.find((a) => a.id === id)?.name ?? state.goldAccounts.find((a) => a.id === id)?.name ?? "Uang Pribadi",
 		gaps,
 		balanceOf: (a: Account) => balance(entries, a.id, a.starting),
 		price,
@@ -247,9 +247,9 @@ export function useStore() {
 			write(() => supabase.from("fund_allocations").insert(rows.filter((r) => r.amount || r.grams).map((r) => ({ fund_id: r.fund, amount: r.amount ?? 0, grams: r.grams ?? 0, date: TODAY })))),
 		nabung,
 		// no account: gold owned before the app, recorded without moving money. With a fund, the grams are given to it
-		buyGold: (g: { date: string; grams: number; cost: number; account?: string; fund?: string }) =>
+		buyGold: (g: { date: string; grams: number; cost: number; account?: string; fund?: string; gold: string }) =>
 			// the function takes null for both; the generated types cannot say so
-			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: (g.account ?? null) as string, p_fund: (g.fund ?? null) as string, p_set_aside: false })),
+			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: (g.account ?? null) as string, p_fund: (g.fund ?? null) as string, p_set_aside: false, p_gold: g.gold })),
 		// a mistake: deleting the purchase transfer takes the lot with it; old gold has only the lot
 		removeGold: (lot: GoldLot) => write(() => (lot.entry ? supabase.from("entries").delete().eq("id", lot.entry) : supabase.from("gold_lots").delete().eq("id", lot.id))),
 		// from: the grams free gold cannot cover, taken from a fund, which keeps that share of the money as cash
@@ -310,9 +310,10 @@ export function useStore() {
 			const row = { ...(c.name !== undefined && { name: c.name }), ...(c.group !== undefined && { group_name: c.group }), ...(c.type && { type: c.type }), ...(c.archived !== undefined && { archived: c.archived }) };
 			return write(() => (c.id ? supabase.from("items").update(row).eq("id", c.id) : supabase.from("items").insert({ name: c.name ?? "", group_name: c.group ?? "", type: c.type ?? "daily", sort_order: state.categories.length + 100 })));
 		},
-		saveAccount: (a: Partial<Account> & { id?: string }) => {
+		// gold: a gold account (holds gold, not money), counted as savings, never with a starting balance
+		saveAccount: (a: Partial<Account> & { id?: string; gold?: boolean }) => {
 			const row = { ...(a.name !== undefined && { name: a.name }), ...(a.starting !== undefined && { starting_balance: a.starting }), ...(a.owner && { owner_id: memberOf(a.owner) }) };
-			return write(() => (a.id ? supabase.from("accounts").update(row).eq("id", a.id) : supabase.from("accounts").insert({ name: a.name ?? "", starting_balance: a.starting ?? 0, owner_id: memberOf(a.owner ?? state.who) ?? "" })));
+			return write(() => (a.id ? supabase.from("accounts").update(row).eq("id", a.id) : supabase.from("accounts").insert({ name: a.name ?? "", starting_balance: a.gold ? 0 : (a.starting ?? 0), owner_id: memberOf(a.owner ?? state.who) ?? "", ...(a.gold && { is_gold: true, is_savings: true }) })));
 		},
 		saveName: (p: Person, name: string) => write(() => supabase.from("members").update({ display_name: name }).eq("id", memberOf(p) ?? "")),
 		draft: (more: Partial<Draft> = {}): Draft => ({

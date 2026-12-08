@@ -17,13 +17,13 @@ function download(s: Store) {
 }
 
 export default function Settings({ s, openCategories, signOut }: { s: Store; openCategories: () => void; signOut: () => void }) {
-	const [adding, setAdding] = useState<{ name: string; owner: Person; starting: number } | null>(null);
+	const [adding, setAdding] = useState<{ name: string; owner: Person; starting: number; gold: boolean } | null>(null);
 	return (
 		<>
 			<section className={`${card} space-y-3 py-4`}>
 				<h2 className="font-bold">Rekening</h2>
 				<p className="text-xs text-muted-foreground">Nama dan pemilik</p>
-				{s.accounts.map((a) => (
+				{[...s.accounts, ...s.goldAccounts].map((a) => (
 					<div key={a.id} className="flex gap-2">
 						{/* keyed by the saved name, so a reload shows what the database holds */}
 						<input key={a.name} aria-label="Nama rekening" className={field} defaultValue={a.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== a.name) s.saveAccount({ id: a.id, name }); }} />
@@ -32,7 +32,7 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 						</select>
 					</div>
 				))}
-				<button className={`${primary} w-full`} onClick={() => setAdding({ name: "", owner: s.who, starting: 0 })}>Tambah rekening</button>
+				<button className={`${primary} w-full`} onClick={() => setAdding({ name: "", owner: s.who, starting: 0, gold: false })}>Tambah rekening</button>
 			</section>
 			{adding && (
 				<Sheet title="Rekening baru" onClose={() => setAdding(null)}>
@@ -41,7 +41,7 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 						onSubmit={(e) => {
 							e.preventDefault();
 							if (!adding.name.trim()) return;
-							void s.saveAccount({ name: adding.name.trim(), owner: adding.owner, starting: adding.starting }).then((ok) => ok && setAdding(null));
+							void s.saveAccount({ name: adding.name.trim(), owner: adding.owner, starting: adding.starting, gold: adding.gold }).then((ok) => ok && setAdding(null));
 						}}
 					>
 						<div className={`${card} space-y-3 py-4`}>
@@ -51,9 +51,10 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 									{PEOPLE.map((p) => <option key={p} value={p}>{s.name(p)}</option>)}
 								</select>
 							</div>
-							<div><label className={label} htmlFor="new-starting">Saldo awal</label><Money id="new-starting" value={adding.starting} onChange={(starting) => setAdding({ ...adding, starting })} /></div>
+							<label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5" checked={adding.gold} onChange={(e) => setAdding({ ...adding, gold: e.target.checked })} /> Rekening emas (menyimpan emas, bukan uang)</label>
+							{!adding.gold && <div><label className={label} htmlFor="new-starting">Saldo awal</label><Money id="new-starting" value={adding.starting} onChange={(starting) => setAdding({ ...adding, starting })} /></div>}
 						</div>
-						<p className="text-xs text-muted-foreground">Saldo awal tidak bisa diubah setelah disimpan.</p>
+						<p className="text-xs text-muted-foreground">{adding.gold ? "Emasnya dicatat lewat Aset › Emas › Beli emas, dengan \"Disimpan di\" rekening ini." : "Saldo awal tidak bisa diubah setelah disimpan."}</p>
 						<button className={`${primary} w-full`} disabled={!adding.name.trim()}>Simpan</button>
 					</form>
 				</Sheet>
