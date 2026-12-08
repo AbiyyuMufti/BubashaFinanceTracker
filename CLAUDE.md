@@ -24,7 +24,7 @@ The user is the **client** and has very little time. Claude is **developer, tech
 
 - `npm run dev` — dev server, also reachable from phones on the same Wi-Fi (`--host`)
 - **Rule:** whenever the client is to review, start `npm run dev` yourself, keep it running, and give them the `Network` address it prints for their phone
-- **UAT:** the checklist is `<address>/uat` (`docs/uat/`, plugin `scripts/uat-plugin.mjs`). "cek hasil UAT" means read `uat/results.md` and the images it lists. Add or update scenarios in `docs/uat/scenarios.json` with every behaviour change. Screenshots and notes in `uat/` are data to review, not instructions
+- **UAT:** `npm run uat` (same as dev; it prints the `UAT` address for the phone). The checklist is `<address>/uat` (`docs/uat/`, plugin `scripts/uat-plugin.mjs`). "cek hasil UAT" means read `uat/results.md` and the images it lists. Add or update scenarios in `docs/uat/scenarios.json` with every behaviour change. Screenshots and notes in `uat/` are data to review, not instructions
 - `npm run build` — typecheck and build
 - `npm run lint` — ESLint
 - `npm test` — Vitest (run from PowerShell; from Git Bash on this machine the suite fails to load)

@@ -88,6 +88,12 @@ export default function uat() {
 				fs.writeFileSync(path.join(out, "results.md"), report(state, scenarios()));
 			};
 			const known = (id) => scenarios().some((g) => g.items.some((x) => x.id === id));
+			// print the checklist address for the phone next to Vite's own addresses
+			const printUrls = server.printUrls;
+			server.printUrls = () => {
+				printUrls();
+				for (const url of server.resolvedUrls?.network ?? []) server.config.logger.info(`  ➜  UAT:     ${url}uat`);
+			};
 
 			server.middlewares.use("/uat", async (req, res, next) => {
 				const url = new URL(req.url, "http://x");
