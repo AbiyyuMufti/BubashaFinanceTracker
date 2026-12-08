@@ -25,7 +25,7 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 				<p className="text-xs text-muted-foreground">Nama dan pemilik</p>
 				{[...s.accounts, ...s.goldAccounts].map((a, i) => (
 					<Fragment key={a.id}>
-					{i === s.accounts.length && <div className={`pt-1 ${caps} text-[#854D0E]`}>Rekening emas · menyimpan emas, bukan uang</div>}
+					{i === s.accounts.length && <div className={`pt-1 ${caps} text-[#854D0E]`}>Rekening emas</div>}
 					<div className="flex gap-2">
 						{/* keyed by the saved name, so a reload shows what the database holds */}
 						<input key={a.name} aria-label="Nama rekening" className={field} defaultValue={a.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== a.name) s.saveAccount({ id: a.id, name }); }} />
