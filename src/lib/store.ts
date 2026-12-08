@@ -78,8 +78,7 @@ async function fetchAll(): Promise<State> {
 		allEntries(),
 		supabase.from("funds").select("*").eq("archived", false).order("created_at").then(ok),
 		supabase.from("gold_lots").select("*").order("bought_on").then(ok),
-		// shortcut: until the fund_allocations migration is pushed, run without allocations; switch to `ok` once it is
-		supabase.from("fund_allocations").select("*").order("date").then((r) => r.data ?? []),
+		supabase.from("fund_allocations").select("*").order("date").then(ok),
 	]);
 	const accounts = allAccounts.filter((a) => !a.is_gold);
 	const role = (memberId: string) => ROLE[members.find((m) => m.id === memberId)?.role ?? ""] ?? "Suami";
