@@ -333,8 +333,8 @@ export type Database = {
       }
       gold_lots: {
         Row: {
-          bought_on: string
           account_id: string
+          bought_on: string
           buy_entry_id: string | null
           cost: number
           fund_id: string | null
@@ -347,8 +347,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          bought_on: string
           account_id: string
+          bought_on: string
           buy_entry_id?: string | null
           cost: number
           fund_id?: string | null
@@ -360,8 +360,8 @@ export type Database = {
           sold_on?: string | null
         }
         Update: {
-          bought_on?: string
           account_id?: string
+          bought_on?: string
           buy_entry_id?: string | null
           cost?: number
           fund_id?: string | null
@@ -379,6 +379,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "entries"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gold_lots_household_id_account_id_fkey"
+            columns: ["household_id", "account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["household_id", "id"]
           },
           {
             foreignKeyName: "gold_lots_household_id_fkey"
