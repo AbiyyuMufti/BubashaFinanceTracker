@@ -21,7 +21,7 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 	return (
 		<>
 			<button className="flex items-center gap-1 px-1 text-sm font-bold text-muted-foreground" onClick={back}><CaretLeftIcon size={16} weight="bold" />Rencana</button>
-			<p className="px-1 text-xs text-muted-foreground">Tabungan bebas <b className="text-foreground">{idr(s.freeSavings())}</b> · ketuk dana untuk Alokasikan atau Bayar tagihan</p>
+			<p className="px-1 text-xs text-muted-foreground">Tabungan bebas <b className="text-foreground">{idr(s.freeSavings())}</b>{s.gold.length > 0 && <> · Emas bebas <b className="text-foreground">{s.freeGrams().toLocaleString("id-ID", { maximumFractionDigits: 4 })} g</b></>} · ketuk dana untuk Alokasikan atau Bayar tagihan</p>
 			{!s.funds.length && <p className={`${card} py-3 text-sm text-muted-foreground`}>Belum ada dana. Tambahkan tagihan tahunan seperti pajak kendaraan atau kontrakan.</p>}
 			{s.funds.map((x) => <FundCard key={x.id} s={s} fund={x} month={month} onOpen={() => setSheet(x.id)} />)}
 			<button className={`${card} w-full py-3 text-center text-xs font-bold`} onClick={() => setSheet("new")}>+ Tambah Dana Tahunan</button>

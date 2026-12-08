@@ -107,10 +107,11 @@ export function Chip({ on, onClick, children, label }: { on?: boolean; onClick: 
 }
 
 /** A sheet that slides up from the bottom; the page behind stays in place. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+// tall: keeps its height while a search narrows the list, so results stay above the phone's keyboard
+export function Sheet({ title, onClose, children, tall }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean }) {
 	return (
 		<div className="fade-in fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40" onClick={onClose}>
-			<div role="dialog" aria-modal="true" aria-label={title} className="sheet-in max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-background px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+			<div role="dialog" aria-modal="true" aria-label={title} className={`sheet-in max-h-[88vh] ${tall ? "h-[88vh]" : ""} w-full max-w-md overflow-y-auto rounded-t-3xl bg-background px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]`} onClick={(e) => e.stopPropagation()}>
 				<div className="mx-auto mb-3 h-1 w-10 rounded-full bg-input" />
 				<div className="mb-3 flex items-center justify-between">
 					<h2 className="text-lg font-extrabold tracking-tight">{title}</h2>

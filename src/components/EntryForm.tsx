@@ -27,7 +27,7 @@ export function CategoryPicker({ s, id, title, list, value, placeholder, none, o
 				<CaretDownIcon size={16} weight="bold" className="shrink-0 text-muted-foreground" />
 			</button>
 			{open && (
-				<Sheet title={title} onClose={() => { setOpen(false); setQ(""); }}>
+				<Sheet tall title={title} onClose={() => { setOpen(false); setQ(""); }}>
 					<label className="relative block">
 						<MagnifyingGlassIcon size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
 						<input type="search" aria-label="Cari kategori" placeholder="Cari kategori…" className={`${field} pl-10`} value={q} onChange={(e) => setQ(e.target.value)} />

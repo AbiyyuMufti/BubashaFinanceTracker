@@ -87,7 +87,7 @@ export function fundCollected(b: Book, f: Fund, before = "9999-12") {
 	return Math.round(fundGrams(b, f, before) * gramWorth(b)) + fundCash(b, f, before);
 }
 
-const g4 = (g: number) => Math.round(g * 1e4) / 1e4; // grams are kept to 4 decimals
+const g4 = (g: number) => Math.round(g * 1e4) / 1e4 || 0; // grams are kept to 4 decimals; || 0 drops a "-0"
 // what a gram counts for in a fund: today's sell-back price, also for past months (the price on a past day is not known;
 // client, 2026-12-08); with no price known, the average cost of the gold held
 export function gramWorth(b: Book) {
