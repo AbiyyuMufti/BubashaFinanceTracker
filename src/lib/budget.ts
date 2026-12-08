@@ -16,13 +16,19 @@ export type Entry = {
 	unexplained?: boolean; // a balance check gap not yet matched by real entries (worked out by openGaps, never stored)
 	recorded?: string; // when it was saved, ISO timestamp from the database; on a check's own day it says which side of the check it falls
 	beforeCheck?: boolean; // recorded later, but it happened before the balance check of its day (Catat on a gap)
+	fund?: string; // Dana Tahunan: a transfer sets money aside for it, an expense pays its bill from it
 };
+// Dana Tahunan: money gathered month by month for a later bill. due = the bill's date; none = no date (Umroh, emergency)
+export type Fund = { id: string; name: string; target: number; due?: string; monthly?: number; starting: number };
 export type Check = { account: string; date: string; actual: number; at?: string }; // at: when the check was saved
 export type Book = {
 	firstMonth: string; // nothing is carried into this month
 	items: Item[];
 	plan: PlanLine[]; // fixed items and income sources
 	entries: Entry[];
+	funds?: Fund[];
+	savings?: string[]; // savings account ids
+	gold?: string; // the gold account: buying gold is a transfer into it
 };
 
 const utc = (date: string) => new Date(date + "T00:00:00Z");
@@ -36,13 +42,14 @@ export const defaultMonth = (date: string, fromSource = false) => (fromSource &&
 
 const isType = (b: Book, type: Item["type"], item?: string) => b.items.some((i) => i.id === item && i.type === type);
 // what spending money pays for: daily expenses, excluding anything personal money covered
-const dailySpending = (b: Book, month: string) => b.entries.filter((e) => e.month === month && e.kind === "expense" && !e.personal && !isType(b, "fixed", e.item));
+// a fund's bill is paid from the fund, never from spending money
+const dailySpending = (b: Book, month: string) => b.entries.filter((e) => e.month === month && e.kind === "expense" && !e.personal && !e.fund && !isType(b, "fixed", e.item));
 
 export function fixedLines(b: Book, month: string, today: string) {
 	const ended = month < today.slice(0, 7);
 	return b.items.filter((i) => i.type === "fixed").map(({ id }) => {
 		const line = b.plan.find((p) => p.month === month && p.item === id);
-		const payments = b.entries.filter((e) => e.month === month && e.item === id && e.kind !== "income");
+		const payments = b.entries.filter((e) => e.month === month && e.item === id && e.kind !== "income" && !e.fund);
 		const planned = line?.planned ?? 0;
 		const paid = total(payments);
 		const familyPaid = total(payments.filter((e) => !e.personal));
@@ -65,6 +72,38 @@ export function fixedTotals(lines: ReturnType<typeof fixedLines>) {
 	return { hemat, over, covered, free: hemat - covered };
 }
 
+const monthsBetween = (from: string, to: string) => (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + +to.slice(5, 7) - +from.slice(5, 7);
+const setAside = (e: Entry, fund: string) => e.fund === fund && e.kind === "transfer";
+const billOf = (e: Entry, fund: string) => e.fund === fund && e.kind === "expense";
+
+// cash gathered in a fund from its entries up to (not including) a month; a bill takes what is there, never below zero
+export function fundCollected(b: Book, f: Fund, before = "9999-12") {
+	const es = b.entries.filter((e) => e.fund === f.id && e.month < before && e.kind !== "income");
+	// on one day, money set aside counts before the bill it covers
+	es.sort((x, y) => x.date.localeCompare(y.date) || (setAside(x, f.id) ? -1 : 1) - (setAside(y, f.id) ? -1 : 1));
+	return es.reduce((s, e) => (setAside(e, f.id) ? s + e.amount : Math.max(0, s - e.amount)), f.starting);
+}
+
+// each fund's set-aside for a month: what is still missing spread over the months before its bill, or its fixed monthly amount
+export function fundLines(b: Book, month: string, today: string) {
+	return (b.funds ?? []).map((f) => {
+		const before = fundCollected(b, f, month);
+		const dueMonth = f.due?.slice(0, 7);
+		const left = dueMonth ? monthsBetween(month, dueMonth) : 0;
+		// rounded up to a thousand rupiah, so the amount is easy to transfer
+		const planned = !dueMonth ? (f.monthly ?? 0) : left > 0 ? Math.ceil(Math.max(0, f.target - before) / left / 1000) * 1000 : 0;
+		const paid = b.entries.filter((e) => e.month === month && setAside(e, f.id)).reduce((s, e) => s + e.amount, 0);
+		const bill = b.entries.filter((e) => e.month === month && billOf(e, f.id)).reduce((s, e) => s + e.amount, 0);
+		// a finished month keeps what really moved; this month and later hold back at least the plan
+		const reserved = month < today.slice(0, 7) ? paid : Math.max(planned, paid);
+		return { fund: f.id, planned, paid, reserved, done: planned > 0 ? paid >= planned : true, due: dueMonth === month, bill, collected: before + paid };
+	});
+}
+
+// gold bought with spending money (not from savings, not for a fund) is saved money: it leaves Uang Harian
+const goldSaved = (b: Book, month: string) =>
+	b.entries.filter((e) => e.month === month && e.kind === "transfer" && e.toAccount === b.gold && !e.fund && !(b.savings ?? []).includes(e.account ?? "")).reduce((s, e) => s + e.amount, 0);
+
 function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 	const entries = b.entries.filter((e) => e.month === month);
 	const incomes = entries.filter((e) => e.kind === "income");
@@ -79,12 +118,14 @@ function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 	const lines = fixedLines(b, month, today);
 	const fixed = fixedTotals(lines);
 	const reserved = lines.reduce((s, l) => s + l.reserved, 0) - fixed.covered;
-	const spendingMoney = income + extra + carriedIn - reserved;
+	const funds = fundLines(b, month, today).reduce((s, l) => s + l.reserved, 0) + goldSaved(b, month);
+	const spendingMoney = income + extra + carriedIn - reserved - funds;
 	const spent = total(dailySpending(b, month));
 	return {
 		income,
 		extra,
 		reserved,
+		funds, // set aside for Dana Tahunan, and gold bought with spending money
 		hemat: fixed.free, // Hemat of finished fixed items, not yet saved or moved into Uang Harian
 		carriedIn, // negative = borrowed by an earlier month
 		spendingMoney,
@@ -210,4 +251,18 @@ export function simulate(b: Book, today: string, amount: number) {
 	const next = new Date(utc(today).getTime() + 864e5).toISOString().slice(0, 10);
 	const side = (book: Book) => ({ ...limits(book, today), tomorrowLimit: limits(book, next).todayLimit });
 	return { before: side(b), after: side(after) };
+}
+
+// Gold: each purchase is a lot; it is worth grams × today's sell-back price
+export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; soldOn?: string; soldFor?: number };
+export const heldLots = (lots: GoldLot[], on = "9999-12-31") => lots.filter((l) => l.date <= on && !(l.soldOn && l.soldOn <= on));
+
+// total assets at each month's end: every account but gold, plus gold at what it cost (its value on a past day is not known)
+export function assetTrend(entries: Entry[], accounts: { id: string; starting: number }[], lots: GoldLot[], months: string[]) {
+	return months.map((month) => {
+		const end = `${month}-31`;
+		const upTo = entries.filter((e) => e.date <= end);
+		const cash = accounts.reduce((s, a) => s + balance(upTo, a.id, a.starting), 0);
+		return { month, total: cash + heldLots(lots, end).reduce((s, l) => s + l.cost, 0) };
+	});
 }

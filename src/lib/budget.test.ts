@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, isDone, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry } from "./budget";
+import { assetTrend, balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, fundCollected, fundLines, isDone, limits, monthSummary, planAhead, planExpired, projection, simulate, type Book, type Entry, type Fund, type GoldLot } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -207,4 +207,57 @@ describe("isDone", () => {
 	it("paid over the plan stays open until marked", () => expect(isDone({ paid: 1_150_000, planned: 1_000_000, completed: false })).toBe(false));
 	it("marked done stays done when over", () => expect(isDone({ paid: 1_150_000, planned: 1_000_000, completed: true })).toBe(true));
 	it("nothing planned and nothing paid is not done", () => expect(isDone({ paid: 0, planned: 0, completed: false })).toBe(false));
+});
+
+describe("Dana Tahunan", () => {
+	// a 3.000.000 tax due in March, 750.000 already gathered: 2.250.000 over Dec, Jan, Feb
+	const pajak: Fund = { id: "pajak", name: "Pajak Kendaraan", target: 3_000_000, due: "2027-03-25", starting: 750_000 };
+	const withFund = (entries: Entry[], funds: Fund[] = [pajak]): Book => ({ ...book(entries), funds, savings: ["tabungan"] });
+	const aside = (amount: number, extra: Partial<Entry> = {}) => spend(amount, { kind: "transfer", toAccount: "tabungan", fund: "pajak", ...extra });
+
+	it("spreads what is missing over the months before the bill", () => {
+		expect(fundLines(withFund([]), DEC, "2026-12-01")[0]).toMatchObject({ planned: 750_000, paid: 0, done: false });
+	});
+	it("the set-aside comes out of Uang Harian, set aside or not", () => {
+		expect(money(withFund([]))).toBe(4_000_000 - 750_000);
+		expect(money(withFund([aside(750_000)]))).toBe(4_000_000 - 750_000);
+		expect(fundLines(withFund([aside(750_000)]), DEC, "2026-12-01")[0]).toMatchObject({ paid: 750_000, done: true, collected: 1_500_000 });
+	});
+	it("a missed month raises the next ones and frees the finished month", () => {
+		const jan = fundLines(withFund([]), JAN, "2027-01-05")[0];
+		expect(jan.planned).toBe(1_125_000);
+		expect(monthSummary(withFund([]), DEC, "2027-01-05").funds).toBe(0);
+	});
+	it("paying the bill from the fund leaves Uang Harian alone", () => {
+		const bill = spend(3_000_000, { account: "tabungan", fund: "pajak", item: "jajan" });
+		expect(money(withFund([bill]))).toBe(money(withFund([])));
+		expect(limits(withFund([bill]), "2026-12-01").leftToday).toBe(limits(withFund([]), "2026-12-01").leftToday);
+	});
+	it("a bill bigger than the fund empties it, never below zero", () => {
+		expect(fundCollected(withFund([spend(3_500_000, { account: "tabungan", fund: "pajak" })]), pajak)).toBe(0);
+	});
+	it("a shortfall topped up from spending money counts before the bill on the same day", () => {
+		const b = withFund([spend(1_000_000, { account: "tabungan", fund: "pajak" }), aside(500_000)]);
+		expect(fundCollected(b, pajak)).toBe(250_000);
+	});
+	it("in the bill's month nothing more is set aside", () => {
+		expect(fundLines(withFund([]), "2027-03", "2027-03-01")[0]).toMatchObject({ planned: 0, due: true, done: true });
+	});
+	it("a fund without a date sets aside its fixed amount", () => {
+		const umroh: Fund = { id: "umroh", name: "Umroh", target: 0, monthly: 250_000, starting: 0 };
+		expect(fundLines(withFund([], [umroh]), DEC, "2026-12-01")[0].planned).toBe(250_000);
+	});
+	it("gold bought with spending money leaves Uang Harian; from savings it does not", () => {
+		const b = (account: string) => ({ ...withFund([spend(1_600_000, { kind: "transfer", account, toAccount: "emas" })], []), gold: "emas" });
+		expect(money(b("daily"))).toBe(4_000_000 - 1_600_000);
+		expect(money(b("tabungan"))).toBe(4_000_000);
+	});
+});
+
+describe("assetTrend", () => {
+	it("counts every account at month end and gold at cost", () => {
+		const lots: GoldLot[] = [{ id: "g1", date: "2026-12-05", grams: 1, cost: 1_600_000 }];
+		const es = [income(1_000_000, { account: "a" }), spend(1_600_000, { date: "2026-12-05", account: "a", kind: "transfer", toAccount: "emas" })];
+		expect(assetTrend(es, [{ id: "a", starting: 2_000_000 }], lots, [DEC]).map((p) => p.total)).toEqual([3_000_000]);
+	});
 });

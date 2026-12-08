@@ -27,6 +27,26 @@ begin
 	begin delete from items; assert false, 'items deletable'; exception when insufficient_privilege then null; end;
 end $$;
 
+-- Dana Tahunan and gold (version 1.1)
+do $$
+declare a uuid; f uuid; lot uuid; n int;
+begin
+	select id into a from accounts where not is_gold order by name limit 1;
+	assert (select count(*) from accounts where is_gold) = 1, 'one gold account';
+	insert into funds (name, target, due_date) values ('Pajak Kendaraan', 3000000, '2027-11-25') returning id into f;
+	insert into entries (date, budget_month, kind, amount, account_id, to_account_id, fund_id)
+		values ('2027-01-05', '2027-01', 'transfer', 250000, a, (select id from accounts where is_savings and not is_gold limit 1), f);
+	begin insert into entries (date, budget_month, kind, amount, account_id, fund_id) values ('2027-01-05', '2027-01', 'income', 1, a, f);
+		assert false, 'income cannot belong to a fund'; exception when check_violation then null; end;
+	lot := buy_gold('2027-01-06', 1.5, 2400000, a, f, true);
+	assert (select e.fund_id from entries e join gold_lots l on l.buy_entry_id = e.id where l.id = lot) = f, 'gold bought for a fund with spending money sets money aside';
+	perform sell_gold(lot, '2027-02-01', 2500000, a);
+	assert (select sold_for from gold_lots where id = lot) = 2500000, 'gold sold';
+	begin perform sell_gold(lot, '2027-02-02', 1, a); assert false, 'sold twice'; exception when raise_exception then null; end;
+	select count(*) into n from entries where note like '%emas%';
+	assert n = 2, 'buy and sell each saved one transfer';
+end $$;
+
 set test.uid = '00000000-0000-0000-0000-000000000002'; -- signed in, not a member
 do $$ begin
 	assert (select count(*) from entries) = 0 and (select count(*) from accounts) = 0, 'stranger sees data';
