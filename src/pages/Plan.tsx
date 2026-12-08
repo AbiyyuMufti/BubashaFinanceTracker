@@ -149,9 +149,12 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 			<button className={`${card} flex w-full items-center justify-between py-3 text-left`} onClick={() => setShowFunds(true)}>
 				<span>
 					<span className="block font-semibold">Dana Tahunan</span>
-					<span className="block text-xs text-muted-foreground">{s.funds.length ? `${s.funds.length} dana · saran alokasi ${shortMonth(month)} ${num(funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.allocated)), 0))}` : "Tagihan tahunan, dialokasikan dari tabungan"}</span>
+					<span className="block text-xs text-muted-foreground">{s.funds.length ? `${s.funds.length} dana · saran alokasi ${shortMonth(month)}` : "Tagihan tahunan, dialokasikan dari tabungan"}</span>
 				</span>
-				<CaretRightIcon size={18} weight="bold" />
+				<span className="flex items-center gap-2">
+					{s.funds.length > 0 && <b className="text-lg font-extrabold">{num(funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.allocated)), 0))}</b>}
+					<CaretRightIcon size={18} weight="bold" />
+				</span>
 			</button>
 
 			{open1 && (
