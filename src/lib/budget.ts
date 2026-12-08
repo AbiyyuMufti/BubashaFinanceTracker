@@ -31,6 +31,7 @@ export type Book = {
 	gold?: string; // the gold account: buying gold is a transfer into it
 	lots?: GoldLot[];
 	allocations?: Allocation[];
+	goldPrice?: number; // today's sell-back price per gram; none known: gold counts at cost
 };
 // part of savings marked for a fund; negative gives it back to free savings
 export type Allocation = { id?: string; fund: string; date: string; amount: number; note?: string };
@@ -81,8 +82,10 @@ const billOf = (e: Entry, fund: string) => e.fund === fund && e.kind === "expens
 
 // A fund is a label on savings (client, 2026-12-08): money is saved through the Biaya Wajib "Nabung", then part of it is
 // allocated to a fund. Allocations and gold marked for the fund add to it; a bill paid from it takes what is there, never below zero.
+// Gold counts at today's sell-back price, also in past months (client, 2026-12-08): the price on a past day is not known
 export function fundCollected(b: Book, f: Fund, before = "9999-12") {
-	const gold = (b.lots ?? []).filter((l) => l.fund === f.id && l.date.slice(0, 7) < before && !(l.soldOn && l.soldOn.slice(0, 7) < before)).reduce((s, l) => s + l.cost, 0);
+	const worth = (l: GoldLot) => (b.goldPrice ? Math.round(l.grams * b.goldPrice) : l.cost);
+	const gold = (b.lots ?? []).filter((l) => l.fund === f.id && l.date.slice(0, 7) < before && !(l.soldOn && l.soldOn.slice(0, 7) < before)).reduce((s, l) => s + worth(l), 0);
 	return gold + fundCash(b, f, before);
 }
 
@@ -128,7 +131,7 @@ export function fundPlan(b: Book, f: Fund, month: string, thisMonth?: number) {
 	return months.map((m, i) => ({ month: m, amount: i === 0 ? now : later }));
 }
 
-// the fund at each month end, at cost, from its first money until this month
+// the fund at each month end, gold at today's price, from its first money until this month
 export function fundTrend(b: Book, f: Fund, month: string) {
 	const starts = [...(b.allocations ?? []).filter((a) => a.fund === f.id).map((a) => a.date), ...(b.lots ?? []).filter((l) => l.fund === f.id).map((l) => l.date)].sort();
 	const out: { month: string; total: number }[] = [];

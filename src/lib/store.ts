@@ -176,7 +176,7 @@ export function useStore() {
 	const entries = [...gaps, ...state.entries];
 	const nextMonth = addMonths(TODAY.slice(0, 7), 1);
 	const savings = state.accounts.filter((a) => a.savings).map((a) => a.id);
-	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount, lots: state.gold, allocations: state.allocations };
+	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount, lots: state.gold, allocations: state.allocations, goldPrice: price?.sell };
 	const firstShown = [state.firstMonth, ...state.entries.map((e) => e.month)].sort()[0];
 	const months: string[] = [];
 	for (let m = firstShown; m <= nextMonth; m = addMonths(m, 1)) months.push(m);

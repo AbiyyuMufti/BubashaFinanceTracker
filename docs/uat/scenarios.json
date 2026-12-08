@@ -285,6 +285,12 @@
 				"title": "Simulasi alokasi",
 				"steps": "Di detail dana, ubah angka 'Simulasi: kalau bulan ini aku alokasikan'.",
 				"expect": "Bulan-bulan berikutnya dan garis rencana ikut berubah; tidak tersimpan. Kalau lebih dari yang sudah dialokasikan muncul 'Alokasikan … lagi' (tidak bisa lebih dari tabungan bebas)."
+			},
+			{
+				"id": "F14",
+				"title": "Emas dihitung harga jual hari ini",
+				"steps": "Aset › Tabungan › Kontrakan. Bandingkan Terkumpul dengan target, lalu lihat saran bulan depan.",
+				"expect": "Kalau Terkumpul masih di bawah target, bulan depan tidak 'perlu 0'. Terkumpul, garis tren dan saran memakai nilai emas yang sama (harga jual hari ini)."
 			}
 		]
 	},

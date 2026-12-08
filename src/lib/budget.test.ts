@@ -277,6 +277,13 @@ describe("Dana Tahunan detail", () => {
 		expect(fundPlan(book1, kontrakan, DEC)).toEqual([{ month: DEC, amount: 3_000_000 }, { month: JAN, amount: 2_000_000 }]);
 		expect(fundPlan(book1, kontrakan, DEC, 4_000_000)[1].amount).toBe(1_000_000);
 	});
+	it("counts gold at today's sell-back price when known, so gold worth less than it cost still asks for money", () => {
+		const lots: GoldLot[] = [{ id: "g", date: "2026-08-30", grams: 7, cost: 19_000_000, fund: "k" }];
+		// 7 g × 2.000.000 = 14.000.000 worth, not 19.000.000 cost: with 3.000.000 this month, 24 − 3 − 14 = 7.000.000 still missing in Jan (at cost: 2.000.000)
+		const book1 = { ...b([{ fund: "k", date: "2026-12-08", amount: 3_000_000 }], [], lots), goldPrice: 2_000_000 };
+		expect(fundPlan(book1, kontrakan, DEC, 3_000_000)[1].amount).toBe(7_000_000);
+		expect(fundCollected(book1, kontrakan)).toBe(17_000_000);
+	});
 	it("traces the fund month by month and lists its history newest first", () => {
 		const book1 = b([{ fund: "pajak", date: "2026-12-05", amount: 2_400_000 }], [paid]);
 		expect(fundTrend(book1, pajak, DEC)).toEqual([{ month: DEC, total: 0 }]);
