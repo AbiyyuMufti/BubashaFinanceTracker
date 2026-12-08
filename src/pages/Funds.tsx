@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CaretLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { Bar, button, caps, card, field, label, Money, num, primary, Sheet, shortMonth } from "../components/bits";
-import { fundLines, type Fund } from "../lib/budget";
+import { fundLines, heldLots, type Fund } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
 
@@ -10,6 +10,7 @@ const row = "flex w-full items-center gap-3 border-b border-border py-2.5 text-l
 
 export default function Funds({ s, open, month, back }: { s: Store; open: (d: Draft) => void; month: string; back: () => void }) {
 	const [sheet, setSheet] = useState<string | null>(null); // fund id, or "new"
+	const [editing, setEditing] = useState<Fund | null>(null);
 	const lines = fundLines(s.book, month, TODAY);
 	const f = s.fund(sheet ?? undefined);
 	const l = lines.find((x) => x.fund === sheet);
@@ -59,14 +60,15 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 						<button className={button} disabled={!savingsAccount} onClick={() => { setSheet(null); open(s.draft({ kind: "transfer", account: daily, toAccount: savingsAccount, fund: f.id, amount: Math.max(0, l.planned - l.paid), month, note: `Sisihan ${f.name}` })); }}>Sisihkan</button>
 						<button className={primary} disabled={!savingsAccount} onClick={() => { setSheet(null); open(s.draft({ kind: "expense", account: savingsAccount ?? null, fund: f.id, amount: f.target, note: f.name })); }}>Bayar tagihan</button>
 					</div>
-					<FundForm s={s} fund={f} onDone={() => setSheet(null)} />
+					<button className="w-full py-2 text-xs font-bold text-muted-foreground underline" onClick={() => { setSheet(null); setEditing(f); }}>Ubah dana</button>
 				</Sheet>
 			)}
+			{editing && <FundForm s={s} fund={editing} onDone={() => setEditing(null)} />}
 		</>
 	);
 }
 
-// add a fund (in its own sheet), or change one (inside the fund's sheet)
+// add a fund, or change one: kept apart from the fund's sheet so day-to-day it only offers Sisihkan and Bayar tagihan
 function FundForm({ s, fund, onDone }: { s: Store; fund?: Fund; onDone: () => void }) {
 	const [name, setName] = useState(fund?.name ?? "");
 	const [dated, setDated] = useState(fund ? !!fund.due : true);
@@ -95,6 +97,7 @@ function FundForm({ s, fund, onDone }: { s: Store; fund?: Fund; onDone: () => vo
 				<div><label className={label} htmlFor="fstart">Sudah terkumpul sebelumnya (tunai)</label><Money id="fstart" value={starting} onChange={setStarting} /></div>
 			</div>
 			<button className={`${primary} w-full`} disabled={!ok} onClick={save}>{fund ? "Simpan perubahan" : "Simpan"}</button>
+			{fund && confirm && <p className="rounded-xl bg-amber-soft px-3 py-2 text-sm text-amber-ink">{leftover(s, fund)} Transaksinya tetap ada di Riwayat.</p>}
 			{fund && (
 				<button className="w-full py-2 text-xs font-bold text-destructive" onClick={async () => { if (!confirm) return setConfirm(true); if (await s.removeFund(fund.id)) onDone(); }}>
 					{confirm ? "Ketuk lagi untuk menghapus dana" : "Hapus dana"}
@@ -102,5 +105,13 @@ function FundForm({ s, fund, onDone }: { s: Store; fund?: Fund; onDone: () => vo
 			)}
 		</>
 	);
-	return fund ? <><p className={`${caps} px-1 pt-2 text-muted-foreground`}>Ubah dana</p>{body}</> : <Sheet title="Dana Tahunan baru" onClose={onDone}>{body}</Sheet>;
+	return <Sheet title={fund ? `Ubah ${fund.name}` : "Dana Tahunan baru"} onClose={onDone}>{body}</Sheet>;
+}
+
+// a deleted fund's money is not moved: it stays in savings and simply counts as free savings (and free gold) again
+function leftover(s: Store, f: Fund) {
+	const cash = s.fundCash(f);
+	const g = heldLots(s.gold).filter((l) => l.fund === f.id).reduce((t, l) => t + l.grams, 0);
+	if (cash <= 0 && !g) return "Dana ini kosong.";
+	return `Isinya tidak hilang: ${cash > 0 ? `${idr(cash)} tetap di tabungan sebagai tabungan bebas` : ""}${cash > 0 && g ? ", " : ""}${g ? `emas ${g.toLocaleString("id-ID")} g jadi emas bebas` : ""}.`;
 }

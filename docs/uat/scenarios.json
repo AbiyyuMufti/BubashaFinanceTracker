@@ -229,8 +229,8 @@
 			{
 				"id": "F04",
 				"title": "Sisihkan",
-				"steps": "Ketuk satu dana › Sisihkan.",
-				"expect": "Form Pindah Buku sudah terisi: jumlah sisihan, ke BSI Tabungan, Untuk Dana itu. Setelah Simpan, dana itu dapat centang dan terkumpulnya naik. Uang Harian tidak turun lagi."
+				"steps": "Ketuk satu dana. Lihat isinya, lalu ketuk Sisihkan.",
+				"expect": "Jendela dana hanya berisi ringkasan, Sisihkan, Bayar tagihan, dan tautan kecil 'Ubah dana'. Sisihkan membuka Pindah Buku yang sudah terisi: jumlah sisihan, ke BSI Tabungan, Untuk Dana itu. Setelah Simpan, dana itu dapat centang dan terkumpulnya naik."
 			},
 			{
 				"id": "F05",
@@ -253,8 +253,8 @@
 			{
 				"id": "F08",
 				"title": "Ubah dan hapus dana",
-				"steps": "Ketuk dana, ubah targetnya, Simpan perubahan. Lalu Hapus dana (ketuk dua kali).",
-				"expect": "Sisihan per bulan ikut berubah. Dana yang dihapus hilang dari daftar; transaksinya tetap ada di Riwayat."
+				"steps": "Ketuk dana › Ubah dana. Ubah targetnya, Simpan perubahan. Lalu buka lagi Ubah dana › Hapus dana (ketuk sekali, baca, ketuk lagi).",
+				"expect": "Sisihan per bulan ikut berubah. Ketukan pertama Hapus menjelaskan ke mana isinya: tunai tetap di tabungan sebagai tabungan bebas, emasnya jadi emas bebas. Setelah dihapus, dana hilang dari daftar; transaksinya tetap di Riwayat."
 			}
 		]
 	},
@@ -330,7 +330,7 @@
 				"id": "S06",
 				"title": "Total Aset",
 				"steps": "Buka Aset.",
-				"expect": "Angka besar Total Aset = semua rekening + emas. Mulai Januari ada garis tren dan selisih dari bulan lalu."
+				"expect": "Angka besar Total Aset = semua rekening + emas, dengan selisih dari bulan lalu. Garis tren baru muncul kalau sudah ada 3 bulan atau lebih."
 			},
 			{
 				"id": "S07",
@@ -369,8 +369,14 @@
 			},
 			{
 				"id": "E05",
+				"title": "Rincian per pembelian",
+				"steps": "Aset › Emas, ketuk satu baris emas (ada panah).",
+				"expect": "Rincian: tanggal beli, berat, untuk dana apa, harga beli (total dan per gram), nilai sekarang (harga jual kembali), untung atau rugi dalam rupiah dan persen. Tombol 'Jual emas ini' di bawah."
+			},
+			{
+				"id": "E06",
 				"title": "Jual dan hapus emas",
-				"steps": "Ketuk satu baris emas › Jual. Lalu hapus transaksi 'Beli emas' yang lain di Riwayat.",
+				"steps": "Di rincian satu emas ketuk 'Jual emas ini', isi, Jual. Lalu hapus transaksi 'Beli emas' yang lain di Riwayat.",
 				"expect": "Emas yang dijual hilang dari daftar, uangnya masuk ke rekening pilihan. Emas yang transaksi belinya dihapus ikut hilang."
 			}
 		]
