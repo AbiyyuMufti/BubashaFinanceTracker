@@ -1,10 +1,12 @@
 // Aset: what the household owns. Rekening (balances and checks), Tabungan (Dana Tahunan and free savings), Emas (gold).
 import { useState } from "react";
 import { ArrowsLeftRightIcon, CaretDownIcon, CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
-import { ago, Bar, button, caps, card, daysAgo, field, label, Money, num, Pass, primary, Seg, Sheet, shortMonth } from "../components/bits";
-import { assetTrend, checkGap, fundLines, heldLots, type GoldLot } from "../lib/budget";
+import { ago, button, caps, card, daysAgo, field, label, Money, num, Pass, primary, Seg, Sheet, shortMonth } from "../components/bits";
+import { assetTrend, checkGap, heldLots, type GoldLot } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Account, type Draft, type Store } from "../lib/store";
+import FundCard from "../components/FundCard";
+import FundDetail from "./FundDetail";
 
 type View = "rekening" | "tabungan" | "emas";
 const grams = (g: number) => `${g.toLocaleString("id-ID", { maximumFractionDigits: 4 })} g`;
@@ -115,35 +117,18 @@ function Accounts({ s, open }: { s: Store; open: (d: Draft, hint?: string) => vo
 }
 
 function Savings({ s, month }: { s: Store; month: string }) {
-	const lines = fundLines(s.book, month);
+	const [detail, setDetail] = useState<string | null>(null);
 	const savings = s.accounts.filter((a) => a.savings);
-	const free = s.freeSavings();
+	const open = s.fund(detail ?? undefined);
+	if (open) return <FundDetail s={s} fund={open} back={() => setDetail(null)} />;
 	return (
 		<>
 			{!s.funds.length && <p className={`${card} py-3 text-sm text-muted-foreground`}>Belum ada Dana Tahunan. Tambahkan di Rencana › Dana Tahunan.</p>}
-			{s.funds.map((f) => {
-				const worth = s.fundWorth(f);
-				const lots = heldLots(s.gold).filter((l) => l.fund === f.id);
-				const line = lines.find((l) => l.fund === f.id);
-				const monthsLeft = f.due ? Math.max(0, (+f.due.slice(0, 4) - +month.slice(0, 4)) * 12 + +f.due.slice(5, 7) - +month.slice(5, 7)) : 0;
-				return (
-					<section key={f.id} className={`${card} py-3`}>
-						<div className="flex items-baseline justify-between"><b>{f.name}</b><span className="text-xs text-muted-foreground">{f.due ? `bayar ${niceDate(f.due)}` : "tanpa tanggal"}</span></div>
-						<div className="mt-1 flex items-baseline justify-between"><span className="text-2xl font-extrabold">{num(worth)}</span>{f.due && <span className="text-xs text-muted-foreground">dari {num(f.target)}</span>}</div>
-						{f.due && <div className="mt-1.5"><Bar part={worth / (f.target || 1)} /></div>}
-						<div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-							{line && !line.due && line.advice > 0 && <span className="rounded-full bg-muted px-2.5 py-1">saran {num(line.advice)} / bulan</span>}
-							{line?.due && <span className="rounded-full bg-amber-soft px-2.5 py-1 text-amber-ink">jatuh tempo bulan ini</span>}
-							{f.due && monthsLeft > 0 && <span className="rounded-full bg-muted px-2.5 py-1">{monthsLeft} bulan lagi</span>}
-							{lots.length > 0 && <><span className="rounded-full bg-muted px-2.5 py-1">tunai {num(s.fundCash(f))}</span><span className="rounded-full bg-muted px-2.5 py-1">emas {grams(lots.reduce((t, l) => t + l.grams, 0))} · {num(s.goldValue(lots))}</span></>}
-						</div>
-					</section>
-				);
-			})}
+			{s.funds.map((f) => <FundCard key={f.id} s={s} fund={f} month={month} onOpen={() => setDetail(f.id)} />)}
 			<section className={card}>
 				<div className={`border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}>Uangnya ada di</div>
 				{savings.map((a) => <div key={a.id} className="flex justify-between border-b border-border py-2.5 text-sm last:border-0"><span className="font-semibold">{a.name}</span><b>{idr(s.balanceOf(a))}</b></div>)}
-				<p className="pb-3 text-xs text-muted-foreground">tunai untuk dana {num(s.funds.reduce((t, f) => t + s.fundCash(f), 0))} · tabungan bebas {num(free)}</p>
+				<p className="pb-3 text-xs text-muted-foreground">tunai untuk dana {num(s.funds.reduce((t, f) => t + s.fundCash(f), 0))} · tabungan bebas {num(s.freeSavings())}</p>
 			</section>
 		</>
 	);

@@ -34,7 +34,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 	const open1 = sheet ? all.find((l) => l.item === sheet) : undefined;
 	const openSource = sheet ? sources.find((c) => c.id === sheet) : undefined;
 	const funds = fundLines(s.book, month);
-	const advice = funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.allocated)), 0);
+	const advice = funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.kept)), 0);
 	const dueNow = s.funds.filter((x) => funds.find((l) => l.fund === x.id)?.due);
 	const savingsAccount = s.accounts.find((a) => a.savings)?.id ?? null;
 	const choices = picker ? s.categories.filter((c) => c.type === picker && !c.archived && !inPlan(c.id) && c.name.toLowerCase().includes(find.toLowerCase())) : [];

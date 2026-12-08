@@ -105,9 +105,44 @@ export function fundLines(b: Book, month: string) {
 		// rounded up to a thousand rupiah, so the amount is easy to type
 		const advice = !dueMonth ? (f.monthly ?? 0) : left > 0 ? Math.ceil(Math.max(0, f.target - before) / left / 1000) * 1000 : 0;
 		const allocated = (b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) === month).reduce((s, a) => s + a.amount, 0);
-		const bill = b.entries.filter((e) => e.month === month && billOf(e, f.id)).reduce((s, e) => s + e.amount, 0);
-		return { fund: f.id, advice, allocated, done: advice > 0 ? allocated >= advice : true, due: dueMonth === month, bill };
+		const bills = b.entries.filter((e) => e.month === month && billOf(e, f.id));
+		const bill = bills.reduce((s, e) => s + e.amount, 0);
+		// money that paid a bill this month does not count as saving for the next one; no advice, no checkmark
+		const kept = Math.max(0, allocated - bill);
+		return { fund: f.id, advice, allocated, kept, done: advice > 0 && kept >= advice, due: dueMonth === month, bill, billDate: bills.at(-1)?.date };
 	});
+}
+
+// what the fund needs in each month from this one until its bill: this month's advice (or what is kept, if more),
+// then the rest spread evenly. thisMonth: a simulated amount for this month instead
+export function fundPlan(b: Book, f: Fund, month: string, thisMonth?: number) {
+	const dueMonth = f.due?.slice(0, 7);
+	if (!dueMonth || dueMonth <= month) return [];
+	const line = fundLines({ ...b, funds: [f] }, month)[0];
+	const now = thisMonth ?? Math.max(line.advice, line.kept);
+	const months: string[] = [];
+	for (let m = month; m < dueMonth; m = addMonths(m, 1)) months.push(m);
+	// what the fund holds without this month's saving (after any bill paid this month)
+	const before = fundCollected(b, f, addMonths(month, 1)) - line.kept;
+	const later = months.length > 1 ? Math.ceil(Math.max(0, f.target - before - now) / (months.length - 1) / 1000) * 1000 : 0;
+	return months.map((m, i) => ({ month: m, amount: i === 0 ? now : later }));
+}
+
+// the fund at each month end, at cost, from its first money until this month
+export function fundTrend(b: Book, f: Fund, month: string) {
+	const starts = [...(b.allocations ?? []).filter((a) => a.fund === f.id).map((a) => a.date), ...(b.lots ?? []).filter((l) => l.fund === f.id).map((l) => l.date)].sort();
+	const out: { month: string; total: number }[] = [];
+	for (let m = starts[0]?.slice(0, 7) ?? month; m <= month; m = addMonths(m, 1)) out.push({ month: m, total: fundCollected(b, f, addMonths(m, 1)) });
+	return out;
+}
+
+// everything that went into or out of a fund, newest first
+export function fundHistory(b: Book, f: Fund) {
+	return [
+		...(b.allocations ?? []).filter((a) => a.fund === f.id).map((a) => ({ date: a.date, kind: "alokasi" as const, amount: a.amount, note: a.note ?? "" })),
+		...(b.lots ?? []).filter((l) => l.fund === f.id).map((l) => ({ date: l.date, kind: "emas" as const, amount: l.cost, note: `${l.grams.toLocaleString("id-ID")} g` })),
+		...b.entries.filter((e) => billOf(e, f.id)).map((e) => ({ date: e.date, kind: "tagihan" as const, amount: -e.amount, note: "" })),
+	].sort((x, y) => y.date.localeCompare(x.date) || (x.kind === "tagihan" ? -1 : 1));
 }
 
 // gold bought with spending money (not from savings) is saved money: it leaves Uang Harian

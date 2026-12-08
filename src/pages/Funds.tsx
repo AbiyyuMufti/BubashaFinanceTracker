@@ -1,13 +1,13 @@
 // Rencana › Dana Tahunan: each fund's advice and allocation for the month, its progress, and adding or changing a fund.
 import { useState } from "react";
-import { CaretLeftIcon, CheckIcon } from "@phosphor-icons/react";
-import { Bar, button, caps, card, field, label, Money, num, primary, Sheet, shortMonth } from "../components/bits";
+import { CaretLeftIcon } from "@phosphor-icons/react";
+import { Bar, button, card, field, label, Money, num, primary, Sheet, shortMonth } from "../components/bits";
 import { fundLines, heldLots, type Fund } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
 import { AllocateSheet } from "../components/Allocate";
+import FundCard from "../components/FundCard";
 
-const row = "flex w-full items-center gap-3 border-b border-border py-2.5 text-left last:border-0";
 
 export default function Funds({ s, open, month, back }: { s: Store; open: (d: Draft) => void; month: string; back: () => void }) {
 	const [sheet, setSheet] = useState<string | null>(null); // fund id, or "new"
@@ -21,35 +21,10 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 	return (
 		<>
 			<button className="flex items-center gap-1 px-1 text-sm font-bold text-muted-foreground" onClick={back}><CaretLeftIcon size={16} weight="bold" />Rencana</button>
-			<section className={card}>
-				<div className={`flex items-center gap-3 border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}><span className="flex-1">Dana Tahunan · alokasi {shortMonth(month)}</span><span>Rp</span></div>
-				{!s.funds.length && <p className="py-3 text-sm text-muted-foreground">Belum ada dana. Tambahkan tagihan tahunan seperti pajak kendaraan atau kontrakan.</p>}
-				{s.funds.map((x) => {
-					const line = lines.find((y) => y.fund === x.id);
-					const worth = s.fundWorth(x);
-					return (
-						<button key={x.id} className={row} onClick={() => setSheet(x.id)}>
-							{line?.due ? <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-soft text-xs font-extrabold text-amber-ink">!</span>
-								: line?.done ? <span className="grid size-9 shrink-0 place-items-center rounded-full bg-good text-white"><CheckIcon size={18} weight="bold" /></span>
-								: <span className="size-9 shrink-0 rounded-full border-2 border-dashed border-input" />}
-							<span className="min-w-0 flex-1">
-								<span className="block font-semibold">{x.name}</span>
-								<span className="block text-xs text-muted-foreground">
-									{x.due ? `${num(worth)} dari ${num(x.target)} · bayar ${niceDate(x.due)}` : `${num(worth)} terkumpul · tanpa tanggal`}
-								</span>
-								{x.due && <span className="mt-1.5 block max-w-48"><Bar part={worth / (x.target || 1)} /></span>}
-								{line?.due && <span className="block text-xs font-semibold text-amber-ink">Jatuh tempo bulan ini</span>}
-							</span>
-							<span className="text-right">
-								<b className="block">{line?.due ? "—" : num(line?.allocated ?? 0)}</b>
-								{!line?.due && (line?.advice ?? 0) > 0 && <span className="block text-xs text-muted-foreground">saran {num(line?.advice ?? 0)}</span>}
-							</span>
-						</button>
-					);
-				})}
-				<button className="w-full border-t border-border py-3 text-center text-xs font-bold" onClick={() => setSheet("new")}>+ Tambah Dana Tahunan</button>
-			</section>
-			<p className="px-2 text-center text-xs text-muted-foreground">Tabungan bebas {idr(s.freeSavings())}. Saran = yang masih kurang dibagi sisa bulan sampai jatuh tempo; dialokasikan dari tabungan, Uang Harian tidak berubah.</p>
+			<p className="px-1 text-xs text-muted-foreground">Tabungan bebas <b className="text-foreground">{idr(s.freeSavings())}</b> · ketuk dana untuk Alokasikan atau Bayar tagihan</p>
+			{!s.funds.length && <p className={`${card} py-3 text-sm text-muted-foreground`}>Belum ada dana. Tambahkan tagihan tahunan seperti pajak kendaraan atau kontrakan.</p>}
+			{s.funds.map((x) => <FundCard key={x.id} s={s} fund={x} month={month} onOpen={() => setSheet(x.id)} />)}
+			<button className={`${card} w-full py-3 text-center text-xs font-bold`} onClick={() => setSheet("new")}>+ Tambah Dana Tahunan</button>
 
 			{sheet === "new" && <FundForm s={s} onDone={() => setSheet(null)} />}
 			{f && l && (
@@ -58,7 +33,7 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 						<div className="flex justify-between text-sm"><span>Terkumpul</span><b>{idr(s.fundWorth(f))}</b></div>
 						{f.due && <Bar part={s.fundWorth(f) / (f.target || 1)} />}
 						{f.due && <div className="flex justify-between text-sm"><span>Target · bayar {niceDate(f.due)}</span><b>{idr(f.target)}</b></div>}
-						<div className="flex justify-between text-sm"><span>Alokasi {shortMonth(month)}</span><b>{l.due ? "Bulan bayar" : `${num(l.allocated)} / saran ${num(l.advice)}`}</b></div>
+						<div className="flex justify-between text-sm"><span>Alokasi {shortMonth(month)}</span><b>{l.due ? "Bulan bayar" : `${num(l.kept)} / saran ${num(l.advice)}`}</b></div>
 					</div>
 					<div className="grid grid-cols-2 gap-2">
 						<button className={button} onClick={() => { setSheet(null); setAllocating(f); }}>Alokasikan</button>
@@ -68,7 +43,7 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 				</Sheet>
 			)}
 			{editing && <FundForm s={s} fund={editing} onDone={() => setEditing(null)} />}
-			{allocating && <AllocateSheet s={s} fund={allocating} suggested={Math.max(0, (lines.find((x) => x.fund === allocating.id)?.advice ?? 0) - (lines.find((x) => x.fund === allocating.id)?.allocated ?? 0))} onDone={() => setAllocating(null)} />}
+			{allocating && <AllocateSheet s={s} fund={allocating} suggested={Math.max(0, (lines.find((x) => x.fund === allocating.id)?.advice ?? 0) - (lines.find((x) => x.fund === allocating.id)?.kept ?? 0))} onDone={() => setAllocating(null)} />}
 		</>
 	);
 }

@@ -230,7 +230,7 @@
 				"id": "F04",
 				"title": "Alokasikan",
 				"steps": "Ketuk satu dana › Alokasikan. Lihat isinya, Alokasikan sesuai saran.",
-				"expect": "Terlihat Tabungan bebas dan isi dana; jumlah terisi saran. Setelah simpan: dana dapat centang, terkumpul naik, tabungan bebas turun. Uang Harian tidak berubah."
+				"expect": "Terlihat Tabungan bebas dan isi dana; jumlah terisi saran. Setelah simpan: kotak bawah kartu jadi hijau '✓', terkumpul naik, tabungan bebas turun. Uang Harian tidak berubah."
 			},
 			{
 				"id": "F05",
@@ -267,6 +267,24 @@
 				"title": "Ubah dan hapus dana",
 				"steps": "Dana › Ubah dana: ubah target, Simpan. Lalu Hapus dana (ketuk sekali, baca, ketuk lagi).",
 				"expect": "Saran ikut berubah. Ketukan pertama menjelaskan isinya kembali jadi tabungan bebas dan emas bebas. Setelah dihapus, dana hilang; transaksinya tetap di Riwayat."
+			},
+			{
+				"id": "F11",
+				"title": "Kartu dana",
+				"steps": "Rencana › Dana Tahunan, lalu Aset › Tabungan.",
+				"expect": "Kartunya sama di dua tempat: label biru kapan bayar (dengan tahun kalau beda tahun), tunai abu-abu dan emas kuning, kotak bawah: hijau ✓ kalau saran bulan ini sudah dialokasikan, kuning kalau belum, abu-abu 'Tanpa saran'. Dana yang tagihannya baru dibayar: 'Lunas … ✓ · mulai lagi' dan uang bayar tagihan tidak dihitung ✓."
+			},
+			{
+				"id": "F12",
+				"title": "Detail dana di Aset",
+				"steps": "Aset › Tabungan › ketuk Kontrakan.",
+				"expect": "Isi dana, garis tren (tebal: isi tiap bulan; putus-putus hijau: rencana sampai target di tanggal bayar), tabel per bulan sampai bayar, dan Riwayat (alokasi, emas, bayar tagihan) terbaru di atas, 'Lihat semua' kalau lebih dari 5."
+			},
+			{
+				"id": "F13",
+				"title": "Simulasi alokasi",
+				"steps": "Di detail dana, ubah angka 'Simulasi: kalau bulan ini aku alokasikan'.",
+				"expect": "Bulan-bulan berikutnya dan garis rencana ikut berubah; tidak tersimpan. Kalau lebih dari yang sudah dialokasikan muncul 'Alokasikan … lagi' (tidak bisa lebih dari tabungan bebas)."
 			}
 		]
 	},
