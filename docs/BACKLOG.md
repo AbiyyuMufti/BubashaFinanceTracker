@@ -22,3 +22,9 @@ Animation moved into version 1 on 2026-12-01: small CSS-only effects, off when t
 
 - **Looser days (weekend limit)** (parked 2026-12-03, "not needed now"): the client spends more at weekends. Proposed: pick the days and an extra rupiah amount per day (suggested Saturday and Sunday, +20.000); the same Uang Harian is redistributed, so ordinary days get a little less. Set in Pengaturan with a live preview; Hari Ini, week limit, Simulasi, Rencana belanja and Target would follow. A fixed multiplier was rejected as too rigid and too large a gap.
 - **Self-set real daily limit** (option B, 2026-12-03): a stricter limit chosen by hand on Hari Ini, with the difference set aside. Only the simulation version (editable daily spending in Rencana belanja) was built.
+
+## Phone notes (feedback and ideas taken in chat, to review at the PC)
+
+Newest first. Each note: date, type (bug, change, idea, question), the client's words in short, and a plain summary. Nothing here is decided or built until the client says so. No real amounts and no screenshots go in the repo.
+
+(empty)
