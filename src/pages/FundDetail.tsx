@@ -61,8 +61,8 @@ export default function FundDetail({ s, fund, back }: { s: Store; fund: Fund; ba
 					const [name, sign, tone] = KIND[h.kind];
 					return (
 						<div key={i} className="flex items-center gap-3 border-b border-border py-2.5 last:border-0">
-							<span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${tone}`}>{h.kind === "alokasi" && h.amount < 0 ? "−" : sign}</span>
-							<span className="min-w-0 flex-1"><b className="block text-sm">{h.kind === "alokasi" && h.amount < 0 ? "Ambil kembali" : name}{h.kind === "emas" && ` ${h.note}`}</b><span className="text-xs text-muted-foreground">{niceDate(h.date)}{h.kind !== "emas" && h.note && ` · ${h.note}`}{h.kind === "emas" && " · harga beli"}</span></span>
+							<span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${tone}`}>{h.kind !== "tagihan" && h.amount < 0 ? "−" : sign}</span>
+							<span className="min-w-0 flex-1"><b className="block text-sm">{h.amount < 0 && h.kind !== "tagihan" ? (h.kind === "emas" ? "Emas keluar" : "Ambil kembali") : name}{h.kind === "emas" && ` ${h.note}`}</b><span className="text-xs text-muted-foreground">{niceDate(h.date)}{h.kind !== "emas" && h.note && ` · ${h.note}`}{h.kind === "emas" && " · nilai hari ini"}</span></span>
 							<b className={h.amount < 0 ? "text-destructive" : "text-good"}>{h.amount < 0 ? "−" : "+"}{num(Math.abs(h.amount))}</b>
 						</div>
 					);
@@ -73,7 +73,7 @@ export default function FundDetail({ s, fund, back }: { s: Store; fund: Fund; ba
 	);
 }
 
-// solid: the fund at each month end so far (at cost); dashed: the plan up to the target at the bill
+// solid: the fund at each month end so far (gold at today's price); dashed: the plan up to the target at the bill
 function Trend({ s, fund, month, plan }: { s: Store; fund: Fund; month: string; plan: { month: string; amount: number }[] }) {
 	const past = fundTrend(s.book, fund, month).slice(0, -1);
 	const base = past.at(-1)?.total ?? fund.starting;

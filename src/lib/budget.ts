@@ -34,7 +34,8 @@ export type Book = {
 	goldPrice?: number; // today's sell-back price per gram; none known: gold counts at cost
 };
 // part of savings marked for a fund; negative gives it back to free savings
-export type Allocation = { id?: string; fund: string; date: string; amount: number; note?: string };
+// grams: gold given to the fund instead of money (client, 2026-12-08); negative gives it back to free gold
+export type Allocation = { id?: string; fund: string; date: string; amount: number; grams?: number; note?: string };
 
 const utc = (date: string) => new Date(date + "T00:00:00Z");
 const day = (month: string, n: number) => `${month}-${String(n).padStart(2, "0")}`;
@@ -81,13 +82,25 @@ const monthsBetween = (from: string, to: string) => (+to.slice(0, 4) - +from.sli
 const billOf = (e: Entry, fund: string) => e.fund === fund && e.kind === "expense";
 
 // A fund is a label on savings (client, 2026-12-08): money is saved through the Biaya Wajib "Nabung", then part of it is
-// allocated to a fund. Allocations and gold marked for the fund add to it; a bill paid from it takes what is there, never below zero.
-// Gold counts at today's sell-back price, also in past months (client, 2026-12-08): the price on a past day is not known
+// allocated to a fund. Money and grams of gold allocated to the fund add to it; a bill paid from it takes what is there, never below zero.
 export function fundCollected(b: Book, f: Fund, before = "9999-12") {
-	const worth = (l: GoldLot) => (b.goldPrice ? Math.round(l.grams * b.goldPrice) : l.cost);
-	const gold = (b.lots ?? []).filter((l) => l.fund === f.id && l.date.slice(0, 7) < before && !(l.soldOn && l.soldOn.slice(0, 7) < before)).reduce((s, l) => s + worth(l), 0);
-	return gold + fundCash(b, f, before);
+	return Math.round(fundGrams(b, f, before) * gramWorth(b)) + fundCash(b, f, before);
 }
+
+const g4 = (g: number) => Math.round(g * 1e4) / 1e4; // grams are kept to 4 decimals
+// what a gram counts for in a fund: today's sell-back price, also for past months (the price on a past day is not known;
+// client, 2026-12-08); with no price known, the average cost of the gold held
+export function gramWorth(b: Book) {
+	if (b.goldPrice) return b.goldPrice;
+	const held = heldLots(b.lots ?? []);
+	const grams = held.reduce((s, l) => s + l.grams, 0);
+	return grams ? held.reduce((s, l) => s + l.cost, 0) / grams : 0;
+}
+// grams of gold given to a fund before a month
+export const fundGrams = (b: Book, f: Fund, before = "9999-12") =>
+	g4((b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) < before).reduce((s, a) => s + (a.grams ?? 0), 0));
+// gold held and given to no fund; a deleted fund's grams are free again
+export const freeGrams = (b: Book) => g4(heldLots(b.lots ?? []).reduce((s, l) => s + l.grams, 0) - (b.funds ?? []).reduce((s, f) => s + fundGrams(b, f), 0));
 
 // the cash part: allocations minus bills, in date order; on one day an allocation counts before the bill it covers
 export function fundCash(b: Book, f: Fund, before = "9999-12") {
@@ -107,7 +120,8 @@ export function fundLines(b: Book, month: string) {
 		const left = dueMonth ? monthsBetween(month, dueMonth) : 0;
 		// rounded up to a thousand rupiah, so the amount is easy to type
 		const advice = !dueMonth ? (f.monthly ?? 0) : left > 0 ? Math.ceil(Math.max(0, f.target - before) / left / 1000) * 1000 : 0;
-		const allocated = (b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) === month).reduce((s, a) => s + a.amount, 0);
+		const worth = gramWorth(b);
+		const allocated = (b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) === month).reduce((s, a) => s + a.amount + Math.round((a.grams ?? 0) * worth), 0);
 		const bills = b.entries.filter((e) => e.month === month && billOf(e, f.id));
 		const bill = bills.reduce((s, e) => s + e.amount, 0);
 		// money that paid a bill this month does not count as saving for the next one; no advice, no checkmark
@@ -133,7 +147,7 @@ export function fundPlan(b: Book, f: Fund, month: string, thisMonth?: number) {
 
 // the fund at each month end, gold at today's price, from its first money until this month
 export function fundTrend(b: Book, f: Fund, month: string) {
-	const starts = [...(b.allocations ?? []).filter((a) => a.fund === f.id).map((a) => a.date), ...(b.lots ?? []).filter((l) => l.fund === f.id).map((l) => l.date)].sort();
+	const starts = (b.allocations ?? []).filter((a) => a.fund === f.id).map((a) => a.date).sort();
 	const out: { month: string; total: number }[] = [];
 	for (let m = starts[0]?.slice(0, 7) ?? month; m <= month; m = addMonths(m, 1)) out.push({ month: m, total: fundCollected(b, f, addMonths(m, 1)) });
 	return out;
@@ -142,8 +156,9 @@ export function fundTrend(b: Book, f: Fund, month: string) {
 // everything that went into or out of a fund, newest first
 export function fundHistory(b: Book, f: Fund) {
 	return [
-		...(b.allocations ?? []).filter((a) => a.fund === f.id).map((a) => ({ date: a.date, kind: "alokasi" as const, amount: a.amount, note: a.note ?? "" })),
-		...(b.lots ?? []).filter((l) => l.fund === f.id).map((l) => ({ date: l.date, kind: "emas" as const, amount: l.cost, note: `${l.grams.toLocaleString("id-ID")} g` })),
+		...(b.allocations ?? []).filter((a) => a.fund === f.id).map((a) =>
+			a.grams ? { date: a.date, kind: "emas" as const, amount: Math.round(a.grams * gramWorth(b)), note: `${Math.abs(a.grams).toLocaleString("id-ID")} g` } : { date: a.date, kind: "alokasi" as const, amount: a.amount, note: a.note ?? "" },
+		),
 		...b.entries.filter((e) => billOf(e, f.id)).map((e) => ({ date: e.date, kind: "tagihan" as const, amount: -e.amount, note: "" })),
 	].sort((x, y) => y.date.localeCompare(x.date) || (x.kind === "tagihan" ? -1 : 1));
 }
@@ -303,7 +318,7 @@ export function simulate(b: Book, today: string, amount: number) {
 
 // Gold: each purchase is a lot; it is worth grams × today's sell-back price
 // entry: the purchase transfer; none for gold owned before the app
-export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; entry?: string; soldOn?: string; soldFor?: number };
+export type GoldLot = { id: string; date: string; grams: number; cost: number; entry?: string; soldOn?: string; soldFor?: number };
 export const heldLots = (lots: GoldLot[], on = "9999-12-31") => lots.filter((l) => l.date <= on && !(l.soldOn && l.soldOn <= on));
 
 // total assets at each month's end: every account but gold, plus gold at what it cost (its value on a past day is not known)

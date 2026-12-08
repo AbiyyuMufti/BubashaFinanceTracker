@@ -97,10 +97,10 @@ export function sample(): State {
 			{ id: "umroh", name: "Umroh", target: 0, monthly: 250_000, starting: 1_500_000 },
 		],
 		gold: [
-			{ id: "g1", date: "2026-03-12", grams: 0.6, cost: 750_000, fund: "pajak" },
+			{ id: "g1", date: "2026-03-12", grams: 0.6, cost: 750_000 },
 			{ id: "g2", date: "2026-10-01", grams: 2, cost: 2_650_000 },
 		],
 		goldAccount: "emas",
-		allocations: [{ fund: "pajak", date: "2026-12-02", amount: 500_000 }],
+		allocations: [{ fund: "pajak", date: "2026-03-12", amount: 0, grams: 0.6 }, { fund: "pajak", date: "2026-12-02", amount: 500_000 }],
 	};
 }

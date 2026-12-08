@@ -218,11 +218,73 @@ export type Database = {
         ]
       }
       fund_allocations: {
-        Row: { amount: number; created_at: string; date: string; fund_id: string; household_id: string; id: string; member_id: string; note: string }
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          fund_id: string
+          grams: number
+          household_id: string
+          id: string
+          lot_id: string | null
+          member_id: string
+          note: string
+        }
         ComputedFields: never
-        Insert: { amount: number; created_at?: string; date: string; fund_id: string; household_id?: string; id?: string; member_id?: string; note?: string }
-        Update: { amount?: number; created_at?: string; date?: string; fund_id?: string; household_id?: string; id?: string; member_id?: string; note?: string }
-        Relationships: []
+        Insert: {
+          amount?: number
+          created_at?: string
+          date: string
+          fund_id: string
+          grams?: number
+          household_id?: string
+          id?: string
+          lot_id?: string | null
+          member_id?: string
+          note?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          fund_id?: string
+          grams?: number
+          household_id?: string
+          id?: string
+          lot_id?: string | null
+          member_id?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fund_allocations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fund_allocations_household_id_fund_id_fkey"
+            columns: ["household_id", "fund_id"]
+            isOneToOne: false
+            referencedRelation: "funds"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "fund_allocations_household_id_member_id_fkey"
+            columns: ["household_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "fund_allocations_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "gold_lots"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       funds: {
         Row: {
@@ -542,6 +604,8 @@ export type Database = {
           p_account: string
           p_amount: number
           p_date: string
+          p_fund?: string
+          p_grams?: number
           p_lot: string
         }
         Returns: undefined

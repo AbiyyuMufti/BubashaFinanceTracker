@@ -1,7 +1,7 @@
 // One Dana Tahunan as a card, the same in Rencana and Aset: when and how much (blue), where the money is
 // (grey cash, yellow gold), and this month's advice (the box at the bottom).
 import { CaretRightIcon } from "@phosphor-icons/react";
-import { fundLines, fundPlan, heldLots, type Fund } from "../lib/budget";
+import { fundLines, fundPlan, type Fund } from "../lib/budget";
 import { niceDate } from "../lib/finance";
 import type { Store } from "../lib/store";
 import { Bar, card, num } from "./bits";
@@ -16,13 +16,13 @@ export function Deadline({ fund, month }: { fund: Fund; month: string }) {
 }
 
 export function Where({ s, fund }: { s: Store; fund: Fund }) {
-	const lots = heldLots(s.gold).filter((l) => l.fund === fund.id);
+	const g = s.fundGrams(fund);
 	const cash = s.fundCash(fund);
-	if (!cash && !lots.length) return null;
+	if (!cash && g <= 0) return null;
 	return (
 		<span className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
 			{cash > 0 && <span className="rounded-lg bg-muted px-2 py-1 text-foreground">Tunai {num(cash)}</span>}
-			{lots.length > 0 && <span className="rounded-lg bg-[#FEF9C3] px-2 py-1 text-[#854D0E]">Emas {grams(lots.reduce((t, l) => t + l.grams, 0))} · {num(s.goldValue(lots))}</span>}
+			{g > 0 && <span className="rounded-lg bg-[#FEF9C3] px-2 py-1 text-[#854D0E]">Emas {grams(g)} · {num(Math.round(g * s.gramWorth()))}</span>}
 		</span>
 	);
 }

@@ -2,7 +2,7 @@
 // calculates from that copy with src/lib/budget.ts. Every change is written to Supabase, then everything is read again.
 // This is the one place that touches storage. Design and limits: docs/DATABASE.md part 3.
 import { useCallback, useEffect, useState } from "react";
-import { addMonths, balance, fillPlan, fixedLines, fundCash, heldLots, openGaps, planExpired, type Allocation, type Book, type Check, type Entry, type Fund, type GoldLot, type Item, type PlanLine, type PlanRow } from "./budget";
+import { addMonths, balance, fillPlan, fixedLines, freeGrams, fundCash, fundCollected, fundGrams, gramWorth, heldLots, openGaps, planExpired, type Allocation, type Book, type Check, type Entry, type Fund, type GoldLot, type Item, type PlanLine, type PlanRow } from "./budget";
 import { goldPrice, type GoldPrice } from "./gold";
 import { iso } from "./finance";
 import { sample } from "./sample";
@@ -94,8 +94,8 @@ async function fetchAll(): Promise<State> {
 		// sorted oldest first, so the newest check per account wins
 		goldAccount: allAccounts.find((a) => a.is_gold)?.id,
 		funds: funds.map((x) => ({ id: x.id, name: x.name, target: x.target, due: x.due_date ?? undefined, monthly: x.monthly ?? undefined, starting: x.starting })),
-		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, fund: l.fund_id ?? undefined, entry: l.buy_entry_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
-		allocations: allocations.map((a) => ({ id: a.id, fund: a.fund_id, date: a.date, amount: a.amount, note: a.note })),
+		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, entry: l.buy_entry_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
+		allocations: allocations.map((a) => ({ id: a.id, fund: a.fund_id, date: a.date, amount: a.amount, grams: Number(a.grams) || undefined, note: a.note })),
 		checks: Object.fromEntries(checks.map((c) => [c.account_id, { account: c.account_id, actual: c.actual_balance, date: c.date, at: c.created_at }])),
 		scenarios: scenarios.map((x) => ({ id: x.id, name: x.name, rows: x.rows as PlanRow[], daily: x.daily ?? undefined })),
 		entries: entries.map((e) => ({
@@ -129,7 +129,9 @@ export function useStore() {
 			.then((r) => (r.ok ? r.json() : null))
 			.then((d: { funds: Fund[]; gold: (GoldLot & { fund: string | null })[] } | null) => {
 				if (!d) return;
-				setState((x) => ({ ...x, funds: d.funds, gold: d.gold.map((l) => ({ ...l, fund: l.fund ?? undefined })) }));
+				// gold marked for a fund in the file becomes grams given to it
+				const allocations = d.gold.filter((l) => l.fund).map((l) => ({ fund: l.fund ?? "", date: l.date, amount: 0, grams: l.grams }));
+				setState((x) => ({ ...x, funds: d.funds, gold: d.gold, allocations }));
 				void goldPrice().then((p) => p && setPrice(p));
 			})
 			.catch(() => {}); // no preview file: keep the sample
@@ -229,26 +231,30 @@ export function useStore() {
 		fundCash: cashOf,
 		// savings not marked for any fund
 		freeSavings: () => state.accounts.filter((x) => x.savings).reduce((t, x) => t + balance(entries, x.id, x.starting), 0) - state.funds.reduce((t, x) => t + cashOf(x), 0),
-		// what a fund holds now: its cash plus its gold at today's price
-		fundWorth: (f: Fund) => cashOf(f) + goldValue(heldLots(state.gold).filter((l) => l.fund === f.id)),
+		// what a fund holds now: its cash plus its grams at today's price
+		fundWorth: (f: Fund) => fundCollected(book, f),
+		fundGrams: (f: Fund) => fundGrams(book, f),
+		// gold given to no fund, and what one gram counts for in a fund
+		freeGrams: () => freeGrams(book),
+		gramWorth: () => gramWorth(book),
 		saveFund: (x: Partial<Fund> & { id?: string }) => {
 			const row = { ...(x.name !== undefined && { name: x.name }), ...(x.target !== undefined && { target: x.target }), ...("due" in x && { due_date: x.due ?? null }), ...("monthly" in x && { monthly: x.monthly ?? null }), ...(x.starting !== undefined && { starting: x.starting }) };
 			return write(() => (x.id ? supabase.from("funds").update(row).eq("id", x.id) : supabase.from("funds").insert({ name: x.name ?? "", ...row })));
 		},
 		removeFund: (id: string) => write(() => supabase.from("funds").update({ archived: true }).eq("id", id)),
-		// mark part of savings for a fund (negative: give it back); several at once after paying Nabung
-		allocate: (rows: { fund: string; amount: number }[]) =>
-			write(() => supabase.from("fund_allocations").insert(rows.filter((r) => r.amount !== 0).map((r) => ({ fund_id: r.fund, amount: r.amount, date: TODAY })))),
-		// which fund a gold purchase counts toward; none = free gold
-		setLotFund: (lot: string, fund?: string) => write(() => supabase.from("gold_lots").update({ fund_id: fund ?? null }).eq("id", lot)),
+		// mark part of savings, or grams of gold, for a fund (negative: give it back); several at once after paying Nabung
+		allocate: (rows: { fund: string; amount?: number; grams?: number }[]) =>
+			write(() => supabase.from("fund_allocations").insert(rows.filter((r) => r.amount || r.grams).map((r) => ({ fund_id: r.fund, amount: r.amount ?? 0, grams: r.grams ?? 0, date: TODAY })))),
 		nabung,
-		// no account: gold owned before the app, recorded without moving money. The fund is only a label on the lot
+		// no account: gold owned before the app, recorded without moving money. With a fund, the grams are given to it
 		buyGold: (g: { date: string; grams: number; cost: number; account?: string; fund?: string }) =>
 			// the function takes null for both; the generated types cannot say so
 			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: (g.account ?? null) as string, p_fund: (g.fund ?? null) as string, p_set_aside: false })),
 		// a mistake: deleting the purchase transfer takes the lot with it; old gold has only the lot
 		removeGold: (lot: GoldLot) => write(() => (lot.entry ? supabase.from("entries").delete().eq("id", lot.entry) : supabase.from("gold_lots").delete().eq("id", lot.id))),
-		sellGold: (lot: string, date: string, amount: number, account: string) => write(() => supabase.rpc("sell_gold", { p_lot: lot, p_date: date, p_amount: amount, p_account: account })),
+		// from: the grams free gold cannot cover, taken from a fund, which keeps that share of the money as cash
+		sellGold: (lot: string, date: string, amount: number, account: string, from?: { fund: string; grams: number }) =>
+			write(() => supabase.rpc("sell_gold", { p_lot: lot, p_date: date, p_amount: amount, p_account: account, ...(from && { p_fund: from.fund, p_grams: from.grams }) })),
 
 		// topUp: the part of a fund's bill the fund cannot cover, saved from spending money first: an extra Nabung transfer
 		// into the savings account (Uang Harian drops by it) allocated to the fund

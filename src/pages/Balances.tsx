@@ -136,13 +136,14 @@ function Savings({ s, month }: { s: Store; month: string }) {
 function Gold({ s }: { s: Store }) {
 	const [buying, setBuying] = useState(false);
 	const [selling, setSelling] = useState<GoldLot | null>(null);
-	const [opened, setOpened] = useState<string[]>([]); // groups showing their purchases; closed shows the summary only
+	const [open, setOpen] = useState(false); // the purchase list; closed shows the summary only
 	const held = heldLots(s.gold);
 	const cost = held.reduce((t, l) => t + l.cost, 0);
 	const value = s.goldValue(held);
-	// gold of a deleted fund counts as free gold again
-	const goal = (l: GoldLot) => (l.fund && s.fund(l.fund) ? l.fund : "");
-	const groups = [...new Set(held.map(goal))];
+	// gold is one pool of grams, split between funds (Alokasikan) and free gold
+	const split = [...s.funds.map((f) => ({ name: f.name, g: s.fundGrams(f) })).filter((x) => x.g > 0), { name: "Bebas", g: s.freeGrams() }];
+	const lots = [...held].sort((a, b) => b.date.localeCompare(a.date));
+	const gain = value - cost;
 	return (
 		<>
 			<section className={`${card} py-3`}>
@@ -160,40 +161,43 @@ function Gold({ s }: { s: Store }) {
 					<p className="mt-1.5 text-xs text-amber-ink">Harga emas belum bisa diambil. Nilai dihitung dari harga beli.</p>
 				)}
 			</section>
-			{groups.map((g) => {
-				// newest first, behind the group's summary
-				const lots = held.filter((l) => goal(l) === g).sort((a, b) => b.date.localeCompare(a.date));
-				const open = opened.includes(g);
-				const groupCost = lots.reduce((t, l) => t + l.cost, 0);
-				const groupGain = s.goldValue(lots) - groupCost;
-				return (
-					<section key={g} className={card}>
-						<button aria-expanded={open} className={`w-full py-3 text-left ${open ? "border-b border-border" : ""}`} onClick={() => setOpened(open ? opened.filter((x) => x !== g) : [...opened, g])}>
-							<span className={`flex items-center justify-between text-muted-foreground ${caps}`}>
-								<span>{g ? s.fund(g)?.name : "Bebas"} · {grams(lots.reduce((t, l) => t + l.grams, 0))}</span>
-								<span className="flex items-center gap-1">{lots.length} pembelian {open ? <CaretDownIcon size={14} weight="bold" /> : <CaretRightIcon size={14} weight="bold" />}</span>
-							</span>
-							<span className="mt-1 flex items-baseline justify-between text-sm">
-								<span className="text-muted-foreground">modal {num(groupCost)} → <b className="text-foreground">{num(s.goldValue(lots))}</b></span>
-								{s.price && <b className={groupGain >= 0 ? "text-good" : "text-destructive"}>{groupGain >= 0 ? "+" : "−"}{num(Math.abs(groupGain))}</b>}
-							</span>
-						</button>
-						{open && lots.map((l) => {
-							const gain = s.goldValue([l]) - l.cost;
-							return (
-								<button key={l.id} className="flex w-full items-center gap-2 border-b border-border py-2.5 text-left last:border-0" onClick={() => setSelling(l)}>
-									<span className="flex-1"><b className="block">{grams(l.grams)}</b><span className="text-xs text-muted-foreground">{niceDate(l.date)} · beli {num(Math.round(l.cost / l.grams))} /g</span></span>
-									{s.price && <b className={gain >= 0 ? "text-good" : "text-destructive"}>{gain >= 0 ? "+" : "−"}{num(Math.abs(gain))}</b>}
-									<CaretRightIcon size={16} weight="bold" className="text-muted-foreground" />
-								</button>
-							);
-						})}
-					</section>
-				);
-			})}
+			<section className={card}>
+				<div className={`border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}>Dibagi ke</div>
+				{split.map((x) => (
+					<div key={x.name} className="flex items-baseline justify-between border-b border-border py-2.5 text-sm">
+						<span><b>{x.name}</b> · {grams(x.g)}</span>
+						<b>{num(Math.round(x.g * s.gramWorth()))}</b>
+					</div>
+				))}
+				<p className="py-2.5 text-xs text-muted-foreground">Bagi emas ke dana lewat Alokasikan › Emas di Rencana › Dana Tahunan.</p>
+			</section>
+			{lots.length > 0 && (
+				<section className={card}>
+					<button aria-expanded={open} className={`w-full py-3 text-left ${open ? "border-b border-border" : ""}`} onClick={() => setOpen(!open)}>
+						<span className={`flex items-center justify-between text-muted-foreground ${caps}`}>
+							<span>Pembelian</span>
+							<span className="flex items-center gap-1">{lots.length} pembelian {open ? <CaretDownIcon size={14} weight="bold" /> : <CaretRightIcon size={14} weight="bold" />}</span>
+						</span>
+						<span className="mt-1 flex items-baseline justify-between text-sm">
+							<span className="text-muted-foreground">modal {num(cost)} → <b className="text-foreground">{num(value)}</b></span>
+							{s.price && <b className={gain >= 0 ? "text-good" : "text-destructive"}>{gain >= 0 ? "+" : "−"}{num(Math.abs(gain))}</b>}
+						</span>
+					</button>
+					{open && lots.map((l) => {
+						const gain = s.goldValue([l]) - l.cost;
+						return (
+							<button key={l.id} className="flex w-full items-center gap-2 border-b border-border py-2.5 text-left last:border-0" onClick={() => setSelling(l)}>
+								<span className="flex-1"><b className="block">{grams(l.grams)}</b><span className="text-xs text-muted-foreground">{niceDate(l.date)} · beli {num(Math.round(l.cost / l.grams))} /g</span></span>
+								{s.price && <b className={gain >= 0 ? "text-good" : "text-destructive"}>{gain >= 0 ? "+" : "−"}{num(Math.abs(gain))}</b>}
+								<CaretRightIcon size={16} weight="bold" className="text-muted-foreground" />
+							</button>
+						);
+					})}
+				</section>
+			)}
 			<button className={`${primary} w-full`} onClick={() => setBuying(true)}>+ Beli emas</button>
 			{buying && <BuyGold s={s} onDone={() => setBuying(false)} />}
-			{selling && <Lot s={s} lot={s.gold.find((l) => l.id === selling.id) ?? selling} goal={goal(s.gold.find((l) => l.id === selling.id) ?? selling)} onDone={() => setSelling(null)} />}
+			{selling && <Lot s={s} lot={s.gold.find((l) => l.id === selling.id) ?? selling} onDone={() => setSelling(null)} />}
 		</>
 	);
 }
@@ -228,7 +232,7 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 				<div>
 					<label className={label} htmlFor="gfund">Untuk</label>
 					<select id="gfund" className={field} value={fund} onChange={(e) => setFund(e.target.value)}>
-						<option value="">Tabungan bebas</option>
+						<option value="">Emas bebas</option>
 						{s.funds.map((f) => <option key={f.id} value={f.id}>Dana {f.name}</option>)}
 					</select>
 				</div>
@@ -242,7 +246,7 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 }
 
 // one purchase: what it cost, what it is worth today, the gain or loss; selling is one tap further
-function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; onDone: () => void }) {
+function Lot({ s, lot, onDone }: { s: Store; lot: GoldLot; onDone: () => void }) {
 	const [selling, setSelling] = useState(false);
 	const [date, setDate] = useState(TODAY);
 	const worth = s.goldValue([lot]);
@@ -251,6 +255,10 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 	const [busy, setBusy] = useState(false);
 	const [confirm, setConfirm] = useState(false);
 	const gain = worth - lot.cost;
+	// grams free gold cannot cover come out of one fund, which keeps that share of the money as cash
+	const take = Math.max(0, Math.round((lot.grams - Math.max(0, s.freeGrams())) * 1e4) / 1e4);
+	const sources = s.funds.filter((f) => s.fundGrams(f) >= take);
+	const [from, setFrom] = useState(sources[0]?.id ?? "");
 	const rows: [string, string, string?][] = [
 		["Dibeli", niceDate(lot.date)],
 		["Berat", grams(lot.grams)],
@@ -270,14 +278,6 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 					<span>{gain >= 0 ? "Untung" : "Rugi"}</span>
 					<span>{s.price ? `${gain >= 0 ? "+" : "−"}${idr(Math.abs(gain))} (${((gain / lot.cost) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%)` : "—"}</span>
 				</div>
-			</div>
-			<div className={`${card} py-3`}>
-				<label className={label} htmlFor="lotfund">Untuk</label>
-				<select id="lotfund" className={field} value={goal} onChange={(e) => void s.setLotFund(lot.id, e.target.value || undefined)}>
-					<option value="">Bebas</option>
-					{s.funds.map((f) => <option key={f.id} value={f.id}>Dana {f.name}</option>)}
-				</select>
-				<p className="mt-1 text-xs text-muted-foreground">Emas ini dihitung di dana yang dipilih, dengan harga jual kembali hari ini.</p>
 			</div>
 			{!selling ? (
 				<>
@@ -300,7 +300,22 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 							</div>
 						</div>
 					</div>
-					<button className={`${primary} w-full`} disabled={!amount || !account || busy} onClick={async () => { setBusy(true); const done = await s.sellGold(lot.id, date, amount, account); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Jual"}</button>
+					{take > 0 && (
+						<div className={`${card} space-y-2 py-3`}>
+							<p className="text-sm">Emas bebas tinggal {grams(Math.max(0, s.freeGrams()))}, jadi {grams(take)} diambil dari dana. Uang hasil jualnya untuk bagian itu jadi tunai dana tersebut.</p>
+							{sources.length ? (
+								<>
+									<label className={label} htmlFor="sfund">Diambil dari</label>
+									<select id="sfund" className={field} value={from} onChange={(e) => setFrom(e.target.value)}>
+										{sources.map((f) => <option key={f.id} value={f.id}>Dana {f.name} · {grams(s.fundGrams(f))}</option>)}
+									</select>
+								</>
+							) : (
+								<p className="text-sm text-amber-ink">Tidak ada satu dana yang punya {grams(take)}. Ambil kembali emas dari dana dulu (Alokasikan › Emas).</p>
+							)}
+						</div>
+					)}
+					<button className={`${primary} w-full`} disabled={!amount || !account || busy || (take > 0 && !from)} onClick={async () => { setBusy(true); const done = await s.sellGold(lot.id, date, amount, account, take > 0 ? { fund: from, grams: take } : undefined); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Jual"}</button>
 				</>
 			)}
 		</Sheet>

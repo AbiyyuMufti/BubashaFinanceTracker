@@ -52,6 +52,18 @@ begin
 	insert into fund_allocations (fund_id, date, amount) values (f, '2027-01-05', 500000), (f, '2027-01-06', -100000);
 	assert (select sum(amount) from fund_allocations) = 400000, 'allocations saved, negative gives back';
 	begin insert into fund_allocations (fund_id, date, amount) values (f, '2027-01-07', 0); assert false, 'zero allocation'; exception when check_violation then null; end;
+
+	-- gold given by the gram: buying for a fund gives the grams; selling takes grams from a fund and gives it the money
+	assert (select sum(grams) from fund_allocations) = 1.5 + 1.4511, 'buying for a fund gives it the grams';
+	insert into fund_allocations (fund_id, date, grams) values (f, '2027-01-08', -0.5);
+	begin insert into fund_allocations (fund_id, date, amount, grams) values (f, '2027-01-08', 1, 1); assert false, 'money and grams in one row'; exception when check_violation then null; end;
+	lot := buy_gold('2027-03-01', 2, 3000000, a, null, false);
+	assert not exists (select 1 from fund_allocations where lot_id = lot), 'free gold gives no grams';
+	perform sell_gold(lot, '2027-04-01', 3200000, a, f, 0.5);
+	assert (select grams from fund_allocations where lot_id = lot and grams <> 0) = -0.5, 'sold grams leave the fund';
+	assert (select amount from fund_allocations where lot_id = lot and amount <> 0) = 800000, 'the fund keeps the money for its share';
+	delete from entries where id = (select buy_entry_id from gold_lots where id = lot);
+	assert not exists (select 1 from fund_allocations where lot_id = lot), 'deleting a wrong purchase takes its allocations';
 end $$;
 
 set test.uid = '00000000-0000-0000-0000-000000000002'; -- signed in, not a member

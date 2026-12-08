@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { Bar, button, card, field, label, Money, num, primary, Sheet, shortMonth } from "../components/bits";
-import { fundLines, heldLots, type Fund } from "../lib/budget";
+import { fundLines, type Fund } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
 import { AllocateSheet } from "../components/Allocate";
@@ -91,7 +91,7 @@ function FundForm({ s, fund, onDone }: { s: Store; fund?: Fund; onDone: () => vo
 // a deleted fund's money is not moved: it stays in savings and simply counts as free savings (and free gold) again
 function leftover(s: Store, f: Fund) {
 	const cash = s.fundCash(f);
-	const g = heldLots(s.gold).filter((l) => l.fund === f.id).reduce((t, l) => t + l.grams, 0);
-	if (cash <= 0 && !g) return "Dana ini kosong.";
-	return `Isinya tidak hilang: ${cash > 0 ? `${idr(cash)} tetap di tabungan sebagai tabungan bebas` : ""}${cash > 0 && g ? ", " : ""}${g ? `emas ${g.toLocaleString("id-ID")} g jadi emas bebas` : ""}.`;
+	const g = s.fundGrams(f);
+	if (cash <= 0 && g <= 0) return "Dana ini kosong.";
+	return `Isinya tidak hilang: ${cash > 0 ? `${idr(cash)} tetap di tabungan sebagai tabungan bebas` : ""}${cash > 0 && g > 0 ? ", " : ""}${g > 0 ? `emas ${g.toLocaleString("id-ID")} g jadi emas bebas` : ""}.`;
 }

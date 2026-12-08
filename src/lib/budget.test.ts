@@ -1,6 +1,6 @@
 // Numbers follow the test scenarios in docs/REQUIREMENTS.md section 5.
 import { describe, expect, it, vi } from "vitest";
-import { assetTrend, balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, fundCash, fundCollected, fundHistory, fundLines, fundPlan, fundTrend, isDone, limits, monthSummary, planAhead, planExpired, projection, simulate, type Allocation, type Book, type Entry, type Fund, type GoldLot } from "./budget";
+import { assetTrend, balance, checkGap, openGaps, dayResult, defaultMonth, fillPlan, fixedLines, freeGrams, fundCash, fundCollected, fundGrams, fundHistory, fundLines, fundPlan, fundTrend, isDone, limits, monthSummary, planAhead, planExpired, projection, simulate, type Allocation, type Book, type Entry, type Fund, type GoldLot } from "./budget";
 import { iso } from "./finance";
 
 const DEC = "2026-12";
@@ -242,8 +242,8 @@ describe("Dana Tahunan", () => {
 	it("in the bill's month nothing more is advised", () => {
 		expect(fundLines(withFund([]), "2027-03")[0]).toMatchObject({ advice: 0, due: true, done: false });
 	});
-	it("gold marked for a fund counts toward its target", () => {
-		const b = { ...withFund([]), lots: [{ id: "g", date: "2026-11-01", grams: 1, cost: 1_500_000, fund: "pajak" }] };
+	it("grams given to a fund count toward its target", () => {
+		const b = { ...withFund([], [{ fund: "pajak", date: "2026-11-01", amount: 0, grams: 1 }]), lots: [{ id: "g", date: "2026-11-01", grams: 1, cost: 1_500_000 }] };
 		expect(fundLines(b, DEC)[0].advice).toBe(250_000);
 	});
 	it("a fund without a date advises its fixed amount", () => {
@@ -262,6 +262,9 @@ describe("Dana Tahunan detail", () => {
 	const kontrakan: Fund = { id: "k", name: "Kontrakan", target: 24_000_000, due: "2027-02-28", starting: 0 };
 	const b = (allocations: Allocation[], entries: Entry[] = [], lots: GoldLot[] = []): Book => ({ ...book(entries), funds: [pajak, kontrakan], savings: ["tabungan"], allocations, lots });
 	const paid = spend(2_400_000, { date: "2026-12-05", account: "tabungan", fund: "pajak" });
+	// 7 g bought in August for 19.000.000, all given to Kontrakan
+	const lots7: GoldLot[] = [{ id: "g", date: "2026-08-30", grams: 7, cost: 19_000_000 }];
+	const gold7: Allocation = { fund: "k", date: "2026-08-30", amount: 0, grams: 7 };
 
 	it("money that paid this month's bill gives no checkmark", () => {
 		const l = fundLines(b([{ fund: "pajak", date: "2026-12-05", amount: 2_400_000 }], [paid]), DEC)[0];
@@ -272,17 +275,23 @@ describe("Dana Tahunan detail", () => {
 		expect(fundLines({ ...b([]), funds: [umroh] }, DEC)[0].done).toBe(false);
 	});
 	it("plans the months until the bill: this month, then the rest evenly", () => {
-		const lots: GoldLot[] = [{ id: "g", date: "2026-08-30", grams: 7, cost: 19_000_000, fund: "k" }];
-		const book1 = b([{ fund: "k", date: "2026-12-08", amount: 3_000_000 }], [], lots);
+		const book1 = b([gold7, { fund: "k", date: "2026-12-08", amount: 3_000_000 }], [], lots7);
 		expect(fundPlan(book1, kontrakan, DEC)).toEqual([{ month: DEC, amount: 3_000_000 }, { month: JAN, amount: 2_000_000 }]);
 		expect(fundPlan(book1, kontrakan, DEC, 4_000_000)[1].amount).toBe(1_000_000);
 	});
 	it("counts gold at today's sell-back price when known, so gold worth less than it cost still asks for money", () => {
-		const lots: GoldLot[] = [{ id: "g", date: "2026-08-30", grams: 7, cost: 19_000_000, fund: "k" }];
 		// 7 g × 2.000.000 = 14.000.000 worth, not 19.000.000 cost: with 3.000.000 this month, 24 − 3 − 14 = 7.000.000 still missing in Jan (at cost: 2.000.000)
-		const book1 = { ...b([{ fund: "k", date: "2026-12-08", amount: 3_000_000 }], [], lots), goldPrice: 2_000_000 };
+		const book1 = { ...b([gold7, { fund: "k", date: "2026-12-08", amount: 3_000_000 }], [], lots7), goldPrice: 2_000_000 };
 		expect(fundPlan(book1, kontrakan, DEC, 3_000_000)[1].amount).toBe(7_000_000);
 		expect(fundCollected(book1, kontrakan)).toBe(17_000_000);
+	});
+	it("gold is one pool of grams: what no fund holds is free, and grams given back are free again", () => {
+		const more: GoldLot[] = [...lots7, { id: "g2", date: "2026-10-01", grams: 0.5, cost: 1_000_000 }];
+		const book1 = { ...b([gold7, { fund: "pajak", date: "2026-12-01", amount: 0, grams: 0.3 }, { fund: "k", date: "2026-12-02", amount: 0, grams: -2 }], [], more), goldPrice: 2_000_000 };
+		expect(freeGrams(book1)).toBe(2.2);
+		expect(fundGrams(book1, kontrakan)).toBe(5);
+		expect(fundCollected(book1, pajak)).toBe(600_000);
+		expect(fundHistory(book1, kontrakan)[0]).toMatchObject({ kind: "emas", amount: -4_000_000, note: "2 g" });
 	});
 	it("traces the fund month by month and lists its history newest first", () => {
 		const book1 = b([{ fund: "pajak", date: "2026-12-05", amount: 2_400_000 }], [paid]);

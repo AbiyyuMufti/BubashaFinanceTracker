@@ -291,6 +291,24 @@
 				"title": "Emas dihitung harga jual hari ini",
 				"steps": "Aset › Tabungan › Kontrakan. Bandingkan Terkumpul dengan target, lalu lihat saran bulan depan.",
 				"expect": "Kalau Terkumpul masih di bawah target, bulan depan tidak 'perlu 0'. Terkumpul, garis tren dan saran memakai nilai emas yang sama (harga jual hari ini)."
+},
+			{
+				"id": "F15",
+				"title": "Emas yang sudah ditandai pindah jadi gram",
+				"steps": "Aset › Emas, lihat 'Dibagi ke'. Lalu Aset › Tabungan.",
+				"expect": "Tiap dana punya gram emas yang sama seperti sebelumnya (emas yang dulu ditandai untuk dana itu); sisanya 'Bebas'. Kartu dana: 'Emas … g · Rp …'."
+			},
+			{
+				"id": "F16",
+				"title": "Alokasikan emas ke dana",
+				"steps": "Rencana › Dana Tahunan › Alokasikan pada satu dana, pilih Emas, ketik 0,1 lalu Alokasikan. Lalu buka lagi, centang 'Ambil kembali ke emas bebas', ketik 0,1.",
+				"expect": "Ada nilai rupiahnya sebelum disimpan. Setelah disimpan, gram dana naik 0,1 dan Emas bebas turun 0,1; Riwayat dana: 'Emas 0,1 g'. Setelah diambil kembali, semuanya kembali seperti awal. Lebih dari emas bebas tidak bisa."
+			},
+			{
+				"id": "F17",
+				"title": "Jual emas yang ada di dana",
+				"steps": "Hanya kalau memang mau menjual: Aset › Emas › satu pembelian › Jual emas ini, ketika Emas bebas lebih sedikit dari beratnya.",
+				"expect": "Muncul 'Diambil dari' untuk memilih dana. Setelah dijual, gram dana turun dan tunai dana naik sebesar bagian hasil jualnya."
 			}
 		]
 	},
