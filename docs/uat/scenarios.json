@@ -376,7 +376,7 @@
 			{
 				"id": "A04",
 				"title": "Kolom tanggal di HP",
-				"steps": "Buka form Catat, filter Riwayat, dan Rencana belanja.",
+				"steps": "Bukan di Pengaturan; cek kolom Tanggal di tiga tempat: (1) Hari Ini › + › Catat. (2) Riwayat › ikon corong (Filter). (3) Ringkasan › Rencana belanja.",
 				"expect": "Kolom tanggal tidak menimpa kolom di sebelahnya dan tingginya sama dengan kolom lain."
 			},
 			{

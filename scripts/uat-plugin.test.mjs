@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import fs from "node:fs";
-import { apply, empty, imageName, report } from "./uat-plugin.mjs";
+import { apply, empty, imageName, newRound, report, wording } from "./uat-plugin.mjs";
 
 const scenarios = JSON.parse(fs.readFileSync("docs/uat/scenarios.json", "utf8"));
 
@@ -19,4 +19,14 @@ it("reports failures with note and image, and keeps clean passes out", () => {
 	expect(text).toContain("## H02 [FAIL]");
 	expect(text).toContain("uat/images/R1-H02-1.jpg");
 	expect(text).not.toContain("## H01");
+});
+
+it("a new round keeps unchanged passes only", () => {
+	const items = [{ id: "A01", steps: "s", expect: "e" }, { id: "A02", steps: "s", expect: "e" }, { id: "A03", steps: "s", expect: "e" }, { id: "A04", steps: "s", expect: "e" }];
+	let state = apply(empty(), { round: 1, id: "A01", status: "pass", text: wording(items[0]) });
+	state = apply(state, { round: 1, id: "A02", status: "fail", text: wording(items[1]) });
+	state = apply(state, { round: 1, id: "A03", status: "pass", text: "old wording" });
+	state = newRound(state, [{ group: "G", items }]);
+	expect(state.round).toBe(2);
+	expect(Object.keys(state.rounds[2])).toEqual(["A01"]);
 });

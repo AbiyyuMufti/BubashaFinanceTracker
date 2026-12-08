@@ -10,12 +10,31 @@ const STATUSES = ["", "pass", "fail", "skip"];
 export const empty = () => ({ round: 1, rounds: { 1: {} } });
 
 // every change names one scenario, so the phone and the laptop do not overwrite each other
-export function apply(state, { round, id, status, note, image }) {
+export function apply(state, { round, id, status, note, image, text }) {
 	const items = (state.rounds[round] ??= {});
 	const item = (items[id] ??= { status: "", note: "", images: [] });
-	if (STATUSES.includes(status)) item.status = status;
+	if (STATUSES.includes(status)) {
+		item.status = status;
+		item.text = text; // the wording that was checked, so a later change to it asks for a re-test
+	}
 	if (typeof note === "string") item.note = note.slice(0, 2000);
 	if (image) item.images.push(image);
+	return state;
+}
+
+export const wording = (x) => x.steps + "\n" + x.expect;
+
+// a new round keeps the last round's passes whose wording is unchanged; fails, skips, new and reworded checks start empty
+export function newRound(state, scenarios) {
+	const last = state.rounds[state.round] ?? {};
+	const round = Math.max(...Object.keys(state.rounds).map(Number)) + 1;
+	const items = {};
+	for (const x of scenarios.flatMap((g) => g.items)) {
+		const r = last[x.id];
+		if (r?.status === "pass" && r.text === wording(x)) items[x.id] = { status: "pass", note: "", images: [], text: r.text };
+	}
+	state.round = round;
+	state.rounds[round] = items;
 	return state;
 }
 
@@ -89,12 +108,12 @@ export default function uat() {
 					if (req.method !== "POST" || req.headers["x-uat"] !== "1") return send(403, { error: "forbidden" });
 					const state = read();
 					if (url.pathname === "/round") {
-						state.round = Math.max(...Object.keys(state.rounds).map(Number)) + 1;
-						state.rounds[state.round] = {};
+						newRound(state, scenarios());
 					} else if (url.pathname === "/item") {
 						const change = JSON.parse((await body(req, 64 * 1024)).toString("utf8"));
 						if (!known(change.id)) return send(400, { error: "unknown scenario" });
-						apply(state, { round: state.round, id: change.id, status: change.status, note: change.note });
+						const x = scenarios().flatMap((g) => g.items).find((i) => i.id === change.id);
+						apply(state, { round: state.round, id: change.id, status: change.status, note: change.note, text: wording(x) });
 					} else if (url.pathname === "/image") {
 						const id = url.searchParams.get("id");
 						const ext = TYPES[req.headers["content-type"]];
