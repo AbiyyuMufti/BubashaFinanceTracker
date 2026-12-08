@@ -22,8 +22,9 @@ export default function Balances({ s, open }: { s: Store; open: (d: Draft, hint?
 
 	return (
 		<>
-			<Pass title="Total Aset" right={<span>{+TODAY.slice(8)}/{+TODAY.slice(5, 7)}</span>} value={idr(total)}
-				note={/* shortcut: the change from last month is hidden until it compares like with like (client, 2026-12-08); bring it back from January with gold valued the same way */ "Rekening + tabungan + emas"}>
+			{/* shortcut: the change from last month is hidden until it compares like with like (client, 2026-12-08); bring it back from January with gold valued the same way.
+			    No label under the number (client, 2026-12-08): "rekening + tabungan + emas" read as counting savings twice */}
+			<Pass title="Total Aset" right={<span>{+TODAY.slice(8)}/{+TODAY.slice(5, 7)}</span>} value={idr(total)}>
 				{/* fewer than three month ends say nothing about a trend */}
 				{trend.length >= 3 && <Trend points={trend.map((p) => p.total)} first={trend[0].month} />}
 			</Pass>
