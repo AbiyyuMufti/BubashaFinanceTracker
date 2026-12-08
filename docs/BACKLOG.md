@@ -27,4 +27,8 @@ Animation moved into version 1 on 2026-12-01: small CSS-only effects, off when t
 
 Newest first. Each note: date, type (bug, change, idea, question), the client's words in short, and a plain summary. Nothing here is decided or built until the client says so. No real amounts and no screenshots go in the repo.
 
-(empty)
+### 2026-12-08 (from the phone)
+
+- **Idea, loading indicator on scan.** After a screenshot is picked there is a short gap while the image is read, before the entry form shows the amount and category. Wanted: a loading icon in that gap so it is clear the app is working. (Small. Place: wherever the scan starts, `EntryForm` or the scan button.)
+- **Change, category picker.** The category list is long and is the default Safari dropdown, which is awkward to navigate. Wanted: a new design that makes it quick to find a category (to be designed with the client before building; ideas to discuss: searchable list, grouped sheet, recent or most-used first). Needs an entry in `docs/DESIGN.md` when decided.
+- **Question, does a scan detect Pindah Buku?** Answer, checked in `parseReceipt` (`src/lib/finance.ts`): **no.** It only returns Pengeluaran or Pemasukan, so a transfer between the two households' own accounts is read as an expense, which wrongly lowers Uang Harian (or as income if the received screen is scanned). Possible fix to discuss: the receipt shows the destination account number; if it matches one of our own accounts (as `pickAccount` already matches the paying account by its last digits), open the form as Pindah Buku with both accounts filled. Not decided, not built.
