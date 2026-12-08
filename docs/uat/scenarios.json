@@ -3,37 +3,37 @@
 		"group": "Ronde 6: cek ulang dan emas per rekening",
 		"items": [
 			{
-				"id": "R6-1",
+				"id": "U01",
 				"title": "Cari kategori dengan keyboard terbuka",
 				"steps": "+ › Catat › Kategori, ketik 'mak'.",
 				"expect": "Hasil langsung terlihat di bawah kotak cari, di atas keyboard, tanpa menutup keyboard dulu."
 			},
 			{
-				"id": "R6-2",
+				"id": "U02",
 				"title": "Emas bebas terlihat",
 				"steps": "Rencana › Dana Tahunan. Lalu Aset › Emas.",
 				"expect": "Di atas: 'Tabungan bebas Rp … · Emas bebas … g'. Di Aset › Emas, Bebas tidak lagi '-0 g'."
 			},
 			{
-				"id": "R6-3",
+				"id": "U03",
 				"title": "Emas per rekening",
 				"steps": "Aset › Emas.",
 				"expect": "Ada kartu Emas Bubu (BSI) dengan emas Kontrakan dan Emas Baba (BSI) dengan emas Ayesha: gram, modal → nilai, untung/rugi; ketuk untuk melihat pembeliannya. 'Dibagi ke' tetap per dana."
 			},
 			{
-				"id": "R6-4",
+				"id": "U04",
 				"title": "Detail pembelian",
 				"steps": "Aset › Emas › buka satu rekening › ketuk satu pembelian.",
 				"expect": "Ada baris 'Disimpan di' dengan nama rekening emasnya."
 			},
 			{
-				"id": "R6-5",
+				"id": "U05",
 				"title": "Beli emas ke rekening tertentu",
 				"steps": "Aset › Emas › + Beli emas. Isi, pilih 'Disimpan di' Emas Baba, Dari rekening: tabungan. Simpan, cek, lalu hapus ('Hapus, salah catat').",
 				"expect": "Pembelian muncul di kartu Emas Baba. Teks hijau 'Uang Harian tidak berubah'. Setelah dihapus, hilang lagi bersama transaksi Beli emas di Riwayat."
 			},
 			{
-				"id": "R6-6",
+				"id": "U06",
 				"title": "Rekening emas di Pengaturan",
 				"steps": "Pengaturan › Rekening.",
 				"expect": "Emas Baba (BSI) dan Emas Bubu (BSI) ada di daftar dengan pemiliknya. 'Tambah rekening' punya pilihan 'Rekening emas' (tanpa saldo awal). Jangan simpan, kecuali memang mau menambah."
