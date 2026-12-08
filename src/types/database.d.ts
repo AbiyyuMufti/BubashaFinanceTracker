@@ -122,10 +122,10 @@ export type Database = {
           add_to_daily: boolean
           amount: number
           before_check: boolean
-          fund_id: string | null
           budget_month: string
           created_at: string
           date: string
+          fund_id: string | null
           household_id: string
           id: string
           item_id: string | null
@@ -141,10 +141,10 @@ export type Database = {
           add_to_daily?: boolean
           amount: number
           before_check?: boolean
-          fund_id?: string | null
           budget_month: string
           created_at?: string
           date: string
+          fund_id?: string | null
           household_id?: string
           id?: string
           item_id?: string | null
@@ -159,10 +159,10 @@ export type Database = {
           add_to_daily?: boolean
           amount?: number
           before_check?: boolean
-          fund_id?: string | null
           budget_month?: string
           created_at?: string
           date?: string
+          fund_id?: string | null
           household_id?: string
           id?: string
           item_id?: string | null
@@ -188,6 +188,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "entries_household_id_fund_id_fkey"
+            columns: ["household_id", "fund_id"]
+            isOneToOne: false
+            referencedRelation: "funds"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
             foreignKeyName: "entries_household_id_item_id_fkey"
             columns: ["household_id", "item_id"]
             isOneToOne: false
@@ -207,6 +214,120 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["household_id", "id"]
+          },
+        ]
+      }
+      funds: {
+        Row: {
+          archived: boolean
+          created_at: string
+          due_date: string | null
+          household_id: string
+          id: string
+          monthly: number | null
+          name: string
+          starting: number
+          target: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          due_date?: string | null
+          household_id?: string
+          id?: string
+          monthly?: number | null
+          name: string
+          starting?: number
+          target?: number
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          due_date?: string | null
+          household_id?: string
+          id?: string
+          monthly?: number | null
+          name?: string
+          starting?: number
+          target?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funds_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gold_lots: {
+        Row: {
+          bought_on: string
+          buy_entry_id: string | null
+          cost: number
+          fund_id: string | null
+          grams: number
+          household_id: string
+          id: string
+          sell_entry_id: string | null
+          sold_for: number | null
+          sold_on: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bought_on: string
+          buy_entry_id?: string | null
+          cost: number
+          fund_id?: string | null
+          grams: number
+          household_id?: string
+          id?: string
+          sell_entry_id?: string | null
+          sold_for?: number | null
+          sold_on?: string | null
+        }
+        Update: {
+          bought_on?: string
+          buy_entry_id?: string | null
+          cost?: number
+          fund_id?: string | null
+          grams?: number
+          household_id?: string
+          id?: string
+          sell_entry_id?: string | null
+          sold_for?: number | null
+          sold_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gold_lots_buy_entry_id_fkey"
+            columns: ["buy_entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gold_lots_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gold_lots_household_id_fund_id_fkey"
+            columns: ["household_id", "fund_id"]
+            isOneToOne: false
+            referencedRelation: "funds"
+            referencedColumns: ["household_id", "id"]
+          },
+          {
+            foreignKeyName: "gold_lots_sell_entry_id_fkey"
+            columns: ["sell_entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -357,20 +478,6 @@ export type Database = {
           },
         ]
       }
-      funds: {
-        Row: { archived: boolean; created_at: string; due_date: string | null; household_id: string; id: string; monthly: number | null; name: string; starting: number; target: number }
-        ComputedFields: never
-        Insert: { archived?: boolean; created_at?: string; due_date?: string | null; household_id?: string; id?: string; monthly?: number | null; name: string; starting?: number; target?: number }
-        Update: { archived?: boolean; created_at?: string; due_date?: string | null; household_id?: string; id?: string; monthly?: number | null; name?: string; starting?: number; target?: number }
-        Relationships: []
-      }
-      gold_lots: {
-        Row: { bought_on: string; buy_entry_id: string | null; cost: number; fund_id: string | null; grams: number; household_id: string; id: string; sell_entry_id: string | null; sold_for: number | null; sold_on: string | null }
-        ComputedFields: never
-        Insert: { bought_on: string; buy_entry_id?: string | null; cost: number; fund_id?: string | null; grams: number; household_id?: string; id?: string; sell_entry_id?: string | null; sold_for?: number | null; sold_on?: string | null }
-        Update: { bought_on?: string; buy_entry_id?: string; cost?: number; fund_id?: string | null; grams?: number; household_id?: string; id?: string; sell_entry_id?: string | null; sold_for?: number | null; sold_on?: string | null }
-        Relationships: []
-      }
       scenarios: {
         Row: {
           daily: number | null
@@ -409,11 +516,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      buy_gold: { Args: { p_account: string | null; p_cost: number; p_date: string; p_fund: string | null; p_grams: number; p_set_aside: boolean }; Returns: string }
-      sell_gold: { Args: { p_account: string; p_amount: number; p_date: string; p_lot: string }; Returns: undefined }
+      buy_gold: {
+        Args: {
+          p_account: string
+          p_cost: number
+          p_date: string
+          p_fund: string
+          p_grams: number
+          p_set_aside: boolean
+        }
+        Returns: string
+      }
       keep_alive: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_household: { Args: Record<PropertyKey, never>; Returns: string }
       my_member: { Args: Record<PropertyKey, never>; Returns: string }
+      sell_gold: {
+        Args: {
+          p_account: string
+          p_amount: number
+          p_date: string
+          p_lot: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

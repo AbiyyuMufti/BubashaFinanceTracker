@@ -387,9 +387,9 @@
 			},
 			{
 				"id": "E08",
-				"title": "Banyak pembelian",
-				"steps": "Aset › Emas dengan lebih dari 3 pembelian dalam satu grup.",
-				"expect": "Tiap grup: jumlah pembelian, modal → nilai sekarang, untung/rugi; 3 pembelian terbaru, lalu 'Lihat semua (n)' membuka sisanya."
+				"title": "Grup emas dilipat",
+				"steps": "Aset › Emas. Ketuk judul satu grup, lalu ketuk lagi.",
+				"expect": "Awalnya tiap grup hanya ringkasan: nama, gram, jumlah pembelian, modal → nilai sekarang, untung/rugi. Diketuk: semua pembelian muncul, terbaru di atas. Diketuk lagi: terlipat."
 			}
 		]
 	},

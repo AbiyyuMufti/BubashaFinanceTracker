@@ -1,6 +1,6 @@
 // Aset: what the household owns. Rekening (balances and checks), Tabungan (Dana Tahunan and free savings), Emas (gold).
 import { useState } from "react";
-import { ArrowsLeftRightIcon, CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { ArrowsLeftRightIcon, CaretDownIcon, CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
 import { ago, Bar, button, caps, card, daysAgo, field, label, Money, num, Pass, primary, Seg, Sheet, shortMonth } from "../components/bits";
 import { assetTrend, checkGap, fundLines, heldLots, type GoldLot } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
@@ -153,7 +153,7 @@ function Savings({ s, month }: { s: Store; month: string }) {
 function Gold({ s }: { s: Store }) {
 	const [buying, setBuying] = useState(false);
 	const [selling, setSelling] = useState<GoldLot | null>(null);
-	const [opened, setOpened] = useState<string[]>([]); // groups showing every purchase
+	const [opened, setOpened] = useState<string[]>([]); // groups showing their purchases; closed shows the summary only
 	const held = heldLots(s.gold);
 	const cost = held.reduce((t, l) => t + l.cost, 0);
 	const value = s.goldValue(held);
@@ -178,19 +178,24 @@ function Gold({ s }: { s: Store }) {
 				)}
 			</section>
 			{groups.map((g) => {
-				// newest first; long histories show the latest three until opened
+				// newest first, behind the group's summary
 				const lots = held.filter((l) => goal(l) === g).sort((a, b) => b.date.localeCompare(a.date));
-				const shown = opened.includes(g) ? lots : lots.slice(0, 3);
+				const open = opened.includes(g);
 				const groupCost = lots.reduce((t, l) => t + l.cost, 0);
 				const groupGain = s.goldValue(lots) - groupCost;
 				return (
 					<section key={g} className={card}>
-						<div className={`flex items-baseline justify-between border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}><span>{g ? s.fund(g)?.name : "Bebas"} · {grams(lots.reduce((t, l) => t + l.grams, 0))}</span><span>{lots.length} pembelian</span></div>
-						<div className="flex items-baseline justify-between border-b border-border py-2 text-sm">
-							<span className="text-muted-foreground">modal {num(groupCost)} → <b className="text-foreground">{num(s.goldValue(lots))}</b></span>
-							{s.price && <b className={groupGain >= 0 ? "text-good" : "text-destructive"}>{groupGain >= 0 ? "+" : "−"}{num(Math.abs(groupGain))}</b>}
-						</div>
-						{shown.map((l) => {
+						<button aria-expanded={open} className={`w-full py-3 text-left ${open ? "border-b border-border" : ""}`} onClick={() => setOpened(open ? opened.filter((x) => x !== g) : [...opened, g])}>
+							<span className={`flex items-center justify-between text-muted-foreground ${caps}`}>
+								<span>{g ? s.fund(g)?.name : "Bebas"} · {grams(lots.reduce((t, l) => t + l.grams, 0))}</span>
+								<span className="flex items-center gap-1">{lots.length} pembelian {open ? <CaretDownIcon size={14} weight="bold" /> : <CaretRightIcon size={14} weight="bold" />}</span>
+							</span>
+							<span className="mt-1 flex items-baseline justify-between text-sm">
+								<span className="text-muted-foreground">modal {num(groupCost)} → <b className="text-foreground">{num(s.goldValue(lots))}</b></span>
+								{s.price && <b className={groupGain >= 0 ? "text-good" : "text-destructive"}>{groupGain >= 0 ? "+" : "−"}{num(Math.abs(groupGain))}</b>}
+							</span>
+						</button>
+						{open && lots.map((l) => {
 							const gain = s.goldValue([l]) - l.cost;
 							return (
 								<button key={l.id} className="flex w-full items-center gap-2 border-b border-border py-2.5 text-left last:border-0" onClick={() => setSelling(l)}>
@@ -200,7 +205,6 @@ function Gold({ s }: { s: Store }) {
 								</button>
 							);
 						})}
-						{lots.length > 3 && !opened.includes(g) && <button className="w-full py-3 text-center text-xs font-bold" onClick={() => setOpened([...opened, g])}>Lihat semua ({lots.length})</button>}
 					</section>
 				);
 			})}

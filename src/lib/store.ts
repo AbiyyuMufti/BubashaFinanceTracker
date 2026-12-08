@@ -75,9 +75,8 @@ async function fetchAll(): Promise<State> {
 		supabase.from("balance_checks").select("account_id, date, actual_balance, created_at").order("created_at").then(ok),
 		supabase.from("scenarios").select("*").then(ok),
 		allEntries(),
-		// shortcut: until the 1.1 tables exist in the database, the app runs without funds and gold; drop the fallback once migrated
-		supabase.from("funds").select("*").eq("archived", false).order("created_at").then((r) => r.data ?? []),
-		supabase.from("gold_lots").select("*").order("bought_on").then((r) => r.data ?? []),
+		supabase.from("funds").select("*").eq("archived", false).order("created_at").then(ok),
+		supabase.from("gold_lots").select("*").order("bought_on").then(ok),
 	]);
 	const accounts = allAccounts.filter((a) => !a.is_gold);
 	const role = (memberId: string) => ROLE[members.find((m) => m.id === memberId)?.role ?? ""] ?? "Suami";
@@ -233,7 +232,8 @@ export function useStore() {
 		// no account: gold owned before the app, recorded without moving money.
 		// Paid with spending money for a fund, it counts as that fund's set-aside
 		buyGold: (g: { date: string; grams: number; cost: number; account?: string; fund?: string }) =>
-			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: g.account ?? null, p_fund: g.fund ?? null, p_set_aside: !!g.fund && !!g.account && !savings.includes(g.account) })),
+			// the function takes null for both; the generated types cannot say so
+			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: (g.account ?? null) as string, p_fund: (g.fund ?? null) as string, p_set_aside: !!g.fund && !!g.account && !savings.includes(g.account) })),
 		// a mistake: deleting the purchase transfer takes the lot with it; old gold has only the lot
 		removeGold: (lot: GoldLot) => write(() => (lot.entry ? supabase.from("entries").delete().eq("id", lot.entry) : supabase.from("gold_lots").delete().eq("id", lot.id))),
 		sellGold: (lot: string, date: string, amount: number, account: string) => write(() => supabase.rpc("sell_gold", { p_lot: lot, p_date: date, p_amount: amount, p_account: account })),
