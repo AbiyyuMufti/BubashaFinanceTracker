@@ -29,7 +29,8 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 	const fund = s.fund(d.fund);
 	// a new bill bigger than the fund's cash: someone has to say where the rest comes from
 	const short = fund && d.kind === "expense" && d.isNew ? d.amount - s.fundCash(fund) : 0;
-	const spendAccounts = s.accounts.filter((a) => !a.savings);
+	// only possible through the Biaya Wajib that saving goes through
+	const spendAccounts = s.nabung ? s.accounts.filter((a) => !a.savings) : [];
 
 	// income from a source paid late belongs to next month unless the month was chosen by hand
 	const put = (change: Partial<Draft>) => {
@@ -126,24 +127,15 @@ export default function EntryForm({ s, start, hint, onClose, onSaved }: { s: Sto
 								<option value="free">Tabungan bebas</option>
 							</select>
 							{s.fundWorth(fund) > s.fundCash(fund) && <p className="text-xs">Emas dana ini belum dihitung; jual dulu di Aset › Emas kalau mau dipakai.</p>}
-							{cover && cover !== "free" && <p className="text-xs">Dicatat juga pindah buku {idr(short)} ke {s.account(d.account)}; Uang Harian {monthName(d.month)} berkurang segitu.</p>}
+							{cover && cover !== "free" && <p className="text-xs">Dicatat juga Nabung {idr(short)} ke {s.account(d.account)} untuk dana ini; Uang Harian {monthName(d.month)} berkurang segitu.</p>}
 						</div>
 					)}
 					{d.kind === "transfer" && (
 						<div>
 							<label className={label} htmlFor="to">Ke rekening</label>
-							<select id="to" className={field} value={d.toAccount ?? ""} onChange={(e) => put({ toAccount: e.target.value || undefined, fund: isSavings(e.target.value) ? d.fund : undefined })}>
+							<select id="to" className={field} value={d.toAccount ?? ""} onChange={(e) => put({ toAccount: e.target.value || undefined })}>
 								<option value="">Pilih rekening…</option>
 								{s.accounts.filter((a) => a.id !== d.account).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-							</select>
-						</div>
-					)}
-					{d.kind === "transfer" && isSavings(d.toAccount) && !isSavings(d.account) && s.funds.length > 0 && (
-						<div>
-							<label className={label} htmlFor="tofund">Untuk Dana Tahunan (opsional)</label>
-							<select id="tofund" className={field} value={d.fund ?? ""} onChange={(e) => put({ fund: e.target.value || undefined })}>
-								<option value="">Tidak ada</option>
-								{s.funds.map((x) => <option key={x.id} value={x.id}>Dana {x.name}</option>)}
 							</select>
 						</div>
 					)}

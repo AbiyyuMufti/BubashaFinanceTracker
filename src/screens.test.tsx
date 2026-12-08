@@ -27,6 +27,6 @@ function All() {
 it("renders every screen", () => {
 	const text = renderToString(<All />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 	expect(text).toContain("Selisih BSI Rp 50.000"); // the open gap shows on Hari Ini and Riwayat
-	expect(text).toContain("Lebih 112.600"); // a past day over its limit (after the sample funds set money aside)
+	expect(text).toContain("Lebih 82.600"); // a past day over its limit
 	expect(text).toContain("Simpan sebagai"); // Rencana belanja renders
 });

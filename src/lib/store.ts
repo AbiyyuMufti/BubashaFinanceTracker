@@ -2,7 +2,7 @@
 // calculates from that copy with src/lib/budget.ts. Every change is written to Supabase, then everything is read again.
 // This is the one place that touches storage. Design and limits: docs/DATABASE.md part 3.
 import { useCallback, useEffect, useState } from "react";
-import { addMonths, balance, fillPlan, fixedLines, fundCollected, heldLots, openGaps, planExpired, type Book, type Check, type Entry, type Fund, type GoldLot, type Item, type PlanLine, type PlanRow } from "./budget";
+import { addMonths, balance, fillPlan, fixedLines, fundCash, heldLots, openGaps, planExpired, type Allocation, type Book, type Check, type Entry, type Fund, type GoldLot, type Item, type PlanLine, type PlanRow } from "./budget";
 import { goldPrice, type GoldPrice } from "./gold";
 import { iso } from "./finance";
 import { sample } from "./sample";
@@ -36,6 +36,7 @@ export type State = {
 	members?: Record<Person, string>; // member ids, to say who recorded an entry
 	funds: Fund[];
 	gold: GoldLot[];
+	allocations: Allocation[];
 	goldAccount?: string; // the account gold sits in; kept out of the account lists
 };
 
@@ -47,7 +48,7 @@ function lastWho(): Person {
 	}
 }
 
-const EMPTY: State = { firstMonth: TODAY.slice(0, 7), categories: [], accounts: [], plan: [], entries: [], checks: {}, who: lastWho(), names: { Suami: "Baba", Istri: "Bubu" }, scenarios: [], funds: [], gold: [] };
+const EMPTY: State = { firstMonth: TODAY.slice(0, 7), categories: [], accounts: [], plan: [], entries: [], checks: {}, who: lastWho(), names: { Suami: "Baba", Istri: "Bubu" }, scenarios: [], funds: [], gold: [], allocations: [] };
 
 // PostgREST returns at most 1.000 rows per request
 async function allEntries() {
@@ -65,7 +66,7 @@ async function fetchAll(): Promise<State> {
 		if (r.error) throw r.error;
 		return r.data as T;
 	};
-	const [user, household, members, allAccounts, items, plan, checks, scenarios, entries, funds, gold] = await Promise.all([
+	const [user, household, members, allAccounts, items, plan, checks, scenarios, entries, funds, gold, allocations] = await Promise.all([
 		supabase.auth.getSession().then((r) => r.data.session?.user.id),
 		supabase.from("households").select("first_month").single().then(ok),
 		supabase.from("members").select("id, role, display_name, user_id").then(ok),
@@ -77,6 +78,8 @@ async function fetchAll(): Promise<State> {
 		allEntries(),
 		supabase.from("funds").select("*").eq("archived", false).order("created_at").then(ok),
 		supabase.from("gold_lots").select("*").order("bought_on").then(ok),
+		// shortcut: until the fund_allocations migration is pushed, run without allocations; switch to `ok` once it is
+		supabase.from("fund_allocations").select("*").order("date").then((r) => r.data ?? []),
 	]);
 	const accounts = allAccounts.filter((a) => !a.is_gold);
 	const role = (memberId: string) => ROLE[members.find((m) => m.id === memberId)?.role ?? ""] ?? "Suami";
@@ -92,7 +95,8 @@ async function fetchAll(): Promise<State> {
 		// sorted oldest first, so the newest check per account wins
 		goldAccount: allAccounts.find((a) => a.is_gold)?.id,
 		funds: funds.map((x) => ({ id: x.id, name: x.name, target: x.target, due: x.due_date ?? undefined, monthly: x.monthly ?? undefined, starting: x.starting })),
-		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, fund: l.fund_id ?? undefined, setAside: !!entries.find((e) => e.id === l.buy_entry_id)?.fund_id || undefined, entry: l.buy_entry_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
+		gold: gold.map((l) => ({ id: l.id, date: l.bought_on, grams: Number(l.grams), cost: l.cost, fund: l.fund_id ?? undefined, entry: l.buy_entry_id ?? undefined, soldOn: l.sold_on ?? undefined, soldFor: l.sold_for ?? undefined })),
+		allocations: allocations.map((a) => ({ id: a.id, fund: a.fund_id, date: a.date, amount: a.amount, note: a.note })),
 		checks: Object.fromEntries(checks.map((c) => [c.account_id, { account: c.account_id, actual: c.actual_balance, date: c.date, at: c.created_at }])),
 		scenarios: scenarios.map((x) => ({ id: x.id, name: x.name, rows: x.rows as PlanRow[], daily: x.daily ?? undefined })),
 		entries: entries.map((e) => ({
@@ -173,7 +177,7 @@ export function useStore() {
 	const entries = [...gaps, ...state.entries];
 	const nextMonth = addMonths(TODAY.slice(0, 7), 1);
 	const savings = state.accounts.filter((a) => a.savings).map((a) => a.id);
-	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount, lots: state.gold };
+	const book: Book = { firstMonth: state.firstMonth, items: state.categories, plan: fillPlan(state.plan, state.firstMonth, nextMonth), entries, funds: state.funds, savings, gold: state.goldAccount, lots: state.gold, allocations: state.allocations };
 	const firstShown = [state.firstMonth, ...state.entries.map((e) => e.month)].sort()[0];
 	const months: string[] = [];
 	for (let m = firstShown; m <= nextMonth; m = addMonths(m, 1)) months.push(m);
@@ -184,7 +188,9 @@ export function useStore() {
 	});
 	const fallback = state.categories.find((c) => c.name === "Lain-lain")?.id;
 	const goldValue = (lots: GoldLot[] = heldLots(state.gold)) => lots.reduce((t, l) => t + (price ? Math.round(l.grams * price.sell) : l.cost), 0);
-	const fundCash = (f: Fund) => fundCollected(book, f) - heldLots(state.gold).filter((l) => l.fund === f.id).reduce((t, l) => t + l.cost, 0);
+	const cashOf = (f: Fund) => fundCash(book, f);
+	// the Biaya Wajib line that saving goes through (renamed from "Tabungan" on 2026-12-08)
+	const nabung = state.categories.find((c) => c.type === "fixed" && (c.name === "Nabung" || c.name === "Tabungan"))?.id;
 
 	return {
 		...state,
@@ -221,30 +227,40 @@ export function useStore() {
 		goldValue,
 		fund: (id?: string) => state.funds.find((x) => x.id === id),
 		// cash gathered in a fund, and the part of it now held as gold
-		fundCash: (f: Fund) => fundCash(f),
+		fundCash: cashOf,
+		// savings not marked for any fund
+		freeSavings: () => state.accounts.filter((x) => x.savings).reduce((t, x) => t + balance(entries, x.id, x.starting), 0) - state.funds.reduce((t, x) => t + cashOf(x), 0),
 		// what a fund holds now: its cash plus its gold at today's price
-		fundWorth: (f: Fund) => fundCash(f) + goldValue(heldLots(state.gold).filter((l) => l.fund === f.id)),
+		fundWorth: (f: Fund) => cashOf(f) + goldValue(heldLots(state.gold).filter((l) => l.fund === f.id)),
 		saveFund: (x: Partial<Fund> & { id?: string }) => {
 			const row = { ...(x.name !== undefined && { name: x.name }), ...(x.target !== undefined && { target: x.target }), ...("due" in x && { due_date: x.due ?? null }), ...("monthly" in x && { monthly: x.monthly ?? null }), ...(x.starting !== undefined && { starting: x.starting }) };
 			return write(() => (x.id ? supabase.from("funds").update(row).eq("id", x.id) : supabase.from("funds").insert({ name: x.name ?? "", ...row })));
 		},
 		removeFund: (id: string) => write(() => supabase.from("funds").update({ archived: true }).eq("id", id)),
-		// no account: gold owned before the app, recorded without moving money.
-		// Paid with spending money for a fund, it counts as that fund's set-aside
+		// mark part of savings for a fund (negative: give it back); several at once after paying Nabung
+		allocate: (rows: { fund: string; amount: number }[]) =>
+			write(() => supabase.from("fund_allocations").insert(rows.filter((r) => r.amount !== 0).map((r) => ({ fund_id: r.fund, amount: r.amount, date: TODAY })))),
+		// which fund a gold purchase counts toward; none = free gold
+		setLotFund: (lot: string, fund?: string) => write(() => supabase.from("gold_lots").update({ fund_id: fund ?? null }).eq("id", lot)),
+		nabung,
+		// no account: gold owned before the app, recorded without moving money. The fund is only a label on the lot
 		buyGold: (g: { date: string; grams: number; cost: number; account?: string; fund?: string }) =>
 			// the function takes null for both; the generated types cannot say so
-			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: (g.account ?? null) as string, p_fund: (g.fund ?? null) as string, p_set_aside: !!g.fund && !!g.account && !savings.includes(g.account) })),
+			write(() => supabase.rpc("buy_gold", { p_date: g.date, p_grams: g.grams, p_cost: g.cost, p_account: (g.account ?? null) as string, p_fund: (g.fund ?? null) as string, p_set_aside: false })),
 		// a mistake: deleting the purchase transfer takes the lot with it; old gold has only the lot
 		removeGold: (lot: GoldLot) => write(() => (lot.entry ? supabase.from("entries").delete().eq("id", lot.entry) : supabase.from("gold_lots").delete().eq("id", lot.id))),
 		sellGold: (lot: string, date: string, amount: number, account: string) => write(() => supabase.rpc("sell_gold", { p_lot: lot, p_date: date, p_amount: amount, p_account: account })),
 
-		// topUp: the part of a fund's bill the fund cannot cover, moved in from spending money first
+		// topUp: the part of a fund's bill the fund cannot cover, saved from spending money first: an extra Nabung transfer
+		// into the savings account (Uang Harian drops by it) allocated to the fund
 		saveEntry: ({ isNew, ...e }: Draft, topUp?: { from: string; amount: number }) =>
 			write(async () => {
 				const f = state.funds.find((x) => x.id === e.fund);
 				if (topUp && f && e.account) {
-					const r = await supabase.from("entries").insert(entryRow({ ...e, kind: "transfer", account: topUp.from, toAccount: e.account, amount: topUp.amount, item: undefined, note: `Tambahan ${f.name}` }));
-					if (r.error) return r;
+					const t = await supabase.from("entries").insert(entryRow({ ...e, kind: "transfer", account: topUp.from, toAccount: e.account, amount: topUp.amount, item: nabung, fund: undefined, note: `Tambahan ${f.name}` }));
+					if (t.error) return t;
+					const a = await supabase.from("fund_allocations").insert({ fund_id: f.id, amount: topUp.amount, date: e.date, note: "Tambahan untuk tagihan" });
+					if (a.error) return a;
 				}
 				const r = isNew ? await supabase.from("entries").insert(entryRow(e)) : await supabase.from("entries").update(entryRow(e)).eq("id", e.id);
 				// shortcut: editing or deleting the bill later does not move the date back; fix it in the fund's sheet

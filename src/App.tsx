@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { ChartLineUpIcon, ClockCounterClockwiseIcon, GearSixIcon, HouseIcon, ListChecksIcon, WalletIcon } from "@phosphor-icons/react";
 import { button, Logo, primary, Sheet } from "./components/bits";
 import EntryForm from "./components/EntryForm";
+import { AfterNabung } from "./components/Allocate";
 import SignIn from "./components/SignIn";
 import { supabase } from "./lib/supabase";
-import { fixedLines, isDone } from "./lib/budget";
+import { fixedLines, fundLines, isDone } from "./lib/budget";
 import { iso, niceDate } from "./lib/finance";
 import { TODAY, useStore, type Draft } from "./lib/store";
 import Balances from "./pages/Balances";
@@ -35,6 +36,7 @@ export default function App() {
 	const [signedIn, setSignedIn] = useState(PAGE_BUILD ? true : null); // null = still checking
 	const [form, setForm] = useState<{ start: Draft; hint?: string } | null>(null);
 	const [askPaid, setAskPaid] = useState<{ item: string; month: string } | null>(null);
+	const [saved, setSaved] = useState(0); // a Nabung payment just saved: offer to allocate it to Dana Tahunan
 
 	// braces matter: scrollTo returns a promise in new browsers, and an effect must not return one
 	useEffect(() => {
@@ -77,6 +79,7 @@ export default function App() {
 	const open = (start: Draft, hint?: string) => setForm({ start, hint });
 	const title = TABS.find((t) => t[0] === tab)?.[1] ?? (tab === "settings" ? "Pengaturan" : "Kategori");
 	const onSaved = (d: Draft) => {
+		if (d.isNew && d.item && d.item === s.nabung && fundLines(s.book, TODAY.slice(0, 7)).some((l) => !l.due && l.advice > l.allocated)) return setSaved(d.amount);
 		const line = fixedLines(s.book, d.month, TODAY).find((l) => l.item === d.item);
 		// the book here is from before the save: swap the old copy of this entry for the saved one
 		const old = s.entries.find((e) => e.id === d.id && e.month === d.month && e.item === d.item);
@@ -141,6 +144,7 @@ export default function App() {
 			)}
 
 			{signedIn && s.ready && form && <EntryForm s={s} start={form.start} hint={form.hint} onClose={() => setForm(null)} onSaved={onSaved} />}
+			{signedIn && s.ready && saved > 0 && <AfterNabung s={s} saved={saved} onDone={() => setSaved(0)} />}
 			{signedIn && s.ready && askPaid && (
 				<Sheet title="Sudah lunas bulan ini?" onClose={() => setAskPaid(null)}>
 					<p className="text-sm text-muted-foreground">{s.category(askPaid.item)?.name}: kalau sudah lunas, sisa anggarannya jadi Hemat. Kamu pilih nanti: ditabung atau masuk Uang Harian.</p>

@@ -30,7 +30,10 @@ export type Book = {
 	savings?: string[]; // savings account ids
 	gold?: string; // the gold account: buying gold is a transfer into it
 	lots?: GoldLot[];
+	allocations?: Allocation[];
 };
+// part of savings marked for a fund; negative gives it back to free savings
+export type Allocation = { id?: string; fund: string; date: string; amount: number; note?: string };
 
 const utc = (date: string) => new Date(date + "T00:00:00Z");
 const day = (month: string, n: number) => `${month}-${String(n).padStart(2, "0")}`;
@@ -74,42 +77,42 @@ export function fixedTotals(lines: ReturnType<typeof fixedLines>) {
 }
 
 const monthsBetween = (from: string, to: string) => (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + +to.slice(5, 7) - +from.slice(5, 7);
-const setAside = (e: Entry, fund: string) => e.fund === fund && e.kind === "transfer";
 const billOf = (e: Entry, fund: string) => e.fund === fund && e.kind === "expense";
 
-// what a fund has gathered before a month, at cost: money set aside (a bill takes what is there, never below zero),
-// plus gold moved into it from savings and still held
+// A fund is a label on savings (client, 2026-12-08): money is saved through the Biaya Wajib "Nabung", then part of it is
+// allocated to a fund. Allocations and gold marked for the fund add to it; a bill paid from it takes what is there, never below zero.
 export function fundCollected(b: Book, f: Fund, before = "9999-12") {
-	const gold = (b.lots ?? []).filter((l) => l.fund === f.id && !l.setAside && l.date.slice(0, 7) < before && !(l.soldOn && l.soldOn.slice(0, 7) < before)).reduce((s, l) => s + l.cost, 0);
+	const gold = (b.lots ?? []).filter((l) => l.fund === f.id && l.date.slice(0, 7) < before && !(l.soldOn && l.soldOn.slice(0, 7) < before)).reduce((s, l) => s + l.cost, 0);
 	return gold + fundCash(b, f, before);
 }
 
-function fundCash(b: Book, f: Fund, before: string) {
-	const es = b.entries.filter((e) => e.fund === f.id && e.month < before && e.kind !== "income");
-	// on one day, money set aside counts before the bill it covers
-	es.sort((x, y) => x.date.localeCompare(y.date) || (setAside(x, f.id) ? -1 : 1) - (setAside(y, f.id) ? -1 : 1));
-	return es.reduce((s, e) => (setAside(e, f.id) ? s + e.amount : Math.max(0, s - e.amount)), f.starting);
+// the cash part: allocations minus bills, in date order; on one day an allocation counts before the bill it covers
+export function fundCash(b: Book, f: Fund, before = "9999-12") {
+	const moves = [
+		...(b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) < before).map((a) => ({ date: a.date, amount: a.amount, bill: false })),
+		...b.entries.filter((e) => billOf(e, f.id) && e.month < before).map((e) => ({ date: e.date, amount: e.amount, bill: true })),
+	].sort((x, y) => x.date.localeCompare(y.date) || +x.bill - +y.bill);
+	return moves.reduce((s, m) => (m.bill ? Math.max(0, s - m.amount) : s + m.amount), f.starting);
 }
 
-// each fund's set-aside for a month: what is still missing spread over the months before its bill, or its fixed monthly amount
-export function fundLines(b: Book, month: string, today: string) {
+// each fund's advice for a month: what is still missing spread over the months before its bill, or its fixed monthly amount.
+// Advice only: Uang Harian is income minus Biaya Wajib, and saving itself is the Biaya Wajib "Nabung"
+export function fundLines(b: Book, month: string) {
 	return (b.funds ?? []).map((f) => {
 		const before = fundCollected(b, f, month);
 		const dueMonth = f.due?.slice(0, 7);
 		const left = dueMonth ? monthsBetween(month, dueMonth) : 0;
-		// rounded up to a thousand rupiah, so the amount is easy to transfer
-		const planned = !dueMonth ? (f.monthly ?? 0) : left > 0 ? Math.ceil(Math.max(0, f.target - before) / left / 1000) * 1000 : 0;
-		const paid = b.entries.filter((e) => e.month === month && setAside(e, f.id)).reduce((s, e) => s + e.amount, 0);
+		// rounded up to a thousand rupiah, so the amount is easy to type
+		const advice = !dueMonth ? (f.monthly ?? 0) : left > 0 ? Math.ceil(Math.max(0, f.target - before) / left / 1000) * 1000 : 0;
+		const allocated = (b.allocations ?? []).filter((a) => a.fund === f.id && a.date.slice(0, 7) === month).reduce((s, a) => s + a.amount, 0);
 		const bill = b.entries.filter((e) => e.month === month && billOf(e, f.id)).reduce((s, e) => s + e.amount, 0);
-		// a finished month keeps what really moved; this month and later hold back at least the plan
-		const reserved = month < today.slice(0, 7) ? paid : Math.max(planned, paid);
-		return { fund: f.id, planned, paid, reserved, done: planned > 0 ? paid >= planned : true, due: dueMonth === month, bill, collected: before + paid };
+		return { fund: f.id, advice, allocated, done: advice > 0 ? allocated >= advice : true, due: dueMonth === month, bill };
 	});
 }
 
-// gold bought with spending money (not from savings, not for a fund) is saved money: it leaves Uang Harian
+// gold bought with spending money (not from savings) is saved money: it leaves Uang Harian
 const goldSaved = (b: Book, month: string) =>
-	b.entries.filter((e) => e.month === month && e.kind === "transfer" && e.toAccount === b.gold && !e.fund && !(b.savings ?? []).includes(e.account ?? "")).reduce((s, e) => s + e.amount, 0);
+	b.entries.filter((e) => e.month === month && e.kind === "transfer" && e.toAccount === b.gold && !(b.savings ?? []).includes(e.account ?? "")).reduce((s, e) => s + e.amount, 0);
 
 function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 	const entries = b.entries.filter((e) => e.month === month);
@@ -125,14 +128,14 @@ function monthMoney(b: Book, month: string, today: string, carriedIn: number) {
 	const lines = fixedLines(b, month, today);
 	const fixed = fixedTotals(lines);
 	const reserved = lines.reduce((s, l) => s + l.reserved, 0) - fixed.covered;
-	const funds = fundLines(b, month, today).reduce((s, l) => s + l.reserved, 0) + goldSaved(b, month);
-	const spendingMoney = income + extra + carriedIn - reserved - funds;
+	const gold = goldSaved(b, month);
+	const spendingMoney = income + extra + carriedIn - reserved - gold;
 	const spent = total(dailySpending(b, month));
 	return {
 		income,
 		extra,
 		reserved,
-		funds, // set aside for Dana Tahunan, and gold bought with spending money
+		gold, // gold bought with spending money
 		hemat: fixed.free, // Hemat of finished fixed items, not yet saved or moved into Uang Harian
 		carriedIn, // negative = borrowed by an earlier month
 		spendingMoney,
@@ -261,9 +264,8 @@ export function simulate(b: Book, today: string, amount: number) {
 }
 
 // Gold: each purchase is a lot; it is worth grams × today's sell-back price
-// setAside: bought with spending money for a fund, so its cost is already in that fund's set-asides
 // entry: the purchase transfer; none for gold owned before the app
-export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; setAside?: boolean; entry?: string; soldOn?: string; soldFor?: number };
+export type GoldLot = { id: string; date: string; grams: number; cost: number; fund?: string; entry?: string; soldOn?: string; soldFor?: number };
 export const heldLots = (lots: GoldLot[], on = "9999-12-31") => lots.filter((l) => l.date <= on && !(l.soldOn && l.soldOn <= on));
 
 // total assets at each month's end: every account but gold, plus gold at what it cost (its value on a past day is not known)

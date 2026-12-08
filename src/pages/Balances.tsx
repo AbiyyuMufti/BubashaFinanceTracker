@@ -115,10 +115,9 @@ function Accounts({ s, open }: { s: Store; open: (d: Draft, hint?: string) => vo
 }
 
 function Savings({ s, month }: { s: Store; month: string }) {
-	const lines = fundLines(s.book, month, TODAY);
+	const lines = fundLines(s.book, month);
 	const savings = s.accounts.filter((a) => a.savings);
-	const inSavings = savings.reduce((t, a) => t + s.balanceOf(a), 0);
-	const forFunds = s.funds.reduce((t, f) => t + s.fundCash(f), 0);
+	const free = s.freeSavings();
 	return (
 		<>
 			{!s.funds.length && <p className={`${card} py-3 text-sm text-muted-foreground`}>Belum ada Dana Tahunan. Tambahkan di Rencana › Dana Tahunan.</p>}
@@ -133,7 +132,7 @@ function Savings({ s, month }: { s: Store; month: string }) {
 						<div className="mt-1 flex items-baseline justify-between"><span className="text-2xl font-extrabold">{num(worth)}</span>{f.due && <span className="text-xs text-muted-foreground">dari {num(f.target)}</span>}</div>
 						{f.due && <div className="mt-1.5"><Bar part={worth / (f.target || 1)} /></div>}
 						<div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-							{line && !line.due && line.planned > 0 && <span className="rounded-full bg-muted px-2.5 py-1">{num(line.planned)} / bulan</span>}
+							{line && !line.due && line.advice > 0 && <span className="rounded-full bg-muted px-2.5 py-1">saran {num(line.advice)} / bulan</span>}
 							{line?.due && <span className="rounded-full bg-amber-soft px-2.5 py-1 text-amber-ink">jatuh tempo bulan ini</span>}
 							{f.due && monthsLeft > 0 && <span className="rounded-full bg-muted px-2.5 py-1">{monthsLeft} bulan lagi</span>}
 							{lots.length > 0 && <><span className="rounded-full bg-muted px-2.5 py-1">tunai {num(s.fundCash(f))}</span><span className="rounded-full bg-muted px-2.5 py-1">emas {grams(lots.reduce((t, l) => t + l.grams, 0))} · {num(s.goldValue(lots))}</span></>}
@@ -144,7 +143,7 @@ function Savings({ s, month }: { s: Store; month: string }) {
 			<section className={card}>
 				<div className={`border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}>Uangnya ada di</div>
 				{savings.map((a) => <div key={a.id} className="flex justify-between border-b border-border py-2.5 text-sm last:border-0"><span className="font-semibold">{a.name}</span><b>{idr(s.balanceOf(a))}</b></div>)}
-				<p className="pb-3 text-xs text-muted-foreground">{num(forFunds)} untuk dana · {num(inSavings - forFunds)} tabungan bebas</p>
+				<p className="pb-3 text-xs text-muted-foreground">tunai untuk dana {num(s.funds.reduce((t, f) => t + s.fundCash(f), 0))} · tabungan bebas {num(free)}</p>
 			</section>
 		</>
 	);
@@ -210,7 +209,7 @@ function Gold({ s }: { s: Store }) {
 			})}
 			<button className={`${primary} w-full`} onClick={() => setBuying(true)}>+ Beli emas</button>
 			{buying && <BuyGold s={s} onDone={() => setBuying(false)} />}
-			{selling && <Lot s={s} lot={selling} goal={goal(selling)} onDone={() => setSelling(null)} />}
+			{selling && <Lot s={s} lot={s.gold.find((l) => l.id === selling.id) ?? selling} goal={goal(s.gold.find((l) => l.id === selling.id) ?? selling)} onDone={() => setSelling(null)} />}
 		</>
 	);
 }
@@ -251,7 +250,7 @@ function BuyGold({ s, onDone }: { s: Store; onDone: () => void }) {
 				</div>
 			</div>
 			<p className={`rounded-xl px-3 py-2 text-sm ${fromSavings || owned ? "bg-good-soft text-good" : "bg-amber-soft text-amber-ink"}`}>
-				{owned ? "Hanya emasnya yang dicatat: saldo rekening dan Uang Harian tidak berubah." : fromSavings ? "Dari tabungan: Uang Harian tidak berubah." : fund ? `Dari ${s.account(account)}: dihitung sebagai sisihan Dana ${s.fund(fund)?.name}.` : `Dari ${s.account(account)}: Uang Harian ${shortMonth(date.slice(0, 7))} turun ${idr(cost)} (ditabung, bukan belanja).`}
+				{owned ? "Hanya emasnya yang dicatat: saldo rekening dan Uang Harian tidak berubah." : fromSavings ? "Dari tabungan: Uang Harian tidak berubah." : `Dari ${s.account(account)}: Uang Harian ${shortMonth(date.slice(0, 7))} turun ${idr(cost)} (ditabung, bukan belanja).`}
 			</p>
 			<button className={`${primary} w-full`} disabled={!ok || busy} onClick={async () => { setBusy(true); const done = await s.buyGold({ date, grams: parseGrams(g), cost, account: account || undefined, fund: fund || undefined }); setBusy(false); if (done) onDone(); }}>{busy ? "Menyimpan…" : "Simpan"}</button>
 		</Sheet>
@@ -271,7 +270,6 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 	const rows: [string, string, string?][] = [
 		["Dibeli", niceDate(lot.date)],
 		["Berat", grams(lot.grams)],
-		["Untuk", goal ? `Dana ${s.fund(goal)?.name}` : "Bebas"],
 		["Harga beli", idr(lot.cost), `${num(Math.round(lot.cost / lot.grams))} /g`],
 		["Nilai sekarang", s.price ? idr(worth) : "Harga belum ada", s.price ? `jual kembali ${num(s.price.sell)} /g` : undefined],
 	];
@@ -288,6 +286,14 @@ function Lot({ s, lot, goal, onDone }: { s: Store; lot: GoldLot; goal: string; o
 					<span>{gain >= 0 ? "Untung" : "Rugi"}</span>
 					<span>{s.price ? `${gain >= 0 ? "+" : "−"}${idr(Math.abs(gain))} (${((gain / lot.cost) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%)` : "—"}</span>
 				</div>
+			</div>
+			<div className={`${card} py-3`}>
+				<label className={label} htmlFor="lotfund">Untuk</label>
+				<select id="lotfund" className={field} value={goal} onChange={(e) => void s.setLotFund(lot.id, e.target.value || undefined)}>
+					<option value="">Bebas</option>
+					{s.funds.map((f) => <option key={f.id} value={f.id}>Dana {f.name}</option>)}
+				</select>
+				<p className="mt-1 text-xs text-muted-foreground">Emas ini dihitung di dana yang dipilih, dengan harga jual kembali hari ini.</p>
 			</div>
 			{!selling ? (
 				<>

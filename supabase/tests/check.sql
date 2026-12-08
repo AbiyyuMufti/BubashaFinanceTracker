@@ -49,6 +49,9 @@ begin
 	assert (select buy_entry_id is null from gold_lots where id = lot), 'gold owned before the app moves no money';
 	select count(*) into n from entries where note like '%emas%';
 	assert n = 2, 'no transfer for old gold';
+	insert into fund_allocations (fund_id, date, amount) values (f, '2027-01-05', 500000), (f, '2027-01-06', -100000);
+	assert (select sum(amount) from fund_allocations) = 400000, 'allocations saved, negative gives back';
+	begin insert into fund_allocations (fund_id, date, amount) values (f, '2027-01-07', 0); assert false, 'zero allocation'; exception when check_violation then null; end;
 end $$;
 
 set test.uid = '00000000-0000-0000-0000-000000000002'; -- signed in, not a member

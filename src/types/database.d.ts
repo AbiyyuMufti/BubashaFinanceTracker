@@ -217,6 +217,13 @@ export type Database = {
           },
         ]
       }
+      fund_allocations: {
+        Row: { amount: number; created_at: string; date: string; fund_id: string; household_id: string; id: string; member_id: string; note: string }
+        ComputedFields: never
+        Insert: { amount: number; created_at?: string; date: string; fund_id: string; household_id?: string; id?: string; member_id?: string; note?: string }
+        Update: { amount?: number; created_at?: string; date?: string; fund_id?: string; household_id?: string; id?: string; member_id?: string; note?: string }
+        Relationships: []
+      }
       funds: {
         Row: {
           archived: boolean

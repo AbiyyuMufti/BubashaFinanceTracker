@@ -33,7 +33,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 	const locked = (paid: number, completed: boolean) => paid > 0 || completed || month < TODAY.slice(0, 7);
 	const open1 = sheet ? all.find((l) => l.item === sheet) : undefined;
 	const openSource = sheet ? sources.find((c) => c.id === sheet) : undefined;
-	const funds = fundLines(s.book, month, TODAY);
+	const funds = fundLines(s.book, month);
 	const dueNow = s.funds.filter((x) => funds.find((l) => l.fund === x.id)?.due);
 	const savingsAccount = s.accounts.find((a) => a.savings)?.id ?? null;
 	const choices = picker ? s.categories.filter((c) => c.type === picker && !c.archived && !inPlan(c.id) && c.name.toLowerCase().includes(find.toLowerCase())) : [];
@@ -52,7 +52,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 					<span className="mt-1 block space-y-0.5">
 						{line("Pemasukan", num(sum.income + sum.extra))}
 						{line("Biaya Wajib", `− ${num(sum.reserved)}`)}
-						{sum.funds > 0 && line("Dana Tahunan", `− ${num(sum.funds)}`)}
+						{sum.gold > 0 && line("Beli emas", `− ${num(sum.gold)}`)}
 						{sum.carriedIn !== 0 && line(sum.carriedIn > 0 ? `Sisa ${future ? prev : "bulan lalu"}` : `Pinjam ${future ? prev : "bulan lalu"}`, `${sum.carriedIn > 0 ? "+" : "−"} ${num(Math.abs(sum.carriedIn))}`)}
 						{future && <span className="block pt-1">Perkiraan: sisa {prev} masih bisa berubah sampai akhir {prev}.</span>}
 					</span>
@@ -149,7 +149,7 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 			<button className={`${card} flex w-full items-center justify-between py-3 text-left`} onClick={() => setShowFunds(true)}>
 				<span>
 					<span className="block font-semibold">Dana Tahunan</span>
-					<span className="block text-xs text-muted-foreground">{s.funds.length ? `${s.funds.length} dana · sisihan ${shortMonth(month)} ${num(funds.reduce((t, l) => t + (l.due ? 0 : l.planned), 0))}` : "Tagihan tahunan, disisihkan tiap bulan"}</span>
+					<span className="block text-xs text-muted-foreground">{s.funds.length ? `${s.funds.length} dana · saran alokasi ${shortMonth(month)} ${num(funds.reduce((t, l) => t + (l.due ? 0 : Math.max(0, l.advice - l.allocated)), 0))}` : "Tagihan tahunan, dialokasikan dari tabungan"}</span>
 				</span>
 				<CaretRightIcon size={18} weight="bold" />
 			</button>

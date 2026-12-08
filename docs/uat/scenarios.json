@@ -210,51 +210,63 @@
 		"items": [
 			{
 				"id": "F01",
-				"title": "Ringkasan Uang Harian",
+				"title": "Uang Harian tanpa Dana Tahunan",
 				"steps": "Buka Rencana.",
-				"expect": "Di bawah angka besar: Pemasukan, Biaya Wajib, Dana Tahunan (kalau ada), Sisa bulan lalu, masing-masing satu baris dengan angka rata kanan."
+				"expect": "Di bawah angka besar hanya Pemasukan, Biaya Wajib (termasuk Nabung) dan Sisa bulan lalu. Dana Tahunan tidak mengurangi Uang Harian."
 			},
 			{
 				"id": "F02",
 				"title": "Tambah dana bertanggal",
-				"steps": "Rencana › Dana Tahunan (paling bawah) › + Tambah Dana Tahunan. Isi nama, jumlah tagihan, tanggal bayar, yang sudah terkumpul. Simpan.",
-				"expect": "Dana muncul dengan sisihan per bulan = yang kurang dibagi sisa bulan sampai bulan bayar. Uang Harian di Rencana turun sebesar sisihan."
+				"steps": "Rencana › Dana Tahunan (paling bawah) › + Tambah Dana Tahunan. Isi nama, jumlah tagihan, tanggal bayar. Simpan.",
+				"expect": "Dana muncul dengan 'saran' per bulan = yang kurang dibagi sisa bulan sampai bulan bayar. Uang Harian tidak berubah."
 			},
 			{
 				"id": "F03",
 				"title": "Tambah dana tanpa tanggal",
 				"steps": "Tambah dana, hilangkan centang 'Ada tanggal bayar', isi per bulan (mis. Umroh).",
-				"expect": "Sisihannya tetap per bulan, tertulis 'tanpa tanggal'."
+				"expect": "Sarannya tetap per bulan, tertulis 'tanpa tanggal'."
 			},
 			{
 				"id": "F04",
-				"title": "Sisihkan",
-				"steps": "Ketuk satu dana. Lihat isinya, lalu ketuk Sisihkan.",
-				"expect": "Jendela dana hanya berisi ringkasan, Sisihkan, Bayar tagihan, dan tautan kecil 'Ubah dana'. Sisihkan membuka Pindah Buku yang sudah terisi: jumlah sisihan, ke BSI Tabungan, Untuk Dana itu. Setelah Simpan, dana itu dapat centang dan terkumpulnya naik."
+				"title": "Alokasikan",
+				"steps": "Ketuk satu dana › Alokasikan. Lihat isinya, Alokasikan sesuai saran.",
+				"expect": "Terlihat Tabungan bebas dan isi dana; jumlah terisi saran. Setelah simpan: dana dapat centang, terkumpul naik, tabungan bebas turun. Uang Harian tidak berubah."
 			},
 			{
 				"id": "F05",
+				"title": "Ambil kembali",
+				"steps": "Alokasikan, centang 'Ambil kembali ke tabungan bebas', isi sebagian, simpan.",
+				"expect": "Isi dana turun, tabungan bebas naik. Tidak bisa melebihi isi dana."
+			},
+			{
+				"id": "F06",
+				"title": "Setelah Nabung",
+				"steps": "Bayar Biaya Wajib Nabung bulan ini (atau catat Pindah Buku dengan Biaya Wajib Nabung).",
+				"expect": "Muncul 'Nabung … ✓. Alokasikan ke Dana Tahunan?' dengan saran per dana. 'Alokasikan sesuai saran' mengisi semua; 'Nanti saja' menutup."
+			},
+			{
+				"id": "F07",
 				"title": "Jatuh tempo bulan ini",
 				"steps": "Ubah tanggal bayar satu dana ke bulan ini.",
 				"expect": "Di Rencana, di bawah Biaya Wajib, muncul grup 'Jatuh tempo bulan ini' dengan dana itu. Kembalikan tanggalnya."
 			},
 			{
-				"id": "F06",
-				"title": "Bayar tagihan dari dana",
-				"steps": "Ketuk dana di 'Jatuh tempo bulan ini' (atau dana › Bayar tagihan). Isi jumlah yang tidak lebih dari terkumpul, Simpan.",
-				"expect": "Form terisi: Rekening BSI Tabungan, Dibayar dari Dana itu. Uang Harian dan limit hari ini tidak berubah. Tidak muncul 'Sudah lunas?'. Tanggal bayar dana maju satu tahun, targetnya = jumlah tadi. Hapus transaksinya dan kembalikan tanggal setelah cek."
-			},
-			{
-				"id": "F07",
-				"title": "Dana kurang",
-				"steps": "Bayar tagihan lebih besar dari terkumpul.",
-				"expect": "Muncul 'Dana … kurang X. Ambil dari:'. Simpan baru bisa setelah memilih. Uang Harian dari rekening: tercatat juga Pindah Buku X dan Uang Harian turun X. Tabungan bebas: Uang Harian tetap."
-			},
-			{
 				"id": "F08",
+				"title": "Bayar tagihan dari dana",
+				"steps": "Dana › Bayar tagihan, jumlah tidak lebih dari isi dana, Simpan.",
+				"expect": "Dibayar dari Dana itu; Uang Harian dan limit hari ini tidak berubah; tidak muncul 'Sudah lunas?'. Tanggal bayar dana maju satu tahun, targetnya = jumlah tadi. Hapus transaksinya dan kembalikan tanggal setelah cek."
+			},
+			{
+				"id": "F09",
+				"title": "Dana kurang",
+				"steps": "Bayar tagihan lebih besar dari isi dana.",
+				"expect": "Muncul 'Dana … kurang X. Ambil dari:'. Uang Harian dari rekening: tercatat juga Nabung X untuk dana itu dan Uang Harian turun X. Tabungan bebas: Uang Harian tetap."
+			},
+			{
+				"id": "F10",
 				"title": "Ubah dan hapus dana",
-				"steps": "Ketuk dana › Ubah dana. Ubah targetnya, Simpan perubahan. Lalu buka lagi Ubah dana › Hapus dana (ketuk sekali, baca, ketuk lagi).",
-				"expect": "Sisihan per bulan ikut berubah. Ketukan pertama Hapus menjelaskan ke mana isinya: tunai tetap di tabungan sebagai tabungan bebas, emasnya jadi emas bebas. Setelah dihapus, dana hilang dari daftar; transaksinya tetap di Riwayat."
+				"steps": "Dana › Ubah dana: ubah target, Simpan. Lalu Hapus dana (ketuk sekali, baca, ketuk lagi).",
+				"expect": "Saran ikut berubah. Ketukan pertama menjelaskan isinya kembali jadi tabungan bebas dan emas bebas. Setelah dihapus, dana hilang; transaksinya tetap di Riwayat."
 			}
 		]
 	},
@@ -359,13 +371,13 @@
 				"id": "E03",
 				"title": "Beli emas dengan uang harian",
 				"steps": "Beli emas dari HSBC (atau rekening harian lain), Untuk Tabungan bebas.",
-				"expect": "Teks kuning: Uang Harian turun sebesar harganya (ditabung, bukan belanja). Cek Uang Harian di Rencana turun."
+				"expect": "Teks kuning: Uang Harian turun sebesar harganya (ditabung, bukan belanja). Di Rencana muncul baris 'Beli emas' di bawah angka besar."
 			},
 			{
 				"id": "E04",
 				"title": "Emas untuk dana",
-				"steps": "Beli emas Untuk satu Dana Tahunan.",
-				"expect": "Di Aset › Tabungan, kartu dana itu menunjukkan tunai dan emas (gram, nilai). Terkumpulnya ikut naik."
+				"steps": "Buka rincian satu emas, ganti 'Untuk' ke satu Dana Tahunan.",
+				"expect": "Di Aset › Tabungan, kartu dana itu menunjukkan tunai dan emas (gram, nilai); terkumpul naik. Ganti ke Bebas mengembalikannya."
 			},
 			{
 				"id": "E05",

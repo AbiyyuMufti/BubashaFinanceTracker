@@ -1,27 +1,28 @@
-// Rencana › Dana Tahunan: each fund's set-aside for the month, its progress, and adding or changing a fund.
+// Rencana › Dana Tahunan: each fund's advice and allocation for the month, its progress, and adding or changing a fund.
 import { useState } from "react";
 import { CaretLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { Bar, button, caps, card, field, label, Money, num, primary, Sheet, shortMonth } from "../components/bits";
 import { fundLines, heldLots, type Fund } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Draft, type Store } from "../lib/store";
+import { AllocateSheet } from "../components/Allocate";
 
 const row = "flex w-full items-center gap-3 border-b border-border py-2.5 text-left last:border-0";
 
 export default function Funds({ s, open, month, back }: { s: Store; open: (d: Draft) => void; month: string; back: () => void }) {
 	const [sheet, setSheet] = useState<string | null>(null); // fund id, or "new"
 	const [editing, setEditing] = useState<Fund | null>(null);
-	const lines = fundLines(s.book, month, TODAY);
+	const [allocating, setAllocating] = useState<Fund | null>(null);
+	const lines = fundLines(s.book, month);
 	const f = s.fund(sheet ?? undefined);
 	const l = lines.find((x) => x.fund === sheet);
 	const savingsAccount = s.accounts.find((a) => a.savings)?.id;
-	const daily = s.accounts.find((a) => !a.savings)?.id ?? null;
 
 	return (
 		<>
 			<button className="flex items-center gap-1 px-1 text-sm font-bold text-muted-foreground" onClick={back}><CaretLeftIcon size={16} weight="bold" />Rencana</button>
 			<section className={card}>
-				<div className={`flex items-center gap-3 border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}><span className="flex-1">Dana Tahunan · sisihan {shortMonth(month)}</span><span>Rp</span></div>
+				<div className={`flex items-center gap-3 border-b border-border pt-3 pb-2 text-muted-foreground ${caps}`}><span className="flex-1">Dana Tahunan · alokasi {shortMonth(month)}</span><span>Rp</span></div>
 				{!s.funds.length && <p className="py-3 text-sm text-muted-foreground">Belum ada dana. Tambahkan tagihan tahunan seperti pajak kendaraan atau kontrakan.</p>}
 				{s.funds.map((x) => {
 					const line = lines.find((y) => y.fund === x.id);
@@ -39,13 +40,16 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 								{x.due && <span className="mt-1.5 block max-w-48"><Bar part={worth / (x.target || 1)} /></span>}
 								{line?.due && <span className="block text-xs font-semibold text-amber-ink">Jatuh tempo bulan ini</span>}
 							</span>
-							<b>{line?.due ? "—" : num(line?.planned ?? 0)}</b>
+							<span className="text-right">
+								<b className="block">{line?.due ? "—" : num(line?.allocated ?? 0)}</b>
+								{!line?.due && (line?.advice ?? 0) > 0 && <span className="block text-xs text-muted-foreground">saran {num(line?.advice ?? 0)}</span>}
+							</span>
 						</button>
 					);
 				})}
 				<button className="w-full border-t border-border py-3 text-center text-xs font-bold" onClick={() => setSheet("new")}>+ Tambah Dana Tahunan</button>
 			</section>
-			<p className="px-2 text-center text-xs text-muted-foreground">Sisihan tiap bulan = yang masih kurang dibagi sisa bulan sampai jatuh tempo. Uangnya dipindah ke tabungan.</p>
+			<p className="px-2 text-center text-xs text-muted-foreground">Tabungan bebas {idr(s.freeSavings())}. Saran = yang masih kurang dibagi sisa bulan sampai jatuh tempo; dialokasikan dari tabungan, Uang Harian tidak berubah.</p>
 
 			{sheet === "new" && <FundForm s={s} onDone={() => setSheet(null)} />}
 			{f && l && (
@@ -54,21 +58,22 @@ export default function Funds({ s, open, month, back }: { s: Store; open: (d: Dr
 						<div className="flex justify-between text-sm"><span>Terkumpul</span><b>{idr(s.fundWorth(f))}</b></div>
 						{f.due && <Bar part={s.fundWorth(f) / (f.target || 1)} />}
 						{f.due && <div className="flex justify-between text-sm"><span>Target · bayar {niceDate(f.due)}</span><b>{idr(f.target)}</b></div>}
-						<div className="flex justify-between text-sm"><span>Sisihan {shortMonth(month)}</span><b>{l.due ? "Bulan bayar" : `${num(l.paid)} / ${num(l.planned)}`}</b></div>
+						<div className="flex justify-between text-sm"><span>Alokasi {shortMonth(month)}</span><b>{l.due ? "Bulan bayar" : `${num(l.allocated)} / saran ${num(l.advice)}`}</b></div>
 					</div>
 					<div className="grid grid-cols-2 gap-2">
-						<button className={button} disabled={!savingsAccount} onClick={() => { setSheet(null); open(s.draft({ kind: "transfer", account: daily, toAccount: savingsAccount, fund: f.id, amount: Math.max(0, l.planned - l.paid), month, note: `Sisihan ${f.name}` })); }}>Sisihkan</button>
+						<button className={button} onClick={() => { setSheet(null); setAllocating(f); }}>Alokasikan</button>
 						<button className={primary} disabled={!savingsAccount} onClick={() => { setSheet(null); open(s.draft({ kind: "expense", account: savingsAccount ?? null, fund: f.id, amount: f.target, note: f.name })); }}>Bayar tagihan</button>
 					</div>
 					<button className="w-full py-2 text-xs font-bold text-muted-foreground underline" onClick={() => { setSheet(null); setEditing(f); }}>Ubah dana</button>
 				</Sheet>
 			)}
 			{editing && <FundForm s={s} fund={editing} onDone={() => setEditing(null)} />}
+			{allocating && <AllocateSheet s={s} fund={allocating} suggested={Math.max(0, (lines.find((x) => x.fund === allocating.id)?.advice ?? 0) - (lines.find((x) => x.fund === allocating.id)?.allocated ?? 0))} onDone={() => setAllocating(null)} />}
 		</>
 	);
 }
 
-// add a fund, or change one: kept apart from the fund's sheet so day-to-day it only offers Sisihkan and Bayar tagihan
+// add a fund, or change one: kept apart from the fund's sheet so day-to-day it only offers Alokasikan and Bayar tagihan
 function FundForm({ s, fund, onDone }: { s: Store; fund?: Fund; onDone: () => void }) {
 	const [name, setName] = useState(fund?.name ?? "");
 	const [dated, setDated] = useState(fund ? !!fund.due : true);
@@ -92,7 +97,7 @@ function FundForm({ s, fund, onDone }: { s: Store; fund?: Fund; onDone: () => vo
 						<div><label className={label} htmlFor="fdue">Tanggal bayar</label><input id="fdue" type="date" className={field} value={due} onChange={(e) => setDue(e.target.value)} /></div>
 					</div>
 				) : (
-					<div><label className={label} htmlFor="fmonthly">Disisihkan per bulan</label><Money id="fmonthly" value={monthly} onChange={setMonthly} /></div>
+					<div><label className={label} htmlFor="fmonthly">Saran per bulan</label><Money id="fmonthly" value={monthly} onChange={setMonthly} /></div>
 				)}
 				<div><label className={label} htmlFor="fstart">Sudah terkumpul sebelumnya (tunai)</label><Money id="fstart" value={starting} onChange={setStarting} /></div>
 			</div>

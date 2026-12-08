@@ -101,5 +101,6 @@ export function sample(): State {
 			{ id: "g2", date: "2026-10-01", grams: 2, cost: 2_650_000 },
 		],
 		goldAccount: "emas",
+		allocations: [{ fund: "pajak", date: "2026-12-02", amount: 500_000 }],
 	};
 }
