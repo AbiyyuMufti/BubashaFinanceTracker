@@ -35,7 +35,7 @@ Words and their screen labels are defined in `GLOSSARY.md`.
 
 - **Set aside per account:** each fixed item names the account that holds its money, chosen while planning. **Free** in an account = balance - money still reserved there. Savings accounts are not counted. A new month copies these choices.
 - **Owner:** every account belongs to husband or wife (shown as Baba and Bubu, editable). Spending belongs to the owner of the account it came from. The daily limit is one number for both.
-- **Projection** (current month, from day 3) = spent so far / days passed x days in the month. **Target** = Uang Harian spread evenly over the month. **Solution** (shown when the projection is over) = (Uang Harian - spent) / days after today.
+- **Projection** (current month, from day 3): today still counts as a day to come (client, 2026-12-08). Pace = spent before today / finished days. Projection = spent before today + today (the pace, or what today already cost if that is more) + pace x days after today. **Target** = Uang Harian spread evenly over the month. **Solution** (shown when the projection is over) = today's limit as on Hari Ini, "mulai hari ini"; once today is already over that limit, "Hari ini sudah lebih Z" and (Uang Harian - spent) / days after today, "mulai besok".
 
 (Extra income = income that has no income source.)
 
@@ -46,11 +46,11 @@ All screen text is Indonesian. `docs/screens.html` shows each screen.
 | Tab | Big number | Contents |
 |---|---|---|
 | **Hari Ini** | Sisa hari ini | Under it: left this month, spent this week, left this week. A short Hemat/Lebih line with tomorrow's limit and how it moved. Free money per person (tap for accounts; zero is hidden). Open balance gap; reminder if no balance check for 5 days. The day's entries. Arrows step to earlier days of the month, with the same Hemat/Lebih line. One **+** button: Catat, Pindai struk, and Simulasi (today only) |
-| **Rencana** | Uang Harian | Month switcher; pass shows items paid, free Hemat and uncovered Lebih; short strips under it (same style as Hari Ini) show free Hemat and how many items have no account. Income sources. Biaya Wajib list with search; each row shows status, Hemat, Lebih or "Belum dialokasikan". Item sheet: planned amount, account that holds it, Pindah Buku to that account, Simpan, Bayar, Tandai selesai (only after a payment), Tabung / Ke Uang Harian. The planned amount is locked once paid, finished, or in a past month (income: once received). The account choice is hidden once paid in full or finished |
-| **Riwayat** | Sisa Uang Harian | Month switcher; spent, Biaya Wajib paid, money in; free money per person (current month); chips Semua, Biaya Wajib, Uang Harian, Pemasukan and a filter icon (date range, category, account) on one row; entries by day, 20 at a time with "Muat lagi" |
+| **Rencana** | Uang Harian | Month switcher (up to next month; a future month names the month it carries from, e.g. "+ Sisa Des" and "Perkiraan: sisa Des masih bisa berubah sampai akhir Des"); pass shows items paid, free Hemat and uncovered Lebih; short strips under it (same style as Hari Ini) show free Hemat and how many items have no account. Income sources. Biaya Wajib list with search; each row shows status, Hemat, Lebih or "Belum dialokasikan". Item sheet: planned amount, account that holds it, Pindah Buku to that account, Simpan, Bayar, Tandai selesai (only after a payment), Tabung / Ke Uang Harian. The planned amount is locked once paid, finished, or in a past month (income: once received). The account choice is hidden once paid in full or finished |
+| **Riwayat** | Sisa Uang Harian | Month switcher, up to the current month (a future month has no history; client, 2026-12-08); spent, Biaya Wajib paid, money in; free money per person (current month); chips Semua, Biaya Wajib, Uang Harian, Pemasukan and a filter icon (date range, category, account) on one row; entries by day, 20 at a time with "Muat lagi" |
 | **Saldo** | Total balance | Per account: balance and last check; **Sesuai** saves a matching check in one tap; **Sesuaikan** takes the bank app balance and opens a gap; Pindah Buku |
-| **Ringkasan** | Aman / Hati-hati / Boros | Month switcher (past months are for evaluation only). Week bars, stepping back by arrows or swipe. Proyeksi Bulan Ini: spent, Target, projection, solution, one short message. Donut "Pemakaian ke mana": tapping a slice highlights it; the list below drills down group, category, entries. Per kategori: Uang Harian against last month, or Biaya Wajib against plan |
-| **Pengaturan** (gear icon) | none | Accounts (name, owner, starting balance), names for husband and wife, Kategori, download all data (CSV), reset sample data (prototype only), who is signed in, sign out |
+| **Ringkasan** | Aman / Hati-hati / Boros | Month switcher (past months are for evaluation only). Week bars, stepping back by arrows or swipe. Proyeksi Bulan Ini: spent, Target, projection, solution, one short message. Donut "Pemakaian ke mana": tapping a slice highlights it; the list below drills down group, category, entries. Per kategori: Uang Harian against last month, or Biaya Wajib against plan as "paid / plan" with a check mark when the item is marked done (done is apart from Lebih and Hemat; done and paid exactly the plan shows the amount once) |
+| **Pengaturan** (gear icon) | none | Accounts (name and owner; "Tambah rekening" opens a popup for name, owner and starting balance, which cannot be changed after saving: money forgotten there is recorded as income), names for husband and wife, Kategori, download all data (CSV), reset sample data (prototype only), who is signed in, sign out |
 | **Kategori** (from Pengaturan or Rencana) | none | The permanent list in groups; add, rename, archive; mark each as fixed, daily or income source |
 
 **Editing an entry:** swipe the row left, then tap **Ubah**. A plain tap does nothing, so entries are not changed by accident.
@@ -139,7 +139,7 @@ Base: December 2026, salary 10.000.000, fixed plan 6.000.000 (Bensin 1.000.000 o
 | 26 | 600.000 set aside in an account holding 1.000.000 | Free 400.000; paying the item from that account leaves free unchanged |
 | 27 | Item has a payment | Its planned amount cannot be edited |
 | 28 | Tap an entry; then swipe it left | Nothing; then "Ubah" opens the form |
-| 29 | Spent 1.000.000 by day 5 of 31, Uang Harian 4.000.000 | Projection 6.200.000, runs out day 20, solution line shown |
+| 29 | Spent 1.000.000 in the first 4 days, morning of day 5 of 31, nothing yet today, Uang Harian 4.000.000 | Projection 7.750.000, runs out day 16, solution starts today; with 600.000 already spent today: 8.100.000, day 15, solution starts tomorrow |
 
 ## Known risks
 

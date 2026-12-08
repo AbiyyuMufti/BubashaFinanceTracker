@@ -229,7 +229,7 @@ export function useStore() {
 		},
 		saveAccount: (a: Partial<Account> & { id?: string }) => {
 			const row = { ...(a.name !== undefined && { name: a.name }), ...(a.starting !== undefined && { starting_balance: a.starting }), ...(a.owner && { owner_id: memberOf(a.owner) }) };
-			return write(() => (a.id ? supabase.from("accounts").update(row).eq("id", a.id) : supabase.from("accounts").insert({ name: a.name ?? "", owner_id: memberOf(a.owner ?? state.who) ?? "" })));
+			return write(() => (a.id ? supabase.from("accounts").update(row).eq("id", a.id) : supabase.from("accounts").insert({ name: a.name ?? "", starting_balance: a.starting ?? 0, owner_id: memberOf(a.owner ?? state.who) ?? "" })));
 		},
 		saveName: (p: Person, name: string) => write(() => supabase.from("members").update({ display_name: name }).eq("id", memberOf(p) ?? "")),
 		draft: (more: Partial<Draft> = {}): Draft => ({

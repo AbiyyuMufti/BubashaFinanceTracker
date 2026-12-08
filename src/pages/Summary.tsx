@@ -1,6 +1,6 @@
 // Ringkasan: evaluation of a month and a week. Charts are plain SVG, no library.
 import { useState, type ReactNode } from "react";
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
 import { Bar, button, card, Chip, EntryRow, num, Pass, Seg, shortMonth, Stepper } from "../components/bits";
 import { addMonths, dayResult, fixedLines, monthSummary, projection } from "../lib/budget";
 import PlanAhead from "../components/PlanAhead";
@@ -107,7 +107,8 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 	// month so far, the even Target to the end, and where the current pace ends
 	let run = 0;
 	const cumulative = perDay.map((r) => (run += r.spent));
-	const proj = projection(sum.spent, sum.spendingMoney, dom, days);
+	const todayNow = perDay[dom - 1];
+	const proj = projection(sum.spent, isNow ? todayNow.spent : 0, sum.spendingMoney, dom, days);
 	const W = 320, H = 130;
 	const top = Math.max(sum.spendingMoney, isNow ? proj.end : 0, sum.spent, 1) * 1.04;
 	const x = (d: number) => (d / days) * W;
@@ -200,7 +201,7 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 						: over
 							? proj.outDay! <= dom && sum.spent > sum.spendingMoney ? `Sudah habis · pinjam ${short(sum.spent - sum.spendingMoney)} dari bulan depan` : `Habis tgl ${proj.outDay} · lebih ${short(proj.end - sum.spendingMoney)}`
 							: `Aman · sisa sekitar ${short(sum.spendingMoney - proj.end)}`}
-					{over && <span className="mt-0.5 block text-foreground">{sum.spendingMoney > sum.spent ? `Solusi: maks ${short((sum.spendingMoney - sum.spent) / (days - dom))} per hari mulai besok` : "Solusi: tahan belanja harian, sisanya pinjam dari bulan depan"}</span>}
+					{over && <span className="mt-0.5 block text-foreground">{sum.spendingMoney <= sum.spent ? "Solusi: tahan belanja harian, sisanya pinjam dari bulan depan" : todayNow.left >= 0 ? `Solusi: maks ${short(todayNow.limit)} per hari mulai hari ini` : `Hari ini sudah lebih ${short(-todayNow.left)}. Solusi: maks ${short((sum.spendingMoney - sum.spent) / (days - dom))} per hari mulai besok`}</span>}
 				</p>
 			</Chart>
 
@@ -242,7 +243,11 @@ export default function Summary({ s, open }: { s: Store; open: (d: Draft, hint?:
 							<div key={l.item}>
 								<div className="flex justify-between text-[13px]">
 									<span className="font-semibold">{s.category(l.item)?.name}</span>
-									<span><b>{num(l.paid)}</b> dari {num(l.planned)} <span className={`ml-1 text-xs font-bold ${l.paid > l.planned ? "text-destructive" : l.paid < l.planned && l.completed ? "text-good" : "text-muted-foreground"}`}>{l.paid > l.planned ? `Lebih ${num(l.paid - l.planned)}` : l.paid < l.planned && l.completed ? `Hemat ${num(l.planned - l.paid)}` : ""}</span></span>
+									<span className="flex items-center gap-1">
+										{l.completed && <CheckCircleIcon size={16} weight="fill" className="text-good" aria-label="Selesai" />}
+										<b>{num(l.paid)}</b>{!(l.completed && l.paid === l.planned) && <> / {num(l.planned)}</>}
+										<span className={`ml-1 text-xs font-bold ${l.paid > l.planned ? "text-destructive" : l.paid < l.planned && l.completed ? "text-good" : "text-muted-foreground"}`}>{l.paid > l.planned ? `Lebih ${num(l.paid - l.planned)}` : l.paid < l.planned && l.completed ? `Hemat ${num(l.planned - l.paid)}` : ""}</span>
+									</span>
 								</div>
 								<div className="mt-1"><Bar part={l.paid / (l.planned || 1)} tone={l.paid > l.planned ? "red" : "ink"} /></div>
 							</div>

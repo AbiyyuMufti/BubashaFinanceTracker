@@ -149,10 +149,15 @@ export function openGaps(entries: Entry[], starting: Record<string, number>, che
 }
 
 // where the month ends if the days left are spent like the days so far; outDay = the day the money runs out
-export function projection(spent: number, money: number, dom: number, days: number) {
-	const perDay = spent / dom;
-	const end = Math.round(perDay * days);
-	return { end, outDay: end > money && perDay > 0 ? Math.max(1, Math.ceil(money / perDay)) : null };
+// today is still to come: the pace comes from finished days, and today costs at least what is already spent
+export function projection(spent: number, spentToday: number, money: number, dom: number, days: number) {
+	const before = spent - spentToday;
+	const pace = dom > 1 ? before / (dom - 1) : spentToday;
+	const today = Math.max(spentToday, pace);
+	const end = Math.round(before + today + pace * (days - dom));
+	if (end <= money) return { end, outDay: null };
+	if (before + today > money) return { end, outDay: pace > 0 ? Math.min(dom, Math.max(1, Math.ceil(money / pace))) : dom };
+	return { end, outDay: dom + Math.ceil((money - before - today) / pace) };
 }
 
 export type PlanRow = { date: string; amount: number; note: string };

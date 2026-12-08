@@ -46,7 +46,7 @@ const inKind = (e: Record_) => kind === "all" || (kind === "income" ? e.kind ===
 		<>
 			<Pass
 				title={sum.left < 0 ? "Pinjam dari bulan depan" : "Sisa Uang Harian"}
-				right={<Stepper what="Bulan" text={shortMonth(month).toUpperCase()} prev={i > 0 ? () => { setMonth(s.months[i - 1]); reset(); } : undefined} next={i < s.months.length - 1 ? () => { setMonth(s.months[i + 1]); reset(); } : undefined} />}
+				right={<Stepper what="Bulan" text={shortMonth(month).toUpperCase()} prev={i > 0 ? () => { setMonth(s.months[i - 1]); reset(); } : undefined} next={i < s.months.length - 1 && month < TODAY.slice(0, 7) ? () => { setMonth(s.months[i + 1]); reset(); } : undefined} />}
 				value={idr(sum.left)}
 				negative={sum.left < 0}
 				note={`Uang Harian ${idr(sum.spendingMoney)} · terpakai ${idr(sum.spent)}`}

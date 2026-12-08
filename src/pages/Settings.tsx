@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { button, card, field, label, primary, SavedMoney } from "../components/bits";
+import { button, card, field, label, Money, primary, Sheet } from "../components/bits";
 import { PEOPLE, TODAY, type Person, type Store } from "../lib/store";
 
 const cell = (v: unknown) => {
@@ -17,12 +17,12 @@ function download(s: Store) {
 }
 
 export default function Settings({ s, openCategories, signOut }: { s: Store; openCategories: () => void; signOut: () => void }) {
-	const [name, setName] = useState("");
+	const [adding, setAdding] = useState<{ name: string; owner: Person; starting: number } | null>(null);
 	return (
 		<>
 			<section className={`${card} space-y-3 py-4`}>
 				<h2 className="font-bold">Rekening</h2>
-				<p className="text-xs text-muted-foreground">Nama, pemilik, dan saldo awal</p>
+				<p className="text-xs text-muted-foreground">Nama dan pemilik</p>
 				{s.accounts.map((a) => (
 					<div key={a.id} className="flex gap-2">
 						{/* keyed by the saved name, so a reload shows what the database holds */}
@@ -30,21 +30,34 @@ export default function Settings({ s, openCategories, signOut }: { s: Store; ope
 						<select aria-label={`Pemilik ${a.name}`} className={`${field} max-w-24`} value={a.owner} onChange={(e) => s.saveAccount({ id: a.id, owner: e.target.value as Person })}>
 							{PEOPLE.map((p) => <option key={p} value={p}>{s.name(p)}</option>)}
 						</select>
-						<SavedMoney id={"open-" + a.id} className="max-w-32 text-right" value={a.starting} onSave={(starting) => s.saveAccount({ id: a.id, starting })} />
 					</div>
 				))}
-				<form
-					className="flex gap-2"
-					onSubmit={(e) => {
-						e.preventDefault();
-						if (!name.trim()) return;
-						void s.saveAccount({ name: name.trim() }).then((ok) => ok && setName(""));
-					}}
-				>
-					<input aria-label="Rekening baru" placeholder="Rekening baru" className={field} value={name} onChange={(e) => setName(e.target.value)} />
-					<button className={primary}>Tambah</button>
-				</form>
+				<button className={`${primary} w-full`} onClick={() => setAdding({ name: "", owner: s.who, starting: 0 })}>Tambah rekening</button>
 			</section>
+			{adding && (
+				<Sheet title="Rekening baru" onClose={() => setAdding(null)}>
+					<form
+						className="space-y-3"
+						onSubmit={(e) => {
+							e.preventDefault();
+							if (!adding.name.trim()) return;
+							void s.saveAccount({ name: adding.name.trim(), owner: adding.owner, starting: adding.starting }).then((ok) => ok && setAdding(null));
+						}}
+					>
+						<div className={`${card} space-y-3 py-4`}>
+							<div><label className={label} htmlFor="new-name">Nama rekening</label><input id="new-name" className={field} placeholder="mis. BSI Harian (123)" value={adding.name} onChange={(e) => setAdding({ ...adding, name: e.target.value })} /></div>
+							<div><label className={label} htmlFor="new-owner">Pemilik</label>
+								<select id="new-owner" className={field} value={adding.owner} onChange={(e) => setAdding({ ...adding, owner: e.target.value as Person })}>
+									{PEOPLE.map((p) => <option key={p} value={p}>{s.name(p)}</option>)}
+								</select>
+							</div>
+							<div><label className={label} htmlFor="new-starting">Saldo awal</label><Money id="new-starting" value={adding.starting} onChange={(starting) => setAdding({ ...adding, starting })} /></div>
+						</div>
+						<p className="text-xs text-muted-foreground">Saldo awal tidak bisa diubah setelah disimpan.</p>
+						<button className={`${primary} w-full`} disabled={!adding.name.trim()}>Simpan</button>
+					</form>
+				</Sheet>
+			)}
 			<section className={`${card} space-y-3 py-4`}>
 				<h2 className="font-bold">Nama suami dan istri</h2>
 				<div className="grid grid-cols-2 gap-2">

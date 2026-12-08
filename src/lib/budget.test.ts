@@ -164,8 +164,12 @@ describe("accounts and other money", () => {
 });
 
 describe("projection", () => {
-	it("runs out when the pace is above the money", () => expect(projection(1_000_000, 4_000_000, 5, 31)).toEqual({ end: 6_200_000, outDay: 20 }));
-	it("is safe under it", () => expect(projection(300_000, 4_000_000, 10, 31)).toEqual({ end: 930_000, outDay: null }));
+	// 4 finished days at 250.000 each, day 5 of 31
+	it("counts today as still to come in the morning", () => expect(projection(1_000_000, 0, 4_000_000, 5, 31)).toEqual({ end: 7_750_000, outDay: 16 }));
+	it("uses the pace for today while today is under it", () => expect(projection(1_100_000, 100_000, 4_000_000, 5, 31)).toEqual({ end: 7_750_000, outDay: 16 }));
+	it("uses what today really cost once it is over the pace", () => expect(projection(1_600_000, 600_000, 4_000_000, 5, 31)).toEqual({ end: 8_100_000, outDay: 15 }));
+	it("is safe under it", () => expect(projection(270_000, 0, 4_000_000, 10, 31)).toEqual({ end: 930_000, outDay: null }));
+	it("runs out today when today alone goes past the money", () => expect(projection(4_500_000, 3_600_000, 4_000_000, 5, 31)).toEqual({ end: 10_350_000, outDay: 5 }));
 });
 
 describe("rencana belanja", () => {

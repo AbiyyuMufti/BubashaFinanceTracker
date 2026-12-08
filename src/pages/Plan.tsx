@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Bar, button, caps, card, field, label, num, Pass, primary, SavedMoney, Sheet, shortMonth, StatusDot, Stepper } from "../components/bits";
-import { fixedLines, fixedTotals, monthSummary } from "../lib/budget";
+import { addMonths, fixedLines, fixedTotals, monthSummary } from "../lib/budget";
 import { idr, niceDate } from "../lib/finance";
 import { TODAY, type Category, type Draft, type Store } from "../lib/store";
 
@@ -16,6 +16,9 @@ export default function Plan({ s, open, openCategories }: { s: Store; open: (d: 
 	const [find, setFind] = useState("");
 	const i = s.months.indexOf(month);
 	const sum = monthSummary(s.book, month, TODAY);
+	// a future month names the month it carries from, since "bulan ini" would mean that same month
+	const future = month > TODAY.slice(0, 7);
+	const prev = new Date(addMonths(month, -1) + "-01T00:00").toLocaleDateString("id-ID", { month: "short" });
 	const planned = (id: string) => s.book.plan.find((p) => p.month === month && p.item === id)?.planned ?? 0;
 	const inPlan = (id: string) => s.book.plan.some((p) => p.month === month && p.item === id);
 	const all = fixedLines(s.book, month, TODAY).filter((l) => inPlan(l.item) || l.paid > 0);
@@ -40,8 +43,8 @@ const loose = all.filter((l) => !l.account && !l.completed && l.remaining > 0).l
 				note={
 					<>
 						Pemasukan {idr(sum.income + sum.extra)} − Biaya Wajib {idr(sum.reserved)}
-						{sum.carriedIn !== 0 && ` ${sum.carriedIn > 0 ? "+ Sisa Bulan Lalu" : "− Pinjam bulan lalu"} ${idr(Math.abs(sum.carriedIn))}`}
-						{month > TODAY.slice(0, 7) && <span className="block">Sementara: sisa bulan ini masih bisa berubah.</span>}
+						{sum.carriedIn !== 0 && ` ${sum.carriedIn > 0 ? `+ Sisa ${future ? prev : "Bulan Lalu"}` : `− Pinjam ${future ? prev : "bulan lalu"}`} ${idr(Math.abs(sum.carriedIn))}`}
+						{future && <span className="block">Perkiraan: sisa {prev} masih bisa berubah sampai akhir {prev}.</span>}
 					</>
 				}
 				segs={[["Lunas", `${done} / ${all.length}`], ["Hemat", num(hemat.free)], ["Lebih", num(hemat.over - hemat.covered), hemat.over > hemat.covered]]}

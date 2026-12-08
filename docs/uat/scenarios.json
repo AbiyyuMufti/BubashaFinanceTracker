@@ -196,6 +196,12 @@
 				"title": "Peringatan lebih bayar",
 				"steps": "Catat pengeluaran kategori Listrik 50.000.",
 				"expect": "Sebelum simpan muncul peringatan; kalimatnya cocok dengan perubahan Uang Harian setelah disimpan."
+			},
+			{
+				"id": "P10",
+				"title": "Bulan depan di Rencana",
+				"steps": "Rencana, panah kanan ke bulan depan.",
+				"expect": "Tertulis '+ Sisa Des …' dan 'Perkiraan: sisa Des masih bisa berubah sampai akhir Des', bukan 'bulan lalu' atau 'bulan ini'."
 			}
 		]
 	},
@@ -224,7 +230,7 @@
 				"id": "R04",
 				"title": "Bulan lalu",
 				"steps": "Ketuk panah ke November.",
-				"expect": "Transaksi November tampil."
+				"expect": "Transaksi November tampil. Panah kanan berhenti di bulan ini (tidak bisa ke bulan depan)."
 			},
 			{
 				"id": "R05",
@@ -287,14 +293,14 @@
 			{
 				"id": "G03",
 				"title": "Proyeksi",
-				"steps": "Kembali ke Desember, lihat Proyeksi Bulan Ini.",
-				"expect": "Garis Terpakai, Target, Proyeksi dan satu pesan pendek."
+				"steps": "Pagi hari sebelum belanja apa pun, buka Ringkasan, lihat Proyeksi Bulan Ini.",
+				"expect": "Garis Terpakai, Target, Proyeksi dan satu pesan pendek. Hari ini dihitung sebagai hari yang masih akan datang, bukan sudah lewat."
 			},
 			{
 				"id": "G04",
 				"title": "Garis solusi",
-				"steps": "Catat pengeluaran 2.000.000, lihat Proyeksi.",
-				"expect": "Pesan merah, garis Solusi, dan saran maksimal per hari."
+				"steps": "Catat pengeluaran 2.000.000 hari ini, lihat Proyeksi. Hapus lagi setelahnya.",
+				"expect": "Pesan merah dan garis Solusi. Kalau hari ini belum lewat limit: 'maks X per hari mulai hari ini' (X sama dengan limit di Hari Ini). Kalau sudah lewat: 'Hari ini sudah lebih …' dan saran 'mulai besok'."
 			},
 			{
 				"id": "G05",
@@ -306,7 +312,7 @@
 				"id": "G06",
 				"title": "Per kategori",
 				"steps": "Ganti antara Uang Harian dan Biaya Wajib.",
-				"expect": "Tombol muat satu baris; vs bulan lalu, dan vs rencana."
+				"expect": "Tombol muat satu baris; vs bulan lalu, dan vs rencana sebagai 'dibayar / rencana'."
 			},
 			{
 				"id": "G07",
@@ -337,6 +343,12 @@
 				"title": "Label Proyeksi tidak terpotong",
 				"steps": "Ringkasan, lihat Proyeksi Bulan Ini.",
 				"expect": "Angka di ujung kanan atas grafik terbaca utuh."
+			},
+			{
+				"id": "G12",
+				"title": "Biaya Wajib selesai",
+				"steps": "Ringkasan › Per kategori › Biaya Wajib.",
+				"expect": "Angka 'dibayar / rencana'. Item yang ditandai selesai punya tanda centang; kalau dibayar pas, angkanya cukup satu. Lebih (merah) dan Hemat (hijau) tetap tampil."
 			}
 		]
 	},
@@ -353,7 +365,13 @@
 				"id": "A02",
 				"title": "Pemilik rekening",
 				"steps": "Ganti pemilik satu rekening, lihat uang per orang.",
-				"expect": "Rekening pindah ke orang itu."
+				"expect": "Rekening pindah ke orang itu. Daftar rekening hanya nama dan pemilik, tanpa kolom saldo awal."
+			},
+			{
+				"id": "A06",
+				"title": "Tambah rekening",
+				"steps": "Pengaturan › Tambah rekening. Lihat isinya, lalu tutup tanpa menyimpan.",
+				"expect": "Muncul jendela berisi Nama rekening, Pemilik, Saldo awal, catatan 'Saldo awal tidak bisa diubah setelah disimpan.' dan Simpan."
 			},
 			{
 				"id": "A04",
