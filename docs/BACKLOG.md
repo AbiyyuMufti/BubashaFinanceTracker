@@ -27,6 +27,10 @@ Animation moved into version 1 on 2026-12-01: small CSS-only effects, off when t
 
 Newest first. Each note: date, type (bug, change, idea, question), the client's words in short, and a plain summary. Nothing here is decided or built until the client says so. No real amounts and no screenshots go in the repo.
 
+### 2026-12-09 (at the PC)
+
+- **Idea, later ("liat nanti"): automatic backup.** The CSV download holds only transactions (not plans, funds, allocations, gold, gold accounts or balance checks). Discussed: (C) a second button "Cadangan lengkap" saving one JSON file with every table, beside the CSV; and an automatic daily backup by the existing Cloudflare cron writing that JSON to **Cloudflare R2** (free 10 GB, kept apart from Supabase, old files dropped after e.g. 90 days). Supabase Storage was rejected: same project, so it is lost with it. Both need the Supabase service-role key as a Cloudflare secret. Size is no concern: app tables are about 0,5 MB, roughly 1-3 MB a year against the 500 MB free limit.
+
 ### 2026-12-08 (from the phone)
 
 - **Open, decide before Feb 2027: selling a fund's gold while free gold exists.** Selling takes free gold first and only then asks which fund; to pay Kontrakan by selling its gold while free gold is held, the seller cannot yet say "from Kontrakan". Possible: a "Diambil dari" choice always shown (free gold or a fund).
