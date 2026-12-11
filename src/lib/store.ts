@@ -5,14 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import { addMonths, balance, fillPlan, fixedLines, freeGrams, fundCash, fundCollected, fundGrams, gramWorth, heldLots, openGaps, planExpired, type Allocation, type Book, type Check, type Entry, type Fund, type GoldLot, type Item, type PlanLine, type PlanRow } from "./budget";
 import { goldPrice, type GoldPrice } from "./gold";
 import { iso } from "./finance";
+import { demo, DEMO_PRICE, DEMO_TODAY } from "./demo";
 import { sample } from "./sample";
 import { supabase } from "./supabase";
 import type { Tables, TablesUpdate } from "../types/database";
 
 // the published preview page and the tests cannot reach Supabase: they show sample data and save nothing
-const SAMPLE = !!import.meta.env.VITE_PROTOTYPE_PAGE || import.meta.env.MODE === "test";
+// the demo site (VITE_DEMO) shows an invented household after three months, in src/lib/demo.ts
+export const DEMO = !!import.meta.env.VITE_DEMO && import.meta.env.MODE !== "test";
+const SAMPLE = DEMO || !!import.meta.env.VITE_PROTOTYPE_PAGE || import.meta.env.MODE === "test";
 // fixed for the session; App reloads the page when the phone comes back on a new day
-export const TODAY = SAMPLE ? "2026-12-10" : iso(new Date());
+export const TODAY = DEMO ? DEMO_TODAY : SAMPLE ? "2026-12-10" : iso(new Date());
 export const PEOPLE = ["Suami", "Istri"] as const; // roles; the names shown come from the database (Baba and Bubu)
 export type Person = (typeof PEOPLE)[number];
 const ROLE: Record<string, Person> = { husband: "Suami", wife: "Istri" };
@@ -115,16 +118,16 @@ const planColumns = (c: Partial<PlanLine>): TablesUpdate<"plan_lines"> => ({
 const fullLine = (p: PlanLine) => ({ month: p.month, item_id: p.item, planned: p.planned, ...planColumns({ completed: p.completed, surplusTo: p.surplusTo, reserveIn: p.reserveIn }) });
 
 export function useStore() {
-	const [state, setState] = useState<State>(SAMPLE ? sample : EMPTY);
+	const [state, setState] = useState<State>(DEMO ? demo : SAMPLE ? sample : EMPTY);
 	const [ready, setReady] = useState(SAMPLE);
 	const [error, setError] = useState("");
-	const [price, setPrice] = useState<GoldPrice | null>(SAMPLE ? { buy: 1_600_000, sell: 1_480_000, date: TODAY } : null);
+	const [price, setPrice] = useState<GoldPrice | null>(DEMO ? DEMO_PRICE : SAMPLE ? { buy: 1_600_000, sell: 1_480_000, date: TODAY } : null);
 	useEffect(() => {
 		if (!SAMPLE && ready && state.gold.length) void goldPrice().then(setPrice);
 	}, [ready, state.gold.length]);
 	// local preview only (dev server, sample mode): funds and gold from a git-ignored file, to see real-sized data without saving it
 	useEffect(() => {
-		if (!SAMPLE || !import.meta.env.DEV || import.meta.env.MODE === "test") return;
+		if (!SAMPLE || DEMO || !import.meta.env.DEV || import.meta.env.MODE === "test") return;
 		void fetch("/preview-data.json")
 			.then((r) => (r.ok ? r.json() : null))
 			.then((d: { funds: Fund[]; gold: (GoldLot & { fund: string | null })[] } | null) => {
